@@ -56,6 +56,20 @@ diesel::table! {
 }
 
 diesel::table! {
+    sessions (id) {
+        id -> Int4,
+        user_id -> Int4,
+        token_hash -> Bytea,
+        user_agent -> Nullable<Text>,
+        ip -> Nullable<Text>,
+        revoked -> Bool,
+        created_at -> Int8,
+        last_seen_at -> Int8,
+        expires_at -> Int8,
+    }
+}
+
+diesel::table! {
     spatial_ref_sys (srid) {
         srid -> Int4,
         #[max_length = 256]
@@ -88,5 +102,6 @@ diesel::joinable!(api_keys -> users (user_id));
 diesel::joinable!(api_request_logs -> api_keys (api_key_id));
 diesel::joinable!(api_response_logs -> api_request_logs (request_log_id));
 diesel::joinable!(posts -> users (user_id));
+diesel::joinable!(sessions -> users (user_id));
 
-diesel::allow_tables_to_appear_in_same_query!(api_keys, api_request_logs, api_response_logs, posts, spatial_ref_sys, users,);
+diesel::allow_tables_to_appear_in_same_query!(api_keys, api_request_logs, api_response_logs, posts, sessions, spatial_ref_sys, users,);
