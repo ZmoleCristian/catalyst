@@ -92,7 +92,7 @@ where
         match parts.headers.get("Referer").and_then(|h| h.to_str().ok()) {
             Some(referer) => Ok(Referer(referer.to_string())),
             None => {
-                let error = MeltDown::new(MeltType::MissingField, "Missing Referer header");
+                let error = MeltDown::new(MeltType::BadRequest, "Missing Referer header");
                 Err(error)
             }
         }

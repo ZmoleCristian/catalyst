@@ -25,7 +25,7 @@ pub async fn jwt_auth_middleware(
         .get("access_token")
         .ok_or_else(|| {
             cata_log!(Debug, "Missing access token cookie");
-            MeltDown::missing_token()
+            MeltDown::session_missing()
         })?
         .value();
 
@@ -38,13 +38,13 @@ pub async fn jwt_auth_middleware(
     // Verify it's an access token
     if claims.token_type != TokenType::Access {
         cata_log!(Warning, "Non-access token used for authentication");
-        return Err(MeltDown::invalid_token("Not an access token"));
+        return Err(MeltDown::session_invalid("Not an access token"));
     }
 
     // Get user ID from token
     let user_id: i32 = claims.sub.parse().map_err(|_| {
         cata_log!(Warning, "Invalid user ID format in JWT");
-        MeltDown::invalid_token("Invalid user ID in token")
+        MeltDown::session_invalid("Invalid user ID in token")
     })?;
 
     // Verify user exists and is active
@@ -107,7 +107,7 @@ pub async fn admin_auth_middleware(
         .get("access_token")
         .ok_or_else(|| {
             cata_log!(Debug, "Missing access token cookie");
-            MeltDown::missing_token()
+            MeltDown::session_missing()
         })?
         .value();
 
@@ -120,13 +120,13 @@ pub async fn admin_auth_middleware(
     // Verify it's an access token
     if claims.token_type != TokenType::Access {
         cata_log!(Warning, "Non-access token used for authentication");
-        return Err(MeltDown::invalid_token("Not an access token"));
+        return Err(MeltDown::session_invalid("Not an access token"));
     }
 
     // Get user ID from token
     let user_id: i32 = claims.sub.parse().map_err(|_| {
         cata_log!(Warning, "Invalid user ID format in JWT");
-        MeltDown::invalid_token("Invalid user ID in token")
+        MeltDown::session_invalid("Invalid user ID in token")
     })?;
 
     // Verify user exists and is active

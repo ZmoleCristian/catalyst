@@ -157,11 +157,11 @@ where
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
         let jar = CookieJar::from_request_parts(parts, state)
             .await
-            .map_err(|_| MeltDown::new(MeltType::MissingToken, "Could not extract cookies"))?;
+            .map_err(|_| MeltDown::new(MeltType::SessionMissing, "Could not extract cookies"))?;
 
         let token_cookie = jar.get("access_token")
             .ok_or_else(|| {
-                let error = MeltDown::new(MeltType::MissingToken, "No access token in cookies");
+                let error = MeltDown::new(MeltType::SessionMissing, "No access token in cookies");
                 error
             })?;
 
@@ -170,13 +170,13 @@ where
         match validate_token(&token) {
             Ok(claims) => {
                 if claims.token_type == TokenType::Refresh {
-                    let error = MeltDown::new(MeltType::InvalidToken, "Refresh token cannot be used for authentication");
+                    let error = MeltDown::new(MeltType::SessionInvalid, "Refresh token cannot be used for authentication");
                     cata_log!(Warning, error.log_message());
                     return Err(error);
                 }
 
                 if claims.sub.parse::<i32>().is_err() {
-                    let error = MeltDown::new(MeltType::InvalidToken, "Invalid user ID format in JWT");
+                    let error = MeltDown::new(MeltType::SessionInvalid, "Invalid user ID format in JWT");
                     cata_log!(Warning, error.log_message());
                     return Err(error);
                 }
@@ -185,7 +185,7 @@ where
                     let user_id_from_cookie = user_id_cookie.value();
                     let user_id_from_jwt = &claims.sub;
                     if user_id_from_cookie != user_id_from_jwt {
-                        let error = MeltDown::new(MeltType::InvalidToken, format!("JWT/Cookie User ID mismatch: Cookie='{}', JWT='{}'", user_id_from_cookie, user_id_from_jwt));
+                        let error = MeltDown::new(MeltType::SessionInvalid, format!("JWT/Cookie User ID mismatch: Cookie='{}', JWT='{}'", user_id_from_cookie, user_id_from_jwt));
                         cata_log!(Warning, error.log_message());
                         return Err(error);
                     }
@@ -205,13 +205,13 @@ where
 pub async fn jwt_to_user(jwt_token: &str) -> Result<Users, MeltDown> {
     let claims = validate_token(jwt_token)?;
 
-    let user_id: i32 = claims.sub.parse().map_err(|e| MeltDown::new(MeltType::InvalidToken, format!("Invalid user ID in JWT: {}", e)))?;
+    let user_id: i32 = claims.sub.parse().map_err(|e| MeltDown::new(MeltType::SessionInvalid, format!("Invalid user ID in JWT: {}", e)))?;
 
     Users::get_user_by_id(user_id).await
 }
 
 pub fn jwt_to_id(jwt: &JWT) -> Result<i32, MeltDown> {
-    jwt.0.sub.parse::<i32>().map_err(|e| MeltDown::new(MeltType::InvalidToken, format!("Invalid user ID in JWT: {}", e)))
+    jwt.0.sub.parse::<i32>().map_err(|e| MeltDown::new(MeltType::SessionInvalid, format!("Invalid user ID in JWT: {}", e)))
 }
 
 pub fn validate_token(token: &str) -> Result<Claims, MeltDown> {
@@ -224,7 +224,28 @@ pub fn validate_token(token: &str) -> Result<Claims, MeltDown> {
 
     decode::<Claims>(token, &decoding_key, &validation)
         .map(|token_data| token_data.claims)
-        .map_err(MeltDown::from)
+        .map_err(map_jwt_error)
+}
+
+/// Ad-hoc mapping for `jsonwebtoken::errors::Error` (no `From` impl — JWT is
+/// being phased out; see SPEC_SESSIONS.md). This lives here until the session
+/// rewrite deletes the JWT stack entirely.
+fn map_jwt_error(err: jsonwebtoken::errors::Error) -> MeltDown {
+    use jsonwebtoken::errors::ErrorKind;
+
+    let (melt_type, message) = match err.kind() {
+        ErrorKind::ExpiredSignature => (MeltType::SessionExpired, "JWT token expired"),
+        ErrorKind::InvalidToken | ErrorKind::InvalidSignature => {
+            (MeltType::SessionInvalid, "Invalid JWT token")
+        }
+        ErrorKind::InvalidKeyFormat => (MeltType::ConfigurationError, "Invalid JWT key format"),
+        ErrorKind::Base64(_) => (MeltType::ConfigurationError, "JWT base64 error"),
+        ErrorKind::Json(_) => (MeltType::SerializationFailed, "JWT serialization error"),
+        ErrorKind::Utf8(_) => (MeltType::SerializationFailed, "JWT UTF-8 encoding error"),
+        _ => (MeltType::ExternalServiceError, "JWT operation failed"),
+    };
+
+    MeltDown::new(melt_type, message).with_source(err)
 }
 
 pub fn generate_token_pair(user: &crate::structs::auth::users::Users, remember: bool) -> Result<(String, String), MeltDown> {
@@ -262,7 +283,7 @@ pub fn generate_token_pair(user: &crate::structs::auth::users::Users, remember: 
     };
 
     let refresh_token = encode(&JWTHeader::default(), &refresh_claims, &encoding_key)
-        .map_err(MeltDown::from)?;
+        .map_err(map_jwt_error)?;
 
     // Generate access token
     let access_expiry = now + Duration::minutes(30);
@@ -286,7 +307,7 @@ pub fn generate_token_pair(user: &crate::structs::auth::users::Users, remember: 
     };
 
     let access_token = encode(&JWTHeader::default(), &access_claims, &encoding_key)
-        .map_err(MeltDown::from)?;
+        .map_err(map_jwt_error)?;
 
     Ok((access_token, refresh_token))
 }

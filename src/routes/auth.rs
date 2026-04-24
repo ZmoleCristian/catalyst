@@ -62,11 +62,11 @@ async fn login(jar: CookieJar, Json(request): Json<LoginRequest>) -> Result<Resp
     cata_log!(Info, format!("Login attempt for username: {}", request.username));
 
     // Validate user credentials
-    let user = Users::get_user_by_username(request.username.clone()).await.map_err(|_| MeltDown::invalid_credentials())?;
+    let user = Users::get_user_by_username(request.username.clone()).await.map_err(|_| MeltDown::auth_rejected())?;
 
     if !user.verify_password(request.password).await? {
         cata_log!(Warning, format!("Invalid password for user: {}", request.username));
-        return Err(MeltDown::invalid_credentials());
+        return Err(MeltDown::auth_rejected());
     }
 
     if !user.active {
@@ -104,7 +104,7 @@ async fn login(jar: CookieJar, Json(request): Json<LoginRequest>) -> Result<Resp
 }
 
 async fn refresh(jar: CookieJar) -> Result<Response, MeltDown> {
-    let refresh_token = jar.get("refresh_token").ok_or_else(|| MeltDown::missing_token())?.value();
+    let refresh_token = jar.get("refresh_token").ok_or_else(|| MeltDown::session_missing())?.value();
 
     cata_log!(Debug, "Token refresh attempt");
 
@@ -113,11 +113,11 @@ async fn refresh(jar: CookieJar) -> Result<Response, MeltDown> {
 
     // Verify it's actually a refresh token
     if claims.token_type != TokenType::Refresh {
-        return Err(MeltDown::invalid_token("Not a refresh token"));
+        return Err(MeltDown::session_invalid("Not a refresh token"));
     }
 
     // Get user and generate new access token
-    let user_id: i32 = claims.sub.parse().map_err(|_| MeltDown::invalid_token("Invalid user ID in token"))?;
+    let user_id: i32 = claims.sub.parse().map_err(|_| MeltDown::session_invalid("Invalid user ID in token"))?;
 
     let user = Users::get_user_by_id(user_id).await?;
 
@@ -168,15 +168,15 @@ async fn logout(jar: CookieJar) -> Result<Response, MeltDown> {
 }
 
 async fn me(jar: CookieJar) -> Result<Json<UserInfo>, MeltDown> {
-    let access_token = jar.get("access_token").ok_or_else(|| MeltDown::missing_token())?.value();
+    let access_token = jar.get("access_token").ok_or_else(|| MeltDown::session_missing())?.value();
 
     let claims = validate_token(access_token)?;
 
     if claims.token_type != TokenType::Access {
-        return Err(MeltDown::invalid_token("Not an access token"));
+        return Err(MeltDown::session_invalid("Not an access token"));
     }
 
-    let user_id: i32 = claims.sub.parse().map_err(|_| MeltDown::invalid_token("Invalid user ID in token"))?;
+    let user_id: i32 = claims.sub.parse().map_err(|_| MeltDown::session_invalid("Invalid user ID in token"))?;
 
     let user = Users::get_user_by_id(user_id).await?;
 

@@ -39,7 +39,7 @@ async fn demo_custom_error(Path(error_type): Path<String>) -> Result<Json<Value>
         "auth" => Err(auth_error("invalid_credentials")),
         "not_found" => Err(not_found_error("Post")),
         "database" => Err(MeltDown::db_connection("Connection timeout")),
-        "server" => Err(MeltDown::new(MeltType::Unknown, "Something went wrong")
+        "server" => Err(MeltDown::new(MeltType::Unexpected("demo_server_error".to_string()), "Something went wrong")
             .with_user_message("An unexpected error occurred")),
         _ => Ok(Json(json!({
             "message": "Valid error types: validation, auth, not_found, database, server",

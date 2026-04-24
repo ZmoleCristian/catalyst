@@ -39,20 +39,20 @@ impl Users {
         tokio::task::spawn_blocking(move || match verify(&password, &password_hash) {
             Ok(result) => {
                 if !result {
-                    return Err(MeltDown::invalid_credentials().with_context("operation", "password_verification"));
+                    return Err(MeltDown::auth_rejected().with_context("operation", "password_verification"));
                 }
                 Ok(result)
             }
             Err(e) => Err(MeltDown::from(e).with_context("operation", "password_verification")),
         })
         .await
-        .map_err(|e| MeltDown::new(MeltType::Unknown, format!("Task join error: {}", e)))?
+        .map_err(|e| MeltDown::new(MeltType::Unexpected("tokio_task_join".to_string()), format!("Task join error: {}", e)))?
     }
 
     pub async fn set_password(&mut self, password: String) -> Result<(), MeltDown> {
         let hashed = tokio::task::spawn_blocking(move || hash(&password, bcrypt::DEFAULT_COST).map_err(|e| MeltDown::from(e).with_context("operation", "password_hashing")))
             .await
-            .map_err(|e| MeltDown::new(MeltType::Unknown, format!("Task join error: {}", e)))??;
+            .map_err(|e| MeltDown::new(MeltType::Unexpected("tokio_task_join".to_string()), format!("Task join error: {}", e)))??;
 
         self.password_hash = hashed;
         Ok(())
@@ -119,7 +119,7 @@ impl Users {
 
         let password_hash = tokio::task::spawn_blocking(move || hash(&register.password, bcrypt::DEFAULT_COST).map_err(|e| MeltDown::from(e).with_context("operation", "password_hashing")))
             .await
-            .map_err(|e| MeltDown::new(MeltType::Unknown, format!("Task join error: {}", e)))??;
+            .map_err(|e| MeltDown::new(MeltType::Unexpected("tokio_task_join".to_string()), format!("Task join error: {}", e)))??;
 
         conn.transaction::<_, MeltDown, _>(|conn| {
             async move {
@@ -231,7 +231,7 @@ impl Users {
 
         let password_hash = tokio::task::spawn_blocking(move || hash(&password_string, bcrypt::DEFAULT_COST).map_err(|e| MeltDown::from(e).with_context("operation", "password_hashing")))
             .await
-            .map_err(|e| MeltDown::new(MeltType::Unknown, format!("Task join error: {}", e)))??;
+            .map_err(|e| MeltDown::new(MeltType::Unexpected("tokio_task_join".to_string()), format!("Task join error: {}", e)))??;
 
         let mut user = user_dsl::users
             .filter(user_dsl::id.eq(id))
@@ -257,7 +257,7 @@ impl Users {
 
         let password_hash = tokio::task::spawn_blocking(move || hash(&password_string, bcrypt::DEFAULT_COST).map_err(|e| MeltDown::from(e).with_context("operation", "password_hashing")))
             .await
-            .map_err(|e| MeltDown::new(MeltType::Unknown, format!("Task join error: {}", e)))??;
+            .map_err(|e| MeltDown::new(MeltType::Unexpected("tokio_task_join".to_string()), format!("Task join error: {}", e)))??;
 
         let mut user = user_dsl::users
             .filter(user_dsl::id.eq(id))

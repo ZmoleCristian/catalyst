@@ -25,7 +25,7 @@ impl ApiKeys {
 
         match result {
             Ok(api_key) => Ok(api_key),
-            Err(_) => Err(MeltDown::new(MeltType::InvalidToken, "api_key")),
+            Err(_) => Err(MeltDown::new(MeltType::AuthRejected, "api_key")),
         }
     }
 
@@ -51,7 +51,7 @@ impl ApiKeys {
 
                 Ok(api_key)
             }
-            Err(_) => Err(MeltDown::new(MeltType::InvalidToken, "api_key")),
+            Err(_) => Err(MeltDown::new(MeltType::AuthRejected, "api_key")),
         }
     }
 
