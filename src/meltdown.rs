@@ -413,8 +413,10 @@ impl From<IoError> for MeltDown {
 
 impl IntoResponse for MeltDown {
     fn into_response(self) -> Response {
-        self.log();
-
+        // NOTE: do NOT log here. Logging is a middleware concern
+        // (tower middleware in `transport/http/` — see SPEC_MELTDOWN.md).
+        // This keeps the emission point single; otherwise a manually-logged
+        // error converted via `?` would double-log.
         let status = self.status_code();
         let body = json!({
             "error": {
