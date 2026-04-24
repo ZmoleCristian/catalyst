@@ -1,56 +1,77 @@
-use axum::{
-    extract::Request,
-    http::StatusCode,
-    middleware::Next,
-    response::Response,
-};
+use axum::{extract::Request, http::header::AUTHORIZATION, middleware::Next, response::Response};
 use axum_extra::extract::CookieJar;
+use chrono::Utc;
 
 use crate::{
     cata_log,
     meltdown::*,
-    middleware::jwt::{validate_token, TokenType},
-    structs::Users,
+    models::sessions,
+    structs::{Session, Users},
 };
 
-/// JWT authentication middleware for protected routes
-/// Validates access token from httpOnly cookie and sets user context
-pub async fn jwt_auth_middleware(
-    jar: CookieJar,
-    mut request: Request,
-    next: Next,
-) -> Result<Response, MeltDown> {
-    // Extract access token from httpOnly cookie
-    let access_token = jar
-        .get("access_token")
-        .ok_or_else(|| {
-            cata_log!(Debug, "Missing access token cookie");
-            MeltDown::session_missing()
-        })?
-        .value();
+/// Cookie name used by the web transport. Checked after the `Authorization` header.
+pub const SESSION_COOKIE: &str = "cb_session";
 
-    // Validate the token
-    let claims = validate_token(access_token).map_err(|e| {
-        cata_log!(Debug, format!("Token validation failed: {}", e));
-        e
-    })?;
+/// Authenticated session context attached to the request by [`session_auth_middleware`].
+/// Downstream handlers read it from `Extension<SessionContext>`.
+#[derive(Debug, Clone)]
+pub struct SessionContext {
+    pub session_id: i32,
+    pub user: Users,
+}
 
-    // Verify it's an access token
-    if claims.token_type != TokenType::Access {
-        cata_log!(Warning, "Non-access token used for authentication");
-        return Err(MeltDown::session_invalid("Not an access token"));
+impl SessionContext {
+    pub fn is_admin(&self) -> bool {
+        self.user.role == "admin"
     }
 
-    // Get user ID from token
-    let user_id: i32 = claims.sub.parse().map_err(|_| {
-        cata_log!(Warning, "Invalid user ID format in JWT");
-        MeltDown::session_invalid("Invalid user ID in token")
-    })?;
+    pub fn has_role(&self, role: &str) -> bool {
+        self.user.role == role
+    }
+}
 
-    // Verify user exists and is active
-    let user = Users::get_user_by_id(user_id).await.map_err(|e| {
-        cata_log!(Warning, format!("User lookup failed for ID {}: {}", user_id, e));
-        MeltDown::new(MeltType::Unauthorized, "User not found")
+/// Pull the raw token off the request.
+/// Preference order per SPEC_SESSIONS: `Authorization: Bearer <token>` header, then `cb_session` cookie.
+fn extract_token(request: &Request) -> Option<String> {
+    if let Some(value) = request.headers().get(AUTHORIZATION) {
+        if let Ok(header) = value.to_str() {
+            if let Some(token) = header.strip_prefix("Bearer ") {
+                let token = token.trim();
+                if !token.is_empty() {
+                    return Some(token.to_string());
+                }
+            }
+        }
+    }
+
+    let jar = CookieJar::from_headers(request.headers());
+    jar.get(SESSION_COOKIE).map(|c| c.value().to_string())
+}
+
+async fn authenticate(raw_token: &str) -> Result<SessionContext, MeltDown> {
+    let session: Session = sessions::find_by_token(raw_token)
+        .await?
+        .ok_or_else(|| MeltDown::session_invalid("Session token not recognised"))?;
+
+    if session.revoked {
+        return Err(MeltDown::session_invalid("Session revoked"));
+    }
+
+    let now = Utc::now().timestamp();
+    if session.expires_at < now {
+        return Err(MeltDown::session_expired());
+    }
+
+    let sid = session.id;
+    tokio::spawn(async move {
+        if let Err(e) = sessions::touch_last_seen(sid).await {
+            cata_log!(Debug, format!("touch_last_seen({}) failed: {}", sid, e.log_message()));
+        }
+    });
+
+    let user = Users::get_user_by_id(session.user_id).await.map_err(|e| {
+        cata_log!(Warning, format!("Session {} refers to missing user {}: {}", session.id, session.user_id, e.log_message()));
+        MeltDown::session_invalid("Session user no longer exists")
     })?;
 
     if !user.active {
@@ -58,103 +79,41 @@ pub async fn jwt_auth_middleware(
         return Err(MeltDown::new(MeltType::Unauthorized, "Account is inactive"));
     }
 
-    // Store user info in request extensions for downstream handlers
-    request.extensions_mut().insert(AuthenticatedUser {
-        id: user.id,
-        username: user.username.clone(),
-        role: user.role.clone(),
-        claims: claims.clone(),
-    });
+    Ok(SessionContext { session_id: session.id, user })
+}
 
-    cata_log!(Debug, format!("Authenticated user: {} (ID: {})", user.username, user.id));
+/// Session authentication middleware for protected routes.
+/// Accepts either `Authorization: Bearer <token>` (API/mobile) or the `cb_session` cookie (web).
+/// On success, attaches a [`SessionContext`] to request extensions.
+pub async fn session_auth_middleware(mut request: Request, next: Next) -> Result<Response, MeltDown> {
+    let raw_token = extract_token(&request).ok_or_else(|| {
+        cata_log!(Debug, "Missing session token (no Authorization header, no cb_session cookie)");
+        MeltDown::session_missing()
+    })?;
+
+    let ctx = authenticate(&raw_token).await?;
+    cata_log!(Debug, format!("Authenticated user: {} (ID: {})", ctx.user.username, ctx.user.id));
+    request.extensions_mut().insert(ctx);
 
     Ok(next.run(request).await)
 }
 
-/// User information extracted from validated JWT token
-/// Available in request extensions after successful authentication
-#[derive(Debug, Clone)]
-pub struct AuthenticatedUser {
-    pub id: i32,
-    pub username: String,
-    pub role: String,
-    pub claims: crate::middleware::jwt::Claims,
-}
-
-impl AuthenticatedUser {
-    pub fn is_admin(&self) -> bool {
-        self.role == "admin"
-    }
-    
-    pub fn is_user(&self) -> bool {
-        self.role == "user"
-    }
-    
-    pub fn has_role(&self, role: &str) -> bool {
-        self.role == role
-    }
-}
-
-/// Admin-only authentication middleware  
-/// Validates JWT and ensures user has admin role
-pub async fn admin_auth_middleware(
-    jar: CookieJar,
-    mut request: Request,
-    next: Next,
-) -> Result<Response, MeltDown> {
-    // Extract access token from httpOnly cookie
-    let access_token = jar
-        .get("access_token")
-        .ok_or_else(|| {
-            cata_log!(Debug, "Missing access token cookie");
-            MeltDown::session_missing()
-        })?
-        .value();
-
-    // Validate the token
-    let claims = validate_token(access_token).map_err(|e| {
-        cata_log!(Debug, format!("Token validation failed: {}", e));
-        e
+/// Admin-only variant: validates the session, then enforces `role == "admin"`.
+pub async fn admin_auth_middleware(mut request: Request, next: Next) -> Result<Response, MeltDown> {
+    let raw_token = extract_token(&request).ok_or_else(|| {
+        cata_log!(Debug, "Missing session token for admin route");
+        MeltDown::session_missing()
     })?;
 
-    // Verify it's an access token
-    if claims.token_type != TokenType::Access {
-        cata_log!(Warning, "Non-access token used for authentication");
-        return Err(MeltDown::session_invalid("Not an access token"));
-    }
+    let ctx = authenticate(&raw_token).await?;
 
-    // Get user ID from token
-    let user_id: i32 = claims.sub.parse().map_err(|_| {
-        cata_log!(Warning, "Invalid user ID format in JWT");
-        MeltDown::session_invalid("Invalid user ID in token")
-    })?;
-
-    // Verify user exists and is active
-    let user = Users::get_user_by_id(user_id).await.map_err(|e| {
-        cata_log!(Warning, format!("User lookup failed for ID {}: {}", user_id, e));
-        MeltDown::new(MeltType::Unauthorized, "User not found")
-    })?;
-
-    if !user.active {
-        cata_log!(Warning, format!("Inactive user attempted access: {} (ID: {})", user.username, user.id));
-        return Err(MeltDown::new(MeltType::Unauthorized, "Account is inactive"));
-    }
-
-    // Check for admin role
-    if user.role != "admin" {
-        cata_log!(Warning, format!("Non-admin user attempted admin access: {} (ID: {})", user.username, user.id));
+    if !ctx.is_admin() {
+        cata_log!(Warning, format!("Non-admin user attempted admin access: {} (ID: {})", ctx.user.username, ctx.user.id));
         return Err(MeltDown::new(MeltType::Forbidden, "Admin access required"));
     }
 
-    // Store user info in request extensions for downstream handlers
-    request.extensions_mut().insert(AuthenticatedUser {
-        id: user.id,
-        username: user.username.clone(),
-        role: user.role.clone(),
-        claims: claims.clone(),
-    });
-
-    cata_log!(Debug, format!("Authenticated admin user: {} (ID: {})", user.username, user.id));
+    cata_log!(Debug, format!("Authenticated admin user: {} (ID: {})", ctx.user.username, ctx.user.id));
+    request.extensions_mut().insert(ctx);
 
     Ok(next.run(request).await)
 }
