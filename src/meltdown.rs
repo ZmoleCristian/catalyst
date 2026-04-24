@@ -9,6 +9,17 @@ use diesel::result::{DatabaseErrorKind, Error as DieselError};
 use serde_json::json;
 use thiserror::Error;
 
+/// Broad bucket a `MeltDown` falls into, used by middleware and retry layers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MeltCategory {
+    /// Caller's fault (4xx). Not retryable without a changed input.
+    Client,
+    /// Server's fault, non-retryable (5xx).
+    Server,
+    /// Transient / worth retrying (DB connection, external svc, 429).
+    Transient,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum MeltType {
     // Database
@@ -275,6 +286,39 @@ fn default_transient(melt_type: &MeltType) -> bool {
             | MeltType::ExternalServiceError
             | MeltType::TooManyRequests
     )
+}
+
+impl MeltDown {
+    /// True if this error is a transient failure worth retrying. Derived from
+    /// `melt_type` at construction; overridable via [`MeltDown::mark_transient`].
+    ///
+    /// Used by the `Crank` retry combinator: `Crank::new(policy).classify(MeltDown::is_transient)`.
+    pub fn is_transient(&self) -> bool {
+        self.transient
+    }
+
+    /// Broad category of the error. `Transient` takes priority over HTTP-bucket:
+    /// a 503 from an external service returns `Transient`, not `Server`.
+    pub fn category(&self) -> MeltCategory {
+        if self.transient {
+            return MeltCategory::Transient;
+        }
+
+        let code = self.status_code().as_u16();
+        if (400..500).contains(&code) {
+            MeltCategory::Client
+        } else {
+            MeltCategory::Server
+        }
+    }
+
+    /// Ergonomic variant test. Handles `Unexpected(..)` by matching the discriminant only.
+    pub fn is(&self, t: MeltType) -> bool {
+        match (&self.melt_type, &t) {
+            (MeltType::Unexpected(_), MeltType::Unexpected(_)) => true,
+            _ => self.melt_type == t,
+        }
+    }
 }
 
 impl From<bcrypt::BcryptError> for MeltDown {
