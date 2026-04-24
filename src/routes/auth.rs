@@ -1,19 +1,19 @@
 use axum::{
-    extract::Json,
-    http::{header::SET_COOKIE, StatusCode},
+    extract::{Extension, Json},
+    http::{header::SET_COOKIE, HeaderValue},
     response::{IntoResponse, Response},
     routing::post,
     Router,
 };
 use axum_extra::extract::CookieJar;
-use chrono::{Duration, Utc};
+use chrono::{TimeZone, Utc};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 use crate::{
     cata_log,
     meltdown::*,
-    middleware::jwt::{generate_token_pair, validate_token, Claims, TokenType, JWT},
+    middleware::auth_middleware::{SessionContext, SESSION_COOKIE},
+    models::sessions,
     structs::Users,
 };
 
@@ -21,6 +21,7 @@ use crate::{
 pub struct LoginRequest {
     pub username: String,
     pub password: String,
+    #[serde(default)]
     pub remember: Option<bool>,
 }
 
@@ -28,6 +29,8 @@ pub struct LoginRequest {
 pub struct LoginResponse {
     pub success: bool,
     pub message: String,
+    pub token: String,
+    pub expires_at: String,
     pub user: UserInfo,
 }
 
@@ -58,10 +61,43 @@ impl From<Users> for UserInfo {
     }
 }
 
+/// Decide whether to mark the cookie `Secure`.
+/// Defaults to true; apps can opt out by setting `SESSION_COOKIE_SECURE=false`
+/// (useful for local HTTP development).
+fn secure_cookie() -> bool {
+    !matches!(
+        std::env::var("SESSION_COOKIE_SECURE").unwrap_or_else(|_| "true".to_string()).to_ascii_lowercase().as_str(),
+        "0" | "false" | "no" | "off"
+    )
+}
+
+fn build_session_cookie(token: &str, max_age_seconds: i64) -> String {
+    let flags = if secure_cookie() {
+        "HttpOnly; Secure; SameSite=Lax"
+    } else {
+        "HttpOnly; SameSite=Lax"
+    };
+    format!(
+        "{name}={value}; {flags}; Path=/; Max-Age={max_age}",
+        name = SESSION_COOKIE,
+        value = token,
+        flags = flags,
+        max_age = max_age_seconds.max(0),
+    )
+}
+
+fn build_cleared_cookie() -> String {
+    let flags = if secure_cookie() {
+        "HttpOnly; Secure; SameSite=Lax"
+    } else {
+        "HttpOnly; SameSite=Lax"
+    };
+    format!("{name}=; {flags}; Path=/; Max-Age=0", name = SESSION_COOKIE, flags = flags)
+}
+
 async fn login(jar: CookieJar, Json(request): Json<LoginRequest>) -> Result<Response, MeltDown> {
     cata_log!(Info, format!("Login attempt for username: {}", request.username));
 
-    // Validate user credentials
     let user = Users::get_user_by_username(request.username.clone()).await.map_err(|_| MeltDown::auth_rejected())?;
 
     if !user.verify_password(request.password).await? {
@@ -74,124 +110,75 @@ async fn login(jar: CookieJar, Json(request): Json<LoginRequest>) -> Result<Resp
         return Err(MeltDown::new(MeltType::Unauthorized, "Account is inactive"));
     }
 
-    // Generate JWT tokens
-    let remember = request.remember.unwrap_or(false);
-    let (access_token, refresh_token) = generate_token_pair(&user, remember)?;
+    let (session, raw_token) = sessions::create_session(user.id, None, None).await?;
 
-    cata_log!(Info, format!("Successful login for user: {} (ID: {})", user.username, user.id));
+    cata_log!(Info, format!("Issued session {} for user {} (ID: {})", session.id, user.username, user.id));
 
-    // Create httpOnly cookies
-    let access_cookie = format!(
-        "access_token={}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age={}",
-        access_token,
-        30 * 60 // 30 minutes
-    );
+    let max_age = (session.expires_at - Utc::now().timestamp()).max(0);
+    let cookie = build_session_cookie(&raw_token, max_age);
 
-    let refresh_max_age = if remember { 30 * 24 * 60 * 60 } else { 7 * 24 * 60 * 60 }; // 30 days or 7 days
-    let refresh_cookie = format!("refresh_token={}; HttpOnly; Secure; SameSite=Strict; Path=/auth; Max-Age={}", refresh_token, refresh_max_age);
+    let expires_at_iso = Utc
+        .timestamp_opt(session.expires_at, 0)
+        .single()
+        .map(|dt| dt.to_rfc3339())
+        .unwrap_or_default();
 
-    let response = LoginResponse {
+    let body = LoginResponse {
         success: true,
         message: "Login successful".to_string(),
+        token: raw_token,
+        expires_at: expires_at_iso,
         user: UserInfo::from(user),
     };
 
-    let mut response = Json(response).into_response();
-    response.headers_mut().append(SET_COOKIE, access_cookie.parse().unwrap());
-    response.headers_mut().append(SET_COOKIE, refresh_cookie.parse().unwrap());
+    let _ = jar;
+    let mut response = Json(body).into_response();
+    response
+        .headers_mut()
+        .append(SET_COOKIE, HeaderValue::from_str(&cookie).map_err(|e| MeltDown::new(MeltType::Unexpected("set_cookie".into()), format!("invalid Set-Cookie header: {}", e)))?);
 
     Ok(response)
 }
 
-async fn refresh(jar: CookieJar) -> Result<Response, MeltDown> {
-    let refresh_token = jar.get("refresh_token").ok_or_else(|| MeltDown::session_missing())?.value();
-
-    cata_log!(Debug, "Token refresh attempt");
-
-    // Validate refresh token
-    let claims = validate_token(refresh_token)?;
-
-    // Verify it's actually a refresh token
-    if claims.token_type != TokenType::Refresh {
-        return Err(MeltDown::session_invalid("Not a refresh token"));
-    }
-
-    // Get user and generate new access token
-    let user_id: i32 = claims.sub.parse().map_err(|_| MeltDown::session_invalid("Invalid user ID in token"))?;
-
-    let user = Users::get_user_by_id(user_id).await?;
-
-    if !user.active {
-        return Err(MeltDown::new(MeltType::Unauthorized, "Account is inactive"));
-    }
-
-    // Generate new access token
-    let (new_access_token, _) = generate_token_pair(&user, false)?;
-
-    cata_log!(Debug, format!("Token refreshed for user: {} (ID: {})", user.username, user.id));
-
-    // Create new access token cookie
-    let access_cookie = format!(
-        "access_token={}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age={}",
-        new_access_token,
-        30 * 60 // 30 minutes
-    );
-
-    let response = AuthResponse {
-        success: true,
-        message: "Token refreshed".to_string(),
-    };
-
-    let mut response = Json(response).into_response();
-    response.headers_mut().append(SET_COOKIE, access_cookie.parse().unwrap());
-
-    Ok(response)
-}
-
-async fn logout(jar: CookieJar) -> Result<Response, MeltDown> {
+async fn logout(ctx: Option<Extension<SessionContext>>) -> Result<Response, MeltDown> {
     cata_log!(Debug, "Logout request");
 
-    // Clear cookies by setting them to expire immediately
-    let clear_access = "access_token=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0";
-    let clear_refresh = "refresh_token=; HttpOnly; Secure; SameSite=Strict; Path=/auth; Max-Age=0";
+    if let Some(Extension(ctx)) = ctx {
+        if let Err(e) = sessions::revoke(ctx.session_id).await {
+            cata_log!(Warning, format!("Failed to revoke session {}: {}", ctx.session_id, e.log_message()));
+        }
+    }
 
-    let response = AuthResponse {
+    let clear_cookie = build_cleared_cookie();
+
+    let body = AuthResponse {
         success: true,
         message: "Logged out successfully".to_string(),
     };
 
-    let mut response = Json(response).into_response();
-    response.headers_mut().append(SET_COOKIE, clear_access.parse().unwrap());
-    response.headers_mut().append(SET_COOKIE, clear_refresh.parse().unwrap());
+    let mut response = Json(body).into_response();
+    response
+        .headers_mut()
+        .append(SET_COOKIE, HeaderValue::from_str(&clear_cookie).map_err(|e| MeltDown::new(MeltType::Unexpected("set_cookie".into()), format!("invalid Set-Cookie header: {}", e)))?);
 
     Ok(response)
 }
 
-async fn me(jar: CookieJar) -> Result<Json<UserInfo>, MeltDown> {
-    let access_token = jar.get("access_token").ok_or_else(|| MeltDown::session_missing())?.value();
-
-    let claims = validate_token(access_token)?;
-
-    if claims.token_type != TokenType::Access {
-        return Err(MeltDown::session_invalid("Not an access token"));
-    }
-
-    let user_id: i32 = claims.sub.parse().map_err(|_| MeltDown::session_invalid("Invalid user ID in token"))?;
-
-    let user = Users::get_user_by_id(user_id).await?;
-
-    if !user.active {
-        return Err(MeltDown::new(MeltType::Unauthorized, "Account is inactive"));
-    }
-
-    Ok(Json(UserInfo::from(user)))
+async fn me(Extension(ctx): Extension<SessionContext>) -> Json<UserInfo> {
+    Json(UserInfo::from(ctx.user))
 }
 
 pub fn routes() -> Router {
-    Router::new()
-        .route("/auth/login", post(login))
-        .route("/auth/refresh", post(refresh))
+    use axum::middleware::from_fn;
+
+    use crate::middleware::auth_middleware::session_auth_middleware;
+
+    let public = Router::new().route("/auth/login", post(login));
+
+    let protected = Router::new()
         .route("/auth/logout", post(logout))
         .route("/auth/me", post(me))
-}
+        .layer(from_fn(session_auth_middleware));
 
+    public.merge(protected)
+}

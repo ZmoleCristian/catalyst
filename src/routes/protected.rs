@@ -1,37 +1,32 @@
-use axum::{
-    extract::{Extension, Request},
-    middleware::from_fn,
-    routing::get,
-    Json, Router,
-};
+use axum::{extract::Extension, middleware::from_fn, routing::get, Json, Router};
 use serde_json::{json, Value};
 
 use crate::{
-    middleware::{jwt_auth_middleware, admin_auth_middleware, AuthenticatedUser},
+    middleware::auth_middleware::{admin_auth_middleware, session_auth_middleware, SessionContext},
     structs::Users,
 };
 
 /// Protected user endpoint - requires any authenticated user
-async fn user_dashboard(Extension(auth_user): Extension<AuthenticatedUser>) -> Json<Value> {
+async fn user_dashboard(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
     Json(json!({
         "message": "Welcome to your dashboard!",
         "user": {
-            "id": auth_user.id,
-            "username": auth_user.username,
-            "role": auth_user.role
+            "id": ctx.user.id,
+            "username": ctx.user.username,
+            "role": ctx.user.role
         },
         "access_level": "user"
     }))
 }
 
 /// Protected admin endpoint - requires admin role
-async fn admin_dashboard(Extension(auth_user): Extension<AuthenticatedUser>) -> Json<Value> {
+async fn admin_dashboard(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
     Json(json!({
         "message": "Welcome to the admin dashboard!",
         "user": {
-            "id": auth_user.id,
-            "username": auth_user.username,
-            "role": auth_user.role
+            "id": ctx.user.id,
+            "username": ctx.user.username,
+            "role": ctx.user.role
         },
         "access_level": "admin",
         "admin_features": ["user_management", "system_config", "analytics"]
@@ -39,9 +34,8 @@ async fn admin_dashboard(Extension(auth_user): Extension<AuthenticatedUser>) -> 
 }
 
 /// User profile endpoint - shows current user info
-async fn user_profile(Extension(auth_user): Extension<AuthenticatedUser>) -> Json<Value> {
-    // Get full user details from database
-    match Users::get_user_by_id(auth_user.id).await {
+async fn user_profile(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
+    match Users::get_user_by_id(ctx.user.id).await {
         Ok(user) => Json(json!({
             "success": true,
             "user": {
@@ -64,7 +58,7 @@ async fn user_profile(Extension(auth_user): Extension<AuthenticatedUser>) -> Jso
 }
 
 /// Admin user list endpoint
-async fn admin_users_list(Extension(auth_user): Extension<AuthenticatedUser>) -> Json<Value> {
+async fn admin_users_list(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
     match Users::get_all_users().await {
         Ok(users) => Json(json!({
             "success": true,
@@ -78,8 +72,8 @@ async fn admin_users_list(Extension(auth_user): Extension<AuthenticatedUser>) ->
                 "created_at": u.created_at
             })).collect::<Vec<_>>(),
             "requested_by": {
-                "id": auth_user.id,
-                "username": auth_user.username
+                "id": ctx.user.id,
+                "username": ctx.user.username
             }
         })),
         Err(e) => Json(json!({
@@ -90,13 +84,15 @@ async fn admin_users_list(Extension(auth_user): Extension<AuthenticatedUser>) ->
 }
 
 pub fn routes() -> Router {
-    Router::new()
-        // User-level protected routes (any authenticated user)
+    let user_routes = Router::new()
         .route("/dashboard", get(user_dashboard))
         .route("/profile", get(user_profile))
-        .layer(from_fn(jwt_auth_middleware))
-        // Admin-only protected routes  
+        .layer(from_fn(session_auth_middleware));
+
+    let admin_routes = Router::new()
         .route("/admin/dashboard", get(admin_dashboard))
         .route("/admin/users", get(admin_users_list))
-        .layer(from_fn(admin_auth_middleware))
+        .layer(from_fn(admin_auth_middleware));
+
+    user_routes.merge(admin_routes)
 }
