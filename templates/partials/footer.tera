@@ -1,5 +1,0 @@
-<script type="text/javascript" src="/public/js/app/app.min.js"></script>
-{% for script in sparks.footer_scripts %}
-{{ script | safe }}
-{% endfor %}
-</body>
