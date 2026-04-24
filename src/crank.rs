@@ -20,8 +20,9 @@
 //!     .await?;
 //! ```
 
+use rand::Rng;
 use std::future::Future;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Retry policy: decides how many attempts are allowed and the delay between them.
 ///
@@ -78,9 +79,31 @@ impl RetryPolicy for ExpBackoff {
         self.max_attempts
     }
 
-    fn delay(&self, _attempt: usize) -> Duration {
-        // filled in next commit.
-        Duration::ZERO
+    fn delay(&self, attempt: usize) -> Duration {
+        // base * 2^(attempt-1), saturating. attempt is 1-based.
+        let shift = attempt.saturating_sub(1).min(32) as u32;
+        let factor: u64 = 1u64.checked_shl(shift).unwrap_or(u64::MAX);
+        let mut delay = self.base.saturating_mul(factor.min(u32::MAX as u64) as u32);
+
+        if let Some(cap) = self.cap {
+            if delay > cap {
+                delay = cap;
+            }
+        }
+
+        if self.jitter {
+            // ±25% jitter
+            let nanos = delay.as_nanos() as i128;
+            let jitter_range = nanos / 4; // 25%
+            if jitter_range > 0 {
+                let mut rng = rand::thread_rng();
+                let offset: i128 = rng.gen_range(-jitter_range..=jitter_range);
+                let adjusted = (nanos + offset).max(0) as u128;
+                delay = Duration::from_nanos(adjusted.min(u64::MAX as u128) as u64);
+            }
+        }
+
+        delay
     }
 }
 
@@ -136,27 +159,29 @@ impl RetryPolicy for Immediate {
 /// and re-called on retryable failures until it succeeds, the policy exhausts,
 /// or the deadline elapses.
 ///
+/// A classifier **must** be attached via [`Crank::classify`] before calling
+/// [`Crank::run`]; running without one panics.
+///
 /// See module docs for usage.
-pub struct Crank<P, E, C>
+pub struct Crank<P, E>
 where
     P: RetryPolicy,
-    C: FnMut(&E) -> bool,
 {
     policy: P,
-    classifier: Option<C>,
+    classifier: Option<Box<dyn FnMut(&E) -> bool>>,
     deadline: Option<Duration>,
     on_attempt: Option<Box<dyn FnMut(usize, &E)>>,
     on_giveup: Option<Box<dyn FnMut(usize, &E)>>,
 }
 
-impl<P, E> Crank<P, E, fn(&E) -> bool>
+impl<P, E> Crank<P, E>
 where
     P: RetryPolicy,
 {
     /// Constructs a new combinator with the given retry policy.
     ///
     /// A classifier **must** be attached via [`Crank::classify`] before
-    /// [`Crank::run`]; unclassified errors are a compile-time mistake.
+    /// [`Crank::run`]; unclassified errors panic at runtime.
     pub fn new(policy: P) -> Self {
         Self {
             policy,
@@ -166,27 +191,16 @@ where
             on_giveup: None,
         }
     }
-}
 
-impl<P, E, C> Crank<P, E, C>
-where
-    P: RetryPolicy,
-    C: FnMut(&E) -> bool,
-{
     /// Attaches the error classifier: return `true` to retry, `false` to fail fast.
     ///
     /// The classifier is called on every error. It runs synchronously.
-    pub fn classify<C2>(self, classifier: C2) -> Crank<P, E, C2>
+    pub fn classify<C>(mut self, classifier: C) -> Self
     where
-        C2: FnMut(&E) -> bool,
+        C: FnMut(&E) -> bool + 'static,
     {
-        Crank {
-            policy: self.policy,
-            classifier: Some(classifier),
-            deadline: self.deadline,
-            on_attempt: self.on_attempt,
-            on_giveup: self.on_giveup,
-        }
+        self.classifier = Some(Box::new(classifier));
+        self
     }
 
     /// Sets an overall time budget. If the wall-clock elapsed time plus the next
@@ -224,16 +238,72 @@ where
     /// if it returns `false`, the error is returned immediately; otherwise
     /// `f` is called again after the policy-dictated delay, subject to
     /// `max_attempts` and (if set) the deadline.
-    pub async fn run<T, F, Fut>(self, mut f: F) -> Result<T, E>
+    ///
+    /// # Panics
+    ///
+    /// Panics if no classifier was set via [`Crank::classify`] before calling
+    /// `run`.
+    pub async fn run<T, F, Fut>(mut self, mut f: F) -> Result<T, E>
     where
         F: FnMut() -> Fut,
         Fut: Future<Output = Result<T, E>>,
     {
-        // stub; implementation filled in next commit.
-        let _ = &self.policy;
-        let _ = self.deadline;
-        let _ = self.on_attempt;
-        let _ = self.on_giveup;
-        f().await
+        let mut classifier = self
+            .classifier
+            .take()
+            .expect("Crank::run called without a classifier; call .classify(...) first");
+
+        let max_attempts = self.policy.max_attempts().max(1);
+        let start = Instant::now();
+
+        // attempt_no is 1-based: first call is attempt 1.
+        let mut attempt_no: usize = 1;
+        let mut last_err: E;
+
+        loop {
+            match f().await {
+                Ok(value) => return Ok(value),
+                Err(err) => {
+                    last_err = err;
+                }
+            }
+
+            // Retryable?
+            let retryable = classifier(&last_err);
+            if !retryable {
+                return Err(last_err);
+            }
+
+            // Exhausted attempts?
+            if attempt_no >= max_attempts {
+                if let Some(hook) = self.on_giveup.as_mut() {
+                    hook(attempt_no, &last_err);
+                }
+                return Err(last_err);
+            }
+
+            // Compute delay (1-based: after failure #1 we consult delay(1)).
+            let delay = self.policy.delay(attempt_no);
+
+            // Deadline check: if elapsed + delay would exceed budget, give up.
+            if let Some(budget) = self.deadline {
+                if start.elapsed() + delay >= budget {
+                    if let Some(hook) = self.on_giveup.as_mut() {
+                        hook(attempt_no, &last_err);
+                    }
+                    return Err(last_err);
+                }
+            }
+
+            // Fire on_attempt *before* the retry.
+            attempt_no += 1;
+            if let Some(hook) = self.on_attempt.as_mut() {
+                hook(attempt_no, &last_err);
+            }
+
+            if !delay.is_zero() {
+                tokio::time::sleep(delay).await;
+            }
+        }
     }
 }
