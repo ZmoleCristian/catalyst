@@ -1,12 +1,8 @@
-#[macro_use]
-extern crate rocket;
-
-use rocket::{
-    fairing::AdHoc,
-    fs::{relative, FileServer},
-};
-use rocket_dyn_templates::Template;
-use tokio::spawn;
+use axum::{extract::DefaultBodyLimit, middleware::from_fn, Router};
+use std::net::SocketAddr;
+use tower::ServiceBuilder;
+use tower_http::{cors::CorsLayer, services::ServeDir, trace::TraceLayer};
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 mod bootstrap;
 mod database;
@@ -16,48 +12,56 @@ mod models;
 mod routes;
 mod services;
 mod structs;
-mod vessel;
 
-use bootstrap::*;
+mod logger;
+
+use bootstrap::bootstrap;
 use middleware::*;
 use routes::*;
-use services::*;
 
-#[launch]
-async fn rocket() -> _ {
+#[tokio::main]
+async fn main() {
+    tracing_subscriber::registry()
+        .with(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "catalyst=debug,tower_http=debug,axum::rejection=trace".into()))
+        .with(tracing_subscriber::fmt::layer())
+        .init();
+
     bootstrap().await;
-    cata_log!(Info, "Starting server...");
-    let mut rocket_app = rocket::build()
-        .mount("/", home::routes())
-        .mount("/", with_guard::<TenantAdminGuard>(admin_routes()))
-        .mount("/", with_guard::<TenantAdminGuard>(admin_partial_routes()))
-        .mount("/", with_guard::<TenantUserGuard>(user_routes()))
-        .mount("/", with_guard::<TenantUserGuard>(user_partial_routes()))
-        .mount("/", with_guard::<ApiKeyGuard>(api_v1_routes()))
-        .mount("/public", FileServer::from(relative!("public")))
-        .mount("/", with_guard::<vessel::guards::VesselHomeGuard>(vessel::dashboard_routes()))
-        .mount("/", vessel::auth_routes())
-        .register("/", catchers![unauthorized, forbidden, not_found, internal_error, unprocessable_entity])
-        .attach(Template::fairing())
-        .attach(rocket_csrf_token::Fairing::default())
-        .attach(api_logger::ApiLogFairing)
-        .attach(sparks::SparkLoggingFairing)
-        .all_sparks();
+    cata_log!(Info, "Starting Axum server...");
 
-    if let Some(config) = APP_CONFIG.get() {
-        if config.settings.environment == "prod" {
-            cata_log!(Info, "Production mode: enabling response caching");
-            rocket_app = rocket_app.attach(CacheControlFairing);
-        }
-    }
+    let app = create_app().await;
 
-    rocket_app
-        .attach(AdHoc::on_response("Template Error", |_, res| {
-            Box::pin(async move {
-                if res.status().code >= 400 {
-                    cata_log!(Error, format!("Template error: {}", res.status()));
-                }
-            })
-        }))
-        .attach(Gzip)
+    let addr = SocketAddr::from(([0, 0, 0, 0], 8000));
+    cata_log!(Info, format!("Server listening on {}", addr));
+
+    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+
+async fn create_app() -> Router {
+    let api_routes = Router::new()
+        .merge(auth::routes())         // Authentication endpoints
+        .merge(home::routes())         // Health/welcome endpoints  
+        .merge(user_api::routes())     // User management APIs
+        .merge(protected::routes())    // Protected user/admin endpoints
+        .merge(error_demo::routes());  // Error demo endpoints
+
+    let mut app = Router::new()
+        .nest("", api_routes)
+        .nest_service("/static", ServeDir::new("public/static"))
+        .fallback_service(ServeDir::new("public").append_index_html_on_directories(true));
+
+    app = app.layer(
+        ServiceBuilder::new()
+            .layer(TraceLayer::new_for_http())
+            .layer(CorsLayer::permissive())
+            .layer(DefaultBodyLimit::max(1024 * 1024))
+            .layer(from_fn(error_handling_middleware))
+            .layer(from_fn(api_logger_middleware))
+            .layer(from_fn(spark_logging_middleware)),
+    );
+
+    cata_log!(Info, "Development mode: cache control disabled");
+
+    app
 }

@@ -1,9 +1,10 @@
-pub mod admin;
-pub mod api;
-pub mod home;
-pub mod user;
+pub mod auth;
+pub mod error_demo;
+pub mod home_axum;
+pub mod protected;
+pub mod user_api;
 
-pub use admin::*;
-pub use api::*;
-pub use home::*;
-pub use user::*;
+pub use auth::*;
+pub use home_axum as home;
+pub use protected::*;
+pub use user_api::*;

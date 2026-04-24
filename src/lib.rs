@@ -1,3 +1,5 @@
+mod logger;
+
 pub mod bootstrap;
 pub mod database;
 pub mod meltdown;
@@ -6,4 +8,3 @@ pub mod models;
 pub mod routes;
 pub mod services;
 pub mod structs;
-pub mod vessel;

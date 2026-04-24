@@ -1,46 +1,28 @@
-use rocket::{
+use axum::{
     async_trait,
-    http::Status,
-    outcome::Outcome::{Error, Forward, Success},
-    request::{FromRequest, Outcome, Request},
+    extract::{FromRequestParts, Request},
+    http::{request::Parts, HeaderMap, StatusCode},
 };
 
 use crate::{cata_log, meltdown::*, middleware::*, structs::*};
 
-fn extract_tenant_from_path(path: &str) -> Option<String> {
-    let parts: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
-
-    if parts.len() >= 2 && parts[1] == "api" {
-        let tenant_name = parts[0].to_string();
-
-        if !["api", "auth", "vessel", "admin", "user"].contains(&tenant_name.as_str()) {
-            cata_log!(Debug, format!("Extracted tenant name from path: {}", tenant_name));
-            return Some(tenant_name);
-        }
-    }
-
-    cata_log!(Debug, "Could not extract tenant name from path, using default");
-    None
-}
 
 pub struct AdminGuard;
 
 #[async_trait]
-impl<'r> FromRequest<'r> for AdminGuard {
-    type Error = MeltDown;
+impl<S> FromRequestParts<S> for AdminGuard
+where
+    S: Send + Sync,
+{
+    type Rejection = MeltDown;
 
-    async fn from_request(req: &'r Request<'_>) -> Outcome<Self, Self::Error> {
-        match req.guard::<JWT>().await {
-            Success(jwt) => {
-                if jwt.is_admin() {
-                    Success(AdminGuard)
-                } else {
-                    let error = MeltDown::new(MeltType::Forbidden, "Insufficient permissions to access admin area");
-                    Error((Status::Forbidden, error))
-                }
-            }
-            Error((status, error)) => Error((status, error)),
-            Forward(status) => Forward(status),
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let jwt = JWT::from_request_parts(parts, state).await?;
+        if jwt.is_admin() {
+            Ok(AdminGuard)
+        } else {
+            let error = MeltDown::new(MeltType::Forbidden, "Insufficient permissions to access admin area");
+            Err(error)
         }
     }
 }
@@ -48,65 +30,70 @@ impl<'r> FromRequest<'r> for AdminGuard {
 pub struct UserGuard;
 
 #[async_trait]
-impl<'r> FromRequest<'r> for UserGuard {
-    type Error = MeltDown;
+impl<S> FromRequestParts<S> for UserGuard
+where
+    S: Send + Sync,
+{
+    type Rejection = MeltDown;
 
-    async fn from_request(req: &'r Request<'_>) -> Outcome<Self, Self::Error> {
-        match req.guard::<JWT>().await {
-            Success(_) => Success(UserGuard),
-            Error((status, error)) => Error((status, error)),
-            Forward(status) => Forward(status),
-        }
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let _jwt = JWT::from_request_parts(parts, state).await?;
+        Ok(UserGuard)
     }
 }
 
 pub struct ApiKeyGuard(pub ApiKeys);
 
 #[async_trait]
-impl<'r> FromRequest<'r> for ApiKeyGuard {
-    type Error = MeltDown;
+impl<S> FromRequestParts<S> for ApiKeyGuard
+where
+    S: Send + Sync,
+{
+    type Rejection = MeltDown;
 
-    async fn from_request(req: &'r Request<'_>) -> Outcome<Self, Self::Error> {
-        let auth_header = req.headers().get_one("Authorization");
+    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        let auth_header = parts.headers.get("Authorization").and_then(|h| h.to_str().ok());
+
         match auth_header {
             Some(value) if value.starts_with("Bearer ") => {
                 let token = value.trim_start_matches("Bearer ").trim();
 
                 if token.is_empty() {
                     let error = MeltDown::new(MeltType::Unauthorized, "Empty API key provided");
-                    return Error((Status::Unauthorized, error));
+                    return Err(error);
                 }
 
-                let request_path = req.uri().path().to_string();
-                let tenant_name = extract_tenant_from_path(&request_path).unwrap_or_else(|| "main".to_string());
-
-                match ApiKeys::validate_token(token, &tenant_name).await {
-                    Ok(api_key) => Success(ApiKeyGuard(api_key)),
+                match ApiKeys::validate_token(token).await {
+                    Ok(api_key) => Ok(ApiKeyGuard(api_key)),
                     Err(_) => {
                         let error = MeltDown::new(MeltType::Forbidden, "Invalid API key");
-                        Error((Status::Forbidden, error))
+                        Err(error)
                     }
                 }
             }
             _ => {
                 let error = MeltDown::new(MeltType::Unauthorized, "Missing Authorization header");
-                Error((Status::Unauthorized, error))
+                Err(error)
             }
         }
     }
 }
 
 pub struct Referer(pub String);
-#[async_trait]
-impl<'r> FromRequest<'r> for Referer {
-    type Error = MeltDown;
 
-    async fn from_request(request: &'r Request<'_>) -> Outcome<Self, Self::Error> {
-        match request.headers().get_one("Referer") {
-            Some(referer) => Outcome::Success(Referer(referer.to_string())),
+#[async_trait]
+impl<S> FromRequestParts<S> for Referer
+where
+    S: Send + Sync,
+{
+    type Rejection = MeltDown;
+
+    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        match parts.headers.get("Referer").and_then(|h| h.to_str().ok()) {
+            Some(referer) => Ok(Referer(referer.to_string())),
             None => {
                 let error = MeltDown::new(MeltType::MissingField, "Missing Referer header");
-                Outcome::Error((Status::BadRequest, error))
+                Err(error)
             }
         }
     }

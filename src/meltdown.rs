@@ -1,14 +1,14 @@
 use std::{fmt, io::Error as IoError};
 
-use diesel::result::{DatabaseErrorKind, Error as DieselError};
-use rocket::{
-    http::Status,
-    response::{Flash, Redirect},
-    serde::json::Json,
-    uri,
+use axum::{
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    Json,
 };
+use diesel::result::{DatabaseErrorKind, Error as DieselError};
 use serde::Serialize;
 use serde_json::json;
+use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum MeltType {
@@ -52,12 +52,15 @@ pub enum MeltType {
     Unknown,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
+#[error("{details}")]
 pub struct MeltDown {
     pub melt_type: MeltType,
     pub details: String,
     pub user_message: Option<String>,
     pub context: Option<std::collections::HashMap<String, String>>,
+    #[source]
+    pub source: Option<Box<dyn std::error::Error + Send + Sync>>,
 }
 
 impl MeltDown {
@@ -67,7 +70,13 @@ impl MeltDown {
             details: details.into(),
             user_message: None,
             context: None,
+            source: None,
         }
+    }
+
+    pub fn with_source(mut self, source: impl std::error::Error + Send + Sync + 'static) -> Self {
+        self.source = Some(Box::new(source));
+        self
     }
 
     pub fn with_user_message(mut self, message: impl Into<String>) -> Self {
@@ -149,6 +158,10 @@ impl MeltDown {
             }
         }
 
+        if let Some(source) = &self.source {
+            message.push_str(&format!(" | source: {}", source));
+        }
+
         message
     }
 
@@ -188,88 +201,85 @@ impl MeltDown {
         }
     }
 
-    pub fn status_code(&self) -> Status {
+    pub fn status_code(&self) -> StatusCode {
         match self.melt_type {
-            MeltType::InvalidCredentials => Status::Unauthorized,
-            MeltType::ExpiredToken => Status::Unauthorized,
-            MeltType::TokenExpired => Status::Unauthorized,
-            MeltType::InvalidToken => Status::Unauthorized,
-            MeltType::MissingToken => Status::Unauthorized,
-            MeltType::InsufficientPermissions => Status::Forbidden,
-            MeltType::ValidationFailed => Status::BadRequest,
-            MeltType::InvalidInput => Status::BadRequest,
-            MeltType::MissingField => Status::BadRequest,
-            MeltType::BadRequest => Status::BadRequest,
-            MeltType::Unauthorized => Status::Unauthorized,
-            MeltType::Forbidden => Status::Forbidden,
-            MeltType::NotFound => Status::NotFound,
-            MeltType::MethodNotAllowed => Status::MethodNotAllowed,
-            MeltType::RecordNotFound => Status::NotFound,
+            MeltType::InvalidCredentials => StatusCode::UNAUTHORIZED,
+            MeltType::ExpiredToken => StatusCode::UNAUTHORIZED,
+            MeltType::TokenExpired => StatusCode::UNAUTHORIZED,
+            MeltType::InvalidToken => StatusCode::UNAUTHORIZED,
+            MeltType::MissingToken => StatusCode::UNAUTHORIZED,
+            MeltType::InsufficientPermissions => StatusCode::FORBIDDEN,
+            MeltType::ValidationFailed => StatusCode::BAD_REQUEST,
+            MeltType::InvalidInput => StatusCode::BAD_REQUEST,
+            MeltType::MissingField => StatusCode::BAD_REQUEST,
+            MeltType::BadRequest => StatusCode::BAD_REQUEST,
+            MeltType::Unauthorized => StatusCode::UNAUTHORIZED,
+            MeltType::Forbidden => StatusCode::FORBIDDEN,
+            MeltType::NotFound => StatusCode::NOT_FOUND,
+            MeltType::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
+            MeltType::RecordNotFound => StatusCode::NOT_FOUND,
 
-            MeltType::DatabaseConnection => Status::InternalServerError,
-            MeltType::DatabaseError => Status::InternalServerError,
-            MeltType::UniqueViolation => Status::Conflict,
-            MeltType::ForeignKeyViolation => Status::Conflict,
-            MeltType::CheckViolation => Status::BadRequest,
-            MeltType::NotNullViolation => Status::BadRequest,
-            MeltType::FileNotFound => Status::NotFound,
-            MeltType::FilePermissionDenied => Status::Forbidden,
-            MeltType::FileOperationFailed => Status::InternalServerError,
-            MeltType::TemplateRenderFailed => Status::InternalServerError,
-            MeltType::SerializationFailed => Status::InternalServerError,
-            MeltType::DeserializationFailed => Status::InternalServerError,
-            MeltType::ConfigurationError => Status::InternalServerError,
-            MeltType::EnvironmentError => Status::InternalServerError,
-            MeltType::ExternalServiceError => Status::ServiceUnavailable,
-            MeltType::Unknown => Status::InternalServerError,
+            MeltType::DatabaseConnection => StatusCode::INTERNAL_SERVER_ERROR,
+            MeltType::DatabaseError => StatusCode::INTERNAL_SERVER_ERROR,
+            MeltType::UniqueViolation => StatusCode::CONFLICT,
+            MeltType::ForeignKeyViolation => StatusCode::CONFLICT,
+            MeltType::CheckViolation => StatusCode::BAD_REQUEST,
+            MeltType::NotNullViolation => StatusCode::BAD_REQUEST,
+            MeltType::FileNotFound => StatusCode::NOT_FOUND,
+            MeltType::FilePermissionDenied => StatusCode::FORBIDDEN,
+            MeltType::FileOperationFailed => StatusCode::INTERNAL_SERVER_ERROR,
+            MeltType::TemplateRenderFailed => StatusCode::INTERNAL_SERVER_ERROR,
+            MeltType::SerializationFailed => StatusCode::INTERNAL_SERVER_ERROR,
+            MeltType::DeserializationFailed => StatusCode::INTERNAL_SERVER_ERROR,
+            MeltType::ConfigurationError => StatusCode::INTERNAL_SERVER_ERROR,
+            MeltType::EnvironmentError => StatusCode::INTERNAL_SERVER_ERROR,
+            MeltType::ExternalServiceError => StatusCode::SERVICE_UNAVAILABLE,
+            MeltType::Unknown => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
 
     pub fn log(&self) {
         use crate::cata_log;
 
-        match self.status_code().code {
+        match self.status_code().as_u16() {
             400..=499 => cata_log!(Warning, self.log_message()),
             _ => cata_log!(Error, self.log_message()),
         }
     }
 }
 
-impl fmt::Display for MeltDown {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.user_message())
-    }
-}
 
-impl std::error::Error for MeltDown {
-}
 
 impl From<bcrypt::BcryptError> for MeltDown {
     fn from(err: bcrypt::BcryptError) -> Self {
-        MeltDown::new(MeltType::ConfigurationError, format!("Password hashing error: {}", err))
+        MeltDown::new(MeltType::ConfigurationError, "Password hashing error")
+            .with_source(err)
     }
 }
 
 impl From<jsonwebtoken::errors::Error> for MeltDown {
     fn from(err: jsonwebtoken::errors::Error) -> Self {
-        match err.kind() {
-            jsonwebtoken::errors::ErrorKind::ExpiredSignature => MeltDown::new(MeltType::ExpiredToken, format!("JWT token expired: {}", err)),
-            jsonwebtoken::errors::ErrorKind::InvalidToken => MeltDown::new(MeltType::InvalidToken, format!("Invalid JWT token: {}", err)),
-            jsonwebtoken::errors::ErrorKind::InvalidSignature => MeltDown::new(MeltType::InvalidToken, format!("Invalid JWT signature: {}", err)),
-
-            jsonwebtoken::errors::ErrorKind::InvalidKeyFormat => MeltDown::new(MeltType::ConfigurationError, format!("Invalid JWT key format: {}", err)),
-            jsonwebtoken::errors::ErrorKind::Base64(_) => MeltDown::new(MeltType::ConfigurationError, format!("JWT Base64 error: {}", err)),
-            jsonwebtoken::errors::ErrorKind::Json(_) => MeltDown::new(MeltType::SerializationFailed, format!("JWT serialization error: {}", err)),
-            jsonwebtoken::errors::ErrorKind::Utf8(_) => MeltDown::new(MeltType::SerializationFailed, format!("JWT UTF-8 encoding error: {}", err)),
-
-            _ => MeltDown::new(MeltType::ExternalServiceError, format!("JWT operation failed: {}", err)),
-        }
+        let (melt_type, message) = match err.kind() {
+            jsonwebtoken::errors::ErrorKind::ExpiredSignature => (MeltType::ExpiredToken, "JWT token expired"),
+            jsonwebtoken::errors::ErrorKind::InvalidToken => (MeltType::InvalidToken, "Invalid JWT token"),
+            jsonwebtoken::errors::ErrorKind::InvalidSignature => (MeltType::InvalidToken, "Invalid JWT signature"),
+            
+            jsonwebtoken::errors::ErrorKind::InvalidKeyFormat => (MeltType::ConfigurationError, "Invalid JWT key format"),
+            jsonwebtoken::errors::ErrorKind::Base64(_) => (MeltType::ConfigurationError, "JWT Base64 error"),
+            jsonwebtoken::errors::ErrorKind::Json(_) => (MeltType::SerializationFailed, "JWT serialization error"),
+            jsonwebtoken::errors::ErrorKind::Utf8(_) => (MeltType::SerializationFailed, "JWT UTF-8 encoding error"),
+            
+            _ => (MeltType::ExternalServiceError, "JWT operation failed"),
+        };
+        
+        MeltDown::new(melt_type, message).with_source(err)
     }
 }
 
 impl From<std::env::VarError> for MeltDown {
     fn from(err: std::env::VarError) -> Self {
-        MeltDown::new(MeltType::EnvironmentError, format!("Environment variable error: {}", err))
+        MeltDown::new(MeltType::EnvironmentError, "Environment variable error")
+            .with_source(err)
     }
 }
 
@@ -292,14 +302,16 @@ impl From<DieselError> for MeltDown {
                         "This value"
                     };
 
-                    let mut error = MeltDown::new(MeltType::UniqueViolation, field);
+                    let mut error = MeltDown::new(MeltType::UniqueViolation, field)
+                        .with_context("error_type", "database_unique_violation");
                     if let Some(constraint) = info.constraint_name() {
                         error = error.with_context("constraint", constraint);
                     }
                     error
                 }
                 DatabaseErrorKind::ForeignKeyViolation => {
-                    let mut error = MeltDown::new(MeltType::ForeignKeyViolation, "Related record not found");
+                    let mut error = MeltDown::new(MeltType::ForeignKeyViolation, "Related record not found")
+                        .with_context("error_type", "database_foreign_key_violation");
                     if let Some(constraint) = info.constraint_name() {
                         error = error.with_context("constraint", constraint);
                     }
@@ -337,39 +349,33 @@ impl From<IoError> for MeltDown {
     fn from(err: IoError) -> Self {
         use std::io::ErrorKind;
 
-        match err.kind() {
-            ErrorKind::NotFound => MeltDown::new(MeltType::FileNotFound, err.to_string()),
-            ErrorKind::PermissionDenied => MeltDown::new(MeltType::FilePermissionDenied, err.to_string()),
-            _ => MeltDown::new(MeltType::FileOperationFailed, err.to_string()),
-        }
+        let (melt_type, message) = match err.kind() {
+            ErrorKind::NotFound => (MeltType::FileNotFound, "File not found"),
+            ErrorKind::PermissionDenied => (MeltType::FilePermissionDenied, "File permission denied"),
+            _ => (MeltType::FileOperationFailed, "File operation failed"),
+        };
+        
+        MeltDown::new(melt_type, message).with_source(err)
     }
 }
 
-impl From<MeltDown> for Flash<Redirect> {
-    fn from(error: MeltDown) -> Self {
-        error.log();
-
-        Flash::error(Redirect::to(uri!("/auth/login")), error.user_message())
-    }
-}
-
-impl<'r> From<MeltDown> for Json<serde_json::Value> {
-    fn from(error: MeltDown) -> Self {
-        error.log();
+impl IntoResponse for MeltDown {
+    fn into_response(self) -> Response {
+        self.log();
 
         let mut response = json!({
             "error": {
-                "code": error.status_code().code,
-                "type": error.melt_type_str(),
-                "message": error.user_message()
+                "code": self.status_code().as_u16(),
+                "type": self.melt_type_str(),
+                "message": self.user_message()
             }
         });
 
-        if let Some(context) = &error.context {
+        if let Some(context) = &self.context {
             response["error"]["context"] = json!(context);
         }
 
-        Json(response)
+        (self.status_code(), Json(response)).into_response()
     }
 }
 
@@ -393,7 +399,7 @@ impl From<MeltDown> for ApiError {
 
         ApiError {
             error: ApiErrorDetail {
-                code: error.status_code().code,
+                code: error.status_code().as_u16(),
                 melt_type: error.melt_type_str().to_string(),
                 message: error.user_message(),
                 context: error.context.clone(),

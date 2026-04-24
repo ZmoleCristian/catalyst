@@ -1,15 +1,17 @@
 use std::env;
 
+use axum::{
+    async_trait,
+    extract::{FromRequestParts, Request},
+    http::{request::Parts, StatusCode},
+    response::{IntoResponse, Response},
+};
+use axum_extra::extract::CookieJar;
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header as JWTHeader, Validation};
-use rocket::{
-    async_trait,
-    http::Cookie,
-    request::{self, FromRequest, Outcome, Request},
-};
 use serde::{Deserialize, Serialize};
 
-use crate::{bootstrap, cata_log, meltdown::*, services::default::*, structs::*};
+use crate::{cata_log, meltdown::*, structs::*};
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub enum TokenType {
@@ -27,6 +29,8 @@ impl Default for TokenType {
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub enum AuthSystem {
+    #[serde(rename = "user")]
+    User,
     #[serde(rename = "vessel")]
     Vessel,
     #[serde(rename = "tenant")]
@@ -35,7 +39,7 @@ pub enum AuthSystem {
 
 impl Default for AuthSystem {
     fn default() -> Self {
-        AuthSystem::Tenant
+        AuthSystem::User
     }
 }
 
@@ -144,21 +148,22 @@ impl JWT {
 }
 
 #[async_trait]
-impl<'r> FromRequest<'r> for JWT {
-    type Error = MeltDown;
+impl<S> FromRequestParts<S> for JWT
+where
+    S: Send + Sync,
+{
+    type Rejection = MeltDown;
 
-    async fn from_request(request: &'r Request<'_>) -> request::Outcome<Self, Self::Error> {
-        let cookies = request.cookies();
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let jar = CookieJar::from_request_parts(parts, state)
+            .await
+            .map_err(|_| MeltDown::new(MeltType::MissingToken, "Could not extract cookies"))?;
 
-        let token_cookie = match cookies.get("access_token") {
-            Some(cookie) => cookie,
-            None => {
+        let token_cookie = jar.get("access_token")
+            .ok_or_else(|| {
                 let error = MeltDown::new(MeltType::MissingToken, "No access token in cookies");
-                cookies.remove(Cookie::new("access_token", ""));
-                cookies.remove(Cookie::new("user_id", ""));
-                return Outcome::Error((error.status_code(), error));
-            }
-        };
+                error
+            })?;
 
         let token = token_cookie.value().to_string();
 
@@ -167,49 +172,121 @@ impl<'r> FromRequest<'r> for JWT {
                 if claims.token_type == TokenType::Refresh {
                     let error = MeltDown::new(MeltType::InvalidToken, "Refresh token cannot be used for authentication");
                     cata_log!(Warning, error.log_message());
-                    return Outcome::Error((error.status_code(), error));
+                    return Err(error);
                 }
 
                 if claims.sub.parse::<i32>().is_err() {
                     let error = MeltDown::new(MeltType::InvalidToken, "Invalid user ID format in JWT");
                     cata_log!(Warning, error.log_message());
-                    return Outcome::Error((error.status_code(), error));
+                    return Err(error);
                 }
 
-                if let Some(user_id_cookie) = cookies.get("user_id") {
+                if let Some(user_id_cookie) = jar.get("user_id") {
                     let user_id_from_cookie = user_id_cookie.value();
                     let user_id_from_jwt = &claims.sub;
                     if user_id_from_cookie != user_id_from_jwt {
                         let error = MeltDown::new(MeltType::InvalidToken, format!("JWT/Cookie User ID mismatch: Cookie='{}', JWT='{}'", user_id_from_cookie, user_id_from_jwt));
                         cata_log!(Warning, error.log_message());
-                        cookies.remove(Cookie::new("access_token", ""));
-                        cookies.remove(Cookie::new("user_id", ""));
-                        return Outcome::Error((error.status_code(), error));
+                        return Err(error);
                     }
                 }
 
-                Outcome::Success(JWT(claims))
+                Ok(JWT(claims))
             }
             Err(e) => {
                 let error = MeltDown::from(e);
                 cata_log!(Warning, error.log_message());
-
-                cookies.remove(Cookie::new("access_token", ""));
-                cookies.remove(Cookie::new("user_id", ""));
-                Outcome::Error((error.status_code(), error))
+                Err(error)
             }
         }
     }
 }
 
-pub async fn jwt_to_user(jwt_token: &str, tenant_name: &str) -> Result<Users, MeltDown> {
+pub async fn jwt_to_user(jwt_token: &str) -> Result<Users, MeltDown> {
     let claims = validate_token(jwt_token)?;
 
     let user_id: i32 = claims.sub.parse().map_err(|e| MeltDown::new(MeltType::InvalidToken, format!("Invalid user ID in JWT: {}", e)))?;
 
-    Users::get_user_by_id(user_id, tenant_name).await
+    Users::get_user_by_id(user_id).await
 }
 
 pub fn jwt_to_id(jwt: &JWT) -> Result<i32, MeltDown> {
     jwt.0.sub.parse::<i32>().map_err(|e| MeltDown::new(MeltType::InvalidToken, format!("Invalid user ID in JWT: {}", e)))
+}
+
+pub fn validate_token(token: &str) -> Result<Claims, MeltDown> {
+    let jwt_secret = env::var("JWT_SECRET").map_err(|_| {
+        MeltDown::new(MeltType::ConfigurationError, "JWT_SECRET environment variable not set")
+    })?;
+
+    let decoding_key = DecodingKey::from_secret(jwt_secret.as_ref());
+    let validation = Validation::default();
+
+    decode::<Claims>(token, &decoding_key, &validation)
+        .map(|token_data| token_data.claims)
+        .map_err(MeltDown::from)
+}
+
+pub fn generate_token_pair(user: &crate::structs::auth::users::Users, remember: bool) -> Result<(String, String), MeltDown> {
+    let jwt_secret = env::var("JWT_SECRET").map_err(|_| {
+        MeltDown::new(MeltType::ConfigurationError, "JWT_SECRET environment variable not set")
+    })?;
+
+    let encoding_key = EncodingKey::from_secret(jwt_secret.as_ref());
+    let now = Utc::now();
+    
+    // Generate refresh token first
+    let refresh_expiry = if remember {
+        now + Duration::days(30)
+    } else {
+        now + Duration::days(7)
+    };
+
+    let refresh_jti = uuid::Uuid::new_v4().to_string();
+    
+    let refresh_claims = Claims {
+        sub: user.id.to_string(),
+        username: user.username.clone(),
+        role: user.role.clone(),
+        exp: refresh_expiry.timestamp() as usize,
+        iat: now.timestamp() as usize,
+        nbf: now.timestamp() as usize,
+        jti: refresh_jti.clone(),
+        token_type: TokenType::Refresh,
+        auth_system: AuthSystem::User,
+        ver: 1,
+        remember: remember,
+        refresh_jti: None,
+        device_info: None,
+        tenant_name: None,
+    };
+
+    let refresh_token = encode(&JWTHeader::default(), &refresh_claims, &encoding_key)
+        .map_err(MeltDown::from)?;
+
+    // Generate access token
+    let access_expiry = now + Duration::minutes(30);
+    let access_jti = uuid::Uuid::new_v4().to_string();
+    
+    let access_claims = Claims {
+        sub: user.id.to_string(),
+        username: user.username.clone(),
+        role: user.role.clone(),
+        exp: access_expiry.timestamp() as usize,
+        iat: now.timestamp() as usize,
+        nbf: now.timestamp() as usize,
+        jti: access_jti,
+        token_type: TokenType::Access,
+        auth_system: AuthSystem::User,
+        ver: 1,
+        remember: false,
+        refresh_jti: Some(refresh_jti),
+        device_info: None,
+        tenant_name: None,
+    };
+
+    let access_token = encode(&JWTHeader::default(), &access_claims, &encoding_key)
+        .map_err(MeltDown::from)?;
+
+    Ok((access_token, refresh_token))
 }

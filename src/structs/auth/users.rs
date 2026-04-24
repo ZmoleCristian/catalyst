@@ -1,5 +1,4 @@
 use diesel::{prelude::*, Queryable};
-use rocket::form::FromForm;
 use serde::{Deserialize, Serialize};
 
 use crate::database::schema::users;
@@ -31,7 +30,7 @@ pub struct NewUser {
     pub role: String,
 }
 
-#[derive(FromForm, Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct LoginForm {
     pub username: String,
     pub password: String,
@@ -39,7 +38,7 @@ pub struct LoginForm {
     pub remember_me: Option<bool>,
 }
 
-#[derive(FromForm, Deserialize, Serialize, Clone)]
+#[derive(Deserialize, Serialize, Clone)]
 pub struct RegisterForm {
     pub username: String,
     pub email: String,
@@ -50,7 +49,7 @@ pub struct RegisterForm {
     pub authenticity_token: String,
 }
 
-#[derive(FromForm, Deserialize, Serialize)]
+#[derive(Deserialize, Serialize)]
 pub struct UpdatePassword<'a> {
     pub password: &'a str,
     pub confirm_password: &'a str,
