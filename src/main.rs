@@ -57,8 +57,7 @@ async fn create_app() -> Router {
             .layer(CorsLayer::permissive())
             .layer(DefaultBodyLimit::max(1024 * 1024))
             .layer(from_fn(error_handling_middleware))
-            .layer(from_fn(api_logger_middleware))
-            .layer(from_fn(spark_logging_middleware)),
+            .layer(from_fn(api_logger_middleware)),
     );
 
     cata_log!(Info, "Development mode: cache control disabled");
