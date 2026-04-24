@@ -30,6 +30,7 @@ uuid = { version = "1.8.0", features = ["v4", "serde"] }
 backtrace = "0.3"
 hyper = { version = "1.0", features = ["full"] }
 dashmap = "6.1"
+futures-util = "0.3"
 
 [profile.dev]
 codegen-units = 12
