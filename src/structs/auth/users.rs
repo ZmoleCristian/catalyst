@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::database::schema::users;
 
-#[derive(Queryable, QueryableByName, Debug, Identifiable, Serialize, Deserialize, Default)]
+#[derive(Queryable, QueryableByName, Debug, Clone, Identifiable, Serialize, Deserialize, Default)]
 #[diesel(table_name = users)]
 pub struct Users {
     pub id: i32,
