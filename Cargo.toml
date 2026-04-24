@@ -29,6 +29,7 @@ rand = "0.8.5"
 uuid = { version = "1.8.0", features = ["v4", "serde"] }
 backtrace = "0.3"
 hyper = { version = "1.0", features = ["full"] }
+dashmap = "6.1"
 
 [profile.dev]
 codegen-units = 12
