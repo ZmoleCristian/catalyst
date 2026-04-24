@@ -1,6 +1,7 @@
 mod logger;
 
 pub mod bootstrap;
+pub mod crank;
 pub mod database;
 pub mod meltdown;
 pub mod middleware;
