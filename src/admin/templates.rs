@@ -1,19 +1,8 @@
-//! Raw HTML templates for the admin shell.
-//!
-//! Hand-written `format!` strings — no tera, no askama, no Vue. Plain HTML,
-//! intentionally minimal, intentionally ugly. The admin shell is for ops/dev
-//! only; aesthetics live in the user-facing app, not here.
-//!
-//! Every public function returns a fully-formed HTML document with a tiny
-//! shared chrome (header + nav back-link). All user-supplied values are run
-//! through [`escape`] first.
 
 use std::fmt::Write as _;
 
 use crate::admin::schema_view::AdminTable;
 
-/// Minimal HTML escaper — `&`, `<`, `>`, `"`, `'` only. Sufficient for inline
-/// text and HTML attribute values.
 pub fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -46,7 +35,6 @@ fn shell(title: &str, body: &str) -> String {
     )
 }
 
-/// `/admin/` — index page listing all known tables.
 pub fn index_page(tables: &[AdminTable]) -> String {
     let mut body = String::from("<h1>Catalyst admin</h1>");
     if tables.is_empty() {
@@ -70,8 +58,6 @@ pub fn index_page(tables: &[AdminTable]) -> String {
     shell("admin", &body)
 }
 
-/// `/admin/:table/` — list view. Caller passes raw rows already serialized to
-/// strings per column.
 pub fn list_page(
     table: &AdminTable,
     columns: &[String],
@@ -106,7 +92,6 @@ pub fn list_page(
             for cell in row {
                 let _ = write!(body, "<td>{}</td>", escape(cell));
             }
-            // Last cell holds detail link; assume row[0] is the PK.
             let pk = row.first().map(String::as_str).unwrap_or("");
             let _ = write!(
                 body,
@@ -133,7 +118,6 @@ pub fn list_page(
     shell(&format!("admin :: {}", table.display_name), &body)
 }
 
-/// `/admin/:table/new` — insert form.
 pub fn new_form(table: &AdminTable) -> String {
     let mut body = format!(
         "<h1>New {}</h1><form method=\"post\" action=\"/admin/{name}/\">",
@@ -141,7 +125,6 @@ pub fn new_form(table: &AdminTable) -> String {
         name = escape(&table.name),
     );
     for c in &table.columns {
-        // Skip `id` on insert — assume DB-default PK.
         if c.name == "id" {
             continue;
         }
@@ -156,8 +139,6 @@ pub fn new_form(table: &AdminTable) -> String {
     shell(&format!("admin :: new {}", table.display_name), &body)
 }
 
-/// `/admin/:table/:id` — detail view. Caller supplies already-stringified
-/// column values aligned with `columns`.
 pub fn detail_page(table: &AdminTable, columns: &[String], values: &[String], pk: &str) -> String {
     let mut body = format!(
         "<h1>{} :: {}</h1>",
@@ -170,7 +151,6 @@ pub fn detail_page(table: &AdminTable, columns: &[String], values: &[String], pk
     }
     body.push_str("</table>");
 
-    // Edit form
     let _ = write!(
         body,
         "<h2>edit</h2><form method=\"post\" action=\"/admin/{name}/{pk}/edit\">",
@@ -191,7 +171,6 @@ pub fn detail_page(table: &AdminTable, columns: &[String], values: &[String], pk
     }
     body.push_str("<button type=\"submit\">save</button></form>");
 
-    // Delete form
     let _ = write!(
         body,
         "<h2 class=\"warn\">delete</h2>\
@@ -204,7 +183,6 @@ pub fn detail_page(table: &AdminTable, columns: &[String], values: &[String], pk
     shell(&format!("admin :: {} {}", table.display_name, pk), &body)
 }
 
-/// 404 page when the requested table or row isn't known.
 pub fn not_found(message: &str) -> String {
     shell("admin :: not found", &format!("<h1>not found</h1><p>{}</p>", escape(message)))
 }

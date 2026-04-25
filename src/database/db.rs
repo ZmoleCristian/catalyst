@@ -56,8 +56,6 @@ async fn get_conn_from_pool() -> Result<diesel_async::pooled_connection::deadpoo
     pool.get().await.map_err(|e| MeltDown::db_connection(format!("Failed to get connection from pool: {}", e)))
 }
 
-/// Acquire a pooled connection. Used by health checks and any code that
-/// needs to verify the pool is live without running a full query.
 pub async fn acquire_conn() -> Result<diesel_async::pooled_connection::deadpool::Object<AsyncPgConnection>, MeltDown> {
     get_conn_from_pool().await
 }

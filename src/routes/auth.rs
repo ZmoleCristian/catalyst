@@ -61,9 +61,6 @@ impl From<Users> for UserInfo {
     }
 }
 
-/// Decide whether to mark the cookie `Secure`.
-/// Defaults to true; apps can opt out by setting `SESSION_COOKIE_SECURE=false`
-/// (useful for local HTTP development).
 fn secure_cookie() -> bool {
     !matches!(
         std::env::var("SESSION_COOKIE_SECURE").unwrap_or_else(|_| "true".to_string()).to_ascii_lowercase().as_str(),

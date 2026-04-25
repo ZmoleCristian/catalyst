@@ -1,5 +1,3 @@
-// SMTP email service via lettre. One impl, no trait, fork to swap.
-// See `doc/SPEC_SERVICES.md`.
 
 use std::env;
 
@@ -26,9 +24,6 @@ pub struct Email {
 }
 
 impl Email {
-    /// Build an Email transport from env vars.
-    /// Required: SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_FROM.
-    /// Optional: SMTP_PORT (default 587), SMTP_TLS (default true).
     pub fn from_env() -> Result<Email, MeltDown> {
         let host = required_env("SMTP_HOST")?;
         let user = required_env("SMTP_USER")?;
@@ -80,7 +75,6 @@ impl Email {
         Ok(Email { transport, from })
     }
 
-    /// Send a message. `body_html` produces a multipart/alternative when Some.
     pub async fn send(
         &self,
         to: &str,
@@ -139,9 +133,6 @@ fn required_env(key: &str) -> Result<String, MeltDown> {
     })
 }
 
-/// Best-effort classification: auth failures stay non-transient (a wrong
-/// password won't fix itself), everything else is marked transient so Crank
-/// will retry network/server hiccups.
 fn map_smtp_error(err: lettre::transport::smtp::Error) -> MeltDown {
     let is_auth = err.is_permanent() || err.is_client();
     let transient = !is_auth;

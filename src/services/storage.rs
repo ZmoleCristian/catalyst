@@ -1,5 +1,3 @@
-// Local-disk storage service. One impl, no trait, fork to swap.
-// See `doc/SPEC_SERVICES.md`.
 
 use std::{
     env,
@@ -19,8 +17,6 @@ pub struct Storage {
 }
 
 impl Storage {
-    /// Build a Storage from `STORAGE_ROOT`, defaulting to `./storage`.
-    /// The root directory is created if missing.
     pub fn from_env() -> Result<Storage, MeltDown> {
         let root = env::var("STORAGE_ROOT").unwrap_or_else(|_| DEFAULT_ROOT.to_string());
         let root = PathBuf::from(root);
@@ -35,7 +31,6 @@ impl Storage {
         Ok(Storage { root })
     }
 
-    /// Write bytes at `path`. Creates parent dirs as needed. Overwrites.
     pub fn put(&self, path: &str, bytes: &[u8]) -> Result<(), MeltDown> {
         let abs = self.resolve(path)?;
 
@@ -53,7 +48,6 @@ impl Storage {
         Ok(())
     }
 
-    /// Read all bytes at `path`. Missing → MeltType::FileNotFound.
     pub fn get(&self, path: &str) -> Result<Vec<u8>, MeltDown> {
         let abs = self.resolve(path)?;
 
@@ -68,7 +62,6 @@ impl Storage {
         }
     }
 
-    /// Idempotent. Deleting a missing file is Ok(()).
     pub fn delete(&self, path: &str) -> Result<(), MeltDown> {
         let abs = self.resolve(path)?;
 
@@ -80,8 +73,6 @@ impl Storage {
         }
     }
 
-    /// Recursive list under root, returning relative paths whose
-    /// forward-slash form starts with `prefix`. Sorted lexicographically.
     pub fn list(&self, prefix: &str) -> Result<Vec<String>, MeltDown> {
         let mut out = Vec::new();
         walk(&self.root, &self.root, &mut out)?;
@@ -90,7 +81,6 @@ impl Storage {
         Ok(out)
     }
 
-    /// Existence probe. False on path-rejection or any IO error.
     pub fn exists(&self, path: &str) -> bool {
         match self.resolve(path) {
             Ok(abs) => abs.exists(),
@@ -98,7 +88,6 @@ impl Storage {
         }
     }
 
-    /// Validate + join. All public methods funnel through here.
     fn resolve(&self, path: &str) -> Result<PathBuf, MeltDown> {
         if path.is_empty() {
             return Err(MeltDown::new(MeltType::FilePermissionDenied, "empty path"));
@@ -216,7 +205,6 @@ mod tests {
         assert_eq!(s.get("a/b/c.txt").unwrap(), b"hello");
         s.delete("a/b/c.txt").unwrap();
         assert!(!s.exists("a/b/c.txt"));
-        // idempotent delete
         s.delete("a/b/c.txt").unwrap();
     }
 

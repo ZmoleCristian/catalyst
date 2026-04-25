@@ -36,11 +36,11 @@ async fn main() {
 
 async fn create_app() -> Router {
     let api_routes = Router::new()
-        .merge(auth::routes())         // Authentication endpoints
-        .merge(home::routes())         // Health/welcome endpoints  
-        .merge(user_api::routes())     // User management APIs
-        .merge(protected::routes())    // Protected user/admin endpoints
-        .merge(error_demo::routes());  // Error demo endpoints
+        .merge(auth::routes())         
+        .merge(home::routes())         
+        .merge(user_api::routes())     
+        .merge(protected::routes())    
+        .merge(error_demo::routes());  
 
     let mut app = Router::new()
         .nest("", api_routes)

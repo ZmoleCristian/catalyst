@@ -1,21 +1,3 @@
-//! Generic CRUD handlers for the admin shell.
-//!
-//! All handlers run raw SQL via [`diesel::sql_query`] — this is the documented
-//! escape-hatch case from `SPEC_ARCHITECTURE.md`: the admin shell is generic
-//! over tables and has no per-table typed queries.
-//!
-//! Three Postgres tricks keep the code small:
-//!
-//! - **Reads** project the row through `to_jsonb(t.*)` so a single bind decode
-//!   into `serde_json::Value` works for every table.
-//! - **Inserts** use `jsonb_populate_record(NULL::"<table>", $1::jsonb)` — the
-//!   form payload becomes one JSON bind, Postgres handles per-column casts.
-//! - **Updates** likewise use `jsonb_populate_record(t.*, $1::jsonb)` so unset
-//!   keys are inherited from the existing row.
-//!
-//! All identifiers (table names, sort columns) are validated against the
-//! caller's [`AdminConfig`] before being interpolated. Values flow through
-//! Diesel binds.
 
 use std::sync::Arc;
 
@@ -36,7 +18,6 @@ use crate::{
     meltdown::*,
 };
 
-/// One row from `SELECT to_jsonb(t.*) AS row ...`. Decoded as `serde_json::Value`.
 #[derive(diesel::QueryableByName, Debug)]
 struct JsonRow {
     #[diesel(sql_type = Jsonb)]
@@ -66,8 +47,6 @@ fn columns_for_render(t: &AdminTable) -> Vec<String> {
     }
 }
 
-/// Stringify a `serde_json::Value` cell for HTML rendering. Strings come out
-/// without quotes; everything else uses Display via `to_string`.
 fn cell_to_string(v: &Value) -> String {
     match v {
         Value::Null => String::new(),
@@ -78,12 +57,10 @@ fn cell_to_string(v: &Value) -> String {
     }
 }
 
-/// `GET /admin/` — index page.
 pub async fn index(Extension(cfg): Extension<Arc<AdminConfig>>) -> Html<String> {
     Html(templates::index_page(&cfg.tables))
 }
 
-/// `GET /admin/:table/` — paginated list.
 pub async fn list(
     Extension(cfg): Extension<Arc<AdminConfig>>,
     Path(table): Path<String>,
@@ -118,7 +95,6 @@ pub async fn list(
     Ok(Html(templates::list_page(t, &render_cols, &row_strings, page, page_size, "id")))
 }
 
-/// `GET /admin/:table/new` — render the insert form.
 pub async fn new_form(
     Extension(cfg): Extension<Arc<AdminConfig>>,
     Path(table): Path<String>,
@@ -127,7 +103,6 @@ pub async fn new_form(
     Ok(Html(templates::new_form(t)))
 }
 
-/// `GET /admin/:table/:id` — detail view.
 pub async fn detail(
     Extension(cfg): Extension<Arc<AdminConfig>>,
     Path((table, id)): Path<(String, i32)>,
@@ -142,8 +117,6 @@ pub async fn detail(
     Ok(Html(templates::detail_page(t, &cols, &values, &id.to_string())))
 }
 
-/// `POST /admin/:table/` — insert. Form payload converted to JSON, handed to
-/// `jsonb_populate_record`.
 pub async fn create(
     Extension(cfg): Extension<Arc<AdminConfig>>,
     Path(table): Path<String>,
@@ -172,8 +145,6 @@ pub async fn create(
     Ok(Redirect::to(&format!("/admin/{}/", t.name)).into_response())
 }
 
-/// `POST /admin/:table/:id/edit` — update. Existing row is read, merged with
-/// the form payload via `jsonb_populate_record(t.*, $1::jsonb)`.
 pub async fn update(
     Extension(cfg): Extension<Arc<AdminConfig>>,
     Path((table, id)): Path<(String, i32)>,
@@ -186,7 +157,6 @@ pub async fn update(
     })?;
 
     let mut conn = establish_connection().await?;
-    // jsonb_populate_record(t.*, $1) preserves columns absent from the form.
     let sql = format!(
         "UPDATE \"{table}\" AS dst SET \
          (\"{table}\") = (SELECT row(p.*)::\"{table}\" FROM jsonb_populate_record(dst.*, $1::jsonb) p) \
@@ -206,7 +176,6 @@ pub async fn update(
     Ok(Redirect::to(&format!("/admin/{}/{}", t.name, id)).into_response())
 }
 
-/// `POST /admin/:table/:id/delete` — delete by primary key.
 pub async fn delete(
     Extension(cfg): Extension<Arc<AdminConfig>>,
     Path((table, id)): Path<(String, i32)>,
@@ -227,7 +196,6 @@ pub async fn delete(
     Ok(Redirect::to(&format!("/admin/{}/", t.name)).into_response())
 }
 
-/// Pull `id`-keyed row JSON out of Postgres for one row.
 async fn fetch_row(table: &str, id: i32) -> Result<Option<Value>, MeltDown> {
     let mut conn = establish_connection().await?;
     let sql = format!(
@@ -245,8 +213,6 @@ async fn fetch_row(table: &str, id: i32) -> Result<Option<Value>, MeltDown> {
     Ok(rows.pop().map(|r| r.row))
 }
 
-/// Project a row JSON object into a `Vec<String>` aligned with `columns`.
-/// Missing keys render as empty strings.
 fn project_row(row: &Value, columns: &[String]) -> Vec<String> {
     let obj = row.as_object();
     columns
@@ -259,13 +225,9 @@ fn project_row(row: &Value, columns: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// Translate a list of `(name, value)` form pairs to a JSON object, dropping
-/// any key not declared on the [`AdminTable`] (defence against form tampering).
-/// Empty strings become JSON nulls so DB defaults can take over.
 fn form_to_json(pairs: &[(String, String)], t: &AdminTable) -> Result<Value, MeltDown> {
     let mut allowed: std::collections::HashSet<&str> =
         t.columns.iter().map(|c| c.name.as_str()).collect();
-    // The pk is always allowed for update routes; let it through if posted.
     allowed.insert("id");
 
     let mut obj = Map::new();

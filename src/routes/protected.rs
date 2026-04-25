@@ -6,7 +6,6 @@ use crate::{
     structs::Users,
 };
 
-/// Protected user endpoint - requires any authenticated user
 async fn user_dashboard(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
     Json(json!({
         "message": "Welcome to your dashboard!",
@@ -19,7 +18,6 @@ async fn user_dashboard(Extension(ctx): Extension<SessionContext>) -> Json<Value
     }))
 }
 
-/// Protected admin endpoint - requires admin role
 async fn admin_dashboard(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
     Json(json!({
         "message": "Welcome to the admin dashboard!",
@@ -33,7 +31,6 @@ async fn admin_dashboard(Extension(ctx): Extension<SessionContext>) -> Json<Valu
     }))
 }
 
-/// User profile endpoint - shows current user info
 async fn user_profile(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
     match Users::get_user_by_id(ctx.user.id).await {
         Ok(user) => Json(json!({
@@ -57,7 +54,6 @@ async fn user_profile(Extension(ctx): Extension<SessionContext>) -> Json<Value> 
     }
 }
 
-/// Admin user list endpoint
 async fn admin_users_list(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
     match Users::get_all_users().await {
         Ok(users) => Json(json!({

@@ -12,23 +12,18 @@ use uuid::Uuid;
 
 use crate::{cata_log, meltdown::MeltDown};
 
-/// Global error handling middleware for Axum
-/// Catches panics and provides consistent error responses
 pub async fn error_handling_middleware(request: Request, next: Next) -> Response {
     let start = Instant::now();
     let request_id = Uuid::new_v4().to_string();
     let method = request.method().clone();
     let uri = request.uri().clone();
     
-    // Add request ID to headers for tracing
     let mut response = next.run(request).await;
     
-    // Add standard headers
     let headers = response.headers_mut();
     headers.insert("X-Request-ID", request_id.parse().unwrap());
     headers.insert("X-Response-Time", format!("{}ms", start.elapsed().as_millis()).parse().unwrap());
     
-    // Log request completion
     let status = response.status();
     let duration = start.elapsed();
     
@@ -42,7 +37,6 @@ pub async fn error_handling_middleware(request: Request, next: Next) -> Response
     response
 }
 
-/// Panic handler that converts panics to proper error responses
 pub async fn panic_handler(err: Box<dyn std::any::Any + Send + 'static>) -> Response {
     let error_id = Uuid::new_v4().to_string();
     
@@ -68,7 +62,6 @@ pub async fn panic_handler(err: Box<dyn std::any::Any + Send + 'static>) -> Resp
     (StatusCode::INTERNAL_SERVER_ERROR, Json(error_response)).into_response()
 }
 
-/// Helper function to create standardized error responses
 pub fn create_error_response(
     status: StatusCode,
     error_type: &str,
@@ -91,34 +84,29 @@ pub fn create_error_response(
     (status, Json(error_json)).into_response()
 }
 
-/// Validation error helper
 pub fn validation_error(field: &str, message: &str) -> MeltDown {
     MeltDown::validation_failed(message)
         .with_context("field", field)
         .with_context("error_type", "validation")
 }
 
-/// Authentication error helper
 pub fn auth_error(reason: &str) -> MeltDown {
     MeltDown::new(crate::meltdown::MeltType::Unauthorized, "Authentication required")
         .with_user_message("Please log in to access this resource")
         .with_context("reason", reason)
 }
 
-/// Authorization error helper  
 pub fn authz_error(reason: &str) -> MeltDown {
     MeltDown::new(crate::meltdown::MeltType::Forbidden, "Access denied")
         .with_user_message("You don't have permission to access this resource")
         .with_context("reason", reason)
 }
 
-/// Not found error helper
 pub fn not_found_error(resource: &str) -> MeltDown {
     MeltDown::record_not_found(resource)
         .with_user_message(&format!("{} not found", resource))
 }
 
-/// Rate limiting error helper
 pub fn rate_limit_error() -> MeltDown {
     MeltDown::new(crate::meltdown::MeltType::BadRequest, "Rate limit exceeded")
         .with_user_message("Too many requests. Please try again later.")

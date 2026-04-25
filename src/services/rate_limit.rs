@@ -1,5 +1,3 @@
-// In-memory token-bucket rate limit. Process-local, no persistence.
-// One impl, no trait, fork to swap. See `doc/SPEC_SERVICES.md`.
 
 use std::time::{Duration, Instant};
 
@@ -26,14 +24,8 @@ impl RateLimit {
         RateLimit { buckets: DashMap::new() }
     }
 
-    /// Token-bucket with continuous refill. Returns true if allowed (and
-    /// consumes one token), false if the bucket is empty.
-    ///
-    /// `max` and `window` are the policy at the call site. Two callers
-    /// passing different policies for the same `key` will fight; don't.
     pub fn check_and_consume(&self, key: &str, max: u32, window: Duration) -> bool {
         if max == 0 || window.is_zero() {
-            // Trivially deny / no-op — caller asked for an impossible rate.
             return false;
         }
 
@@ -46,7 +38,6 @@ impl RateLimit {
 
         let bucket = entry.value_mut();
 
-        // Refill: tokens accrue at `max / window` per second.
         let elapsed = now.saturating_duration_since(bucket.last_refill);
         if !elapsed.is_zero() {
             let refill_secs = elapsed.as_secs_f64();
@@ -85,12 +76,10 @@ mod tests {
     fn refills_over_time() {
         let rl = RateLimit::new();
         let key = "user:2";
-        // Drain.
         for _ in 0..3 {
             assert!(rl.check_and_consume(key, 3, Duration::from_millis(300)));
         }
         assert!(!rl.check_and_consume(key, 3, Duration::from_millis(300)));
-        // Wait long enough to fully refill.
         std::thread::sleep(Duration::from_millis(350));
         assert!(rl.check_and_consume(key, 3, Duration::from_millis(300)));
     }
@@ -102,7 +91,6 @@ mod tests {
             assert!(rl.check_and_consume("a", 2, Duration::from_secs(60)));
         }
         assert!(!rl.check_and_consume("a", 2, Duration::from_secs(60)));
-        // Different key has its own bucket.
         assert!(rl.check_and_consume("b", 2, Duration::from_secs(60)));
     }
 

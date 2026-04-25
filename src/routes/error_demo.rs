@@ -6,7 +6,6 @@ use crate::{
     meltdown::{MeltDown, MeltType},
 };
 
-/// Demonstrates various error handling scenarios
 async fn demo_validation_error() -> Result<Json<Value>, MeltDown> {
     Err(validation_error("email", "Invalid email format"))
 }

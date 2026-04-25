@@ -6,8 +6,6 @@ use axum::{
 
 use crate::{meltdown::*, middleware::auth_middleware::SessionContext, structs::*};
 
-/// Session-backed guard: resolves the bearer token / cookie and enforces `role == "admin"`.
-/// Used via `AdminGuard` in route handler signatures.
 pub struct AdminGuard(pub SessionContext);
 
 #[async_trait]
@@ -27,7 +25,6 @@ where
     }
 }
 
-/// Session-backed guard: any authenticated user.
 pub struct UserGuard(pub SessionContext);
 
 #[async_trait]
@@ -43,7 +40,6 @@ where
     }
 }
 
-/// Shared body for the session guards: read the token from header/cookie and resolve it to a user.
 async fn extract_session(parts: &Parts) -> Result<SessionContext, MeltDown> {
     use axum::http::header::AUTHORIZATION;
     use axum_extra::extract::CookieJar;

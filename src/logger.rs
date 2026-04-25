@@ -1,34 +1,6 @@
-// Minimal logging implementation for Axum migration.
-//
-// `cata_log!` dispatches to `#[track_caller]` wrapper fns so that
-// `std::panic::Location::caller()` resolves to the user's call site rather
-// than this file. The wrappers attach `src.file` / `src.line` as structured
-// fields on the emitted tracing event.
-//
-// Formatter decision: `BUILD_MODE=prod` → JSON (stdout → journald → log
-// shipper). All other values (including absent) → pretty human-readable.
-// This is a single env var check at startup — no runtime toggle needed.
-// `RUST_LOG` env filter is honoured in both modes; default is
-// `info,tower_http=info` in prod and `debug,tower_http=debug` in dev.
 
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
-/// Initialise the global tracing subscriber.
-///
-/// Call once at process start, before any `cata_log!` usage.
-///
-/// ```rust,ignore
-/// // In your application bootstrap:
-/// catalyst::logger::init_tracing();
-/// ```
-///
-/// Formatter is chosen by the `BUILD_MODE` environment variable:
-/// - `BUILD_MODE=prod` → JSON (structured, for log shippers)
-/// - anything else     → pretty human-readable (dev default)
-///
-/// Log level is controlled by `RUST_LOG`. Defaults:
-/// - prod: `info,tower_http=info,axum::rejection=trace`
-/// - dev:  `debug,tower_http=debug,axum::rejection=trace`
 pub fn init_tracing() {
     let is_prod = std::env::var("BUILD_MODE")
         .map(|v| v.to_lowercase() == "prod")

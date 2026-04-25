@@ -1,5 +1,3 @@
-//! Runtime piece of the fuses subsystem: the per-process runner loop, DB
-//! reconciliation on launch, and the `Ctx` handle exposed to flows.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -17,13 +15,8 @@ use crate::fuses::registry::{FuseFn, FuseRegistry};
 use crate::fuses::schedule::Schedule;
 use crate::meltdown::{MeltDown, MeltType};
 
-/// Pool alias used by the runner. Matches the deadpool wrapping used in
-/// [`crate::database`].
 pub type Pool_ = Pool<AsyncPgConnection>;
 
-/// Inline diesel definition of the `fuses` table. Lives here (not in
-/// `database/schema.rs`) because the table is reserved for Catalyst and
-/// shouldn't be visible to user code.
 pub(crate) mod schema {
     diesel::table! {
         fuses (id) {
@@ -74,8 +67,6 @@ struct NewFuseRow<'a> {
     next_run_at: DateTime<Utc>,
 }
 
-/// Map of fuse name -> flow function, populated from the registry at launch
-/// and consulted by the runner loop on each due row.
 pub(crate) type FuseFnMap = Arc<HashMap<String, FuseFn>>;
 
 async fn pool_conn(
@@ -86,14 +77,10 @@ async fn pool_conn(
         .map_err(|e| MeltDown::db_connection(format!("fuses: failed to get pool conn: {}", e)))
 }
 
-/// Reconciles the registered fuses with the `fuses` DB table and spawns the
-/// background runner loop. Returns once reconciliation finishes; the loop
-/// runs until process exit.
 pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown> {
     let mut conn = pool_conn(&pool).await?;
     let now = Utc::now();
 
-    // Read current DB rows, keyed by name.
     let existing: Vec<FuseRow> = fuses::table
         .select((
             fuses::id,
@@ -125,8 +112,6 @@ pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown>
         let kind = fuse.schedule.kind_string();
         let spec = fuse.schedule.spec_string();
         let next = fuse.schedule.next_run_after(now);
-        // Flow path is best-effort: registry doesn't carry it, so we use the
-        // fuse name as the flow_name for now (one-to-one mapping per spec).
         let flow_name = fuse.name.clone();
 
         match by_name.remove(&fuse.name) {
@@ -172,15 +157,12 @@ pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown>
                         format!("fuse schedule updated: {} -> {}", fuse.name, spec)
                     );
                 }
-                // else: already aligned, leave alone (preserve enabled flag,
-                // last_run, run_count etc.)
             }
         }
 
         fn_map.insert(fuse.name.clone(), fuse.run_fn.clone());
     }
 
-    // Anything left in by_name is in the DB but not registered in code.
     for (name, _) in by_name.iter() {
         cata_log!(
             Warning,
@@ -202,15 +184,11 @@ pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown>
     Ok(())
 }
 
-/// Default poll interval for the runner loop.
 const POLL_INTERVAL: std::time::Duration = std::time::Duration::from_secs(1);
 
-/// Reconstruct a `Schedule` from a row's `schedule_kind` + `schedule_spec`
-/// strings (the inverse of [`Schedule::spec_string`]).
 fn schedule_from_row(kind: &str, spec: &str) -> Option<Schedule> {
     match kind {
         "interval" => {
-            // spec format: "every:<n>s"
             let stripped = spec.strip_prefix("every:")?.strip_suffix('s')?;
             let secs: u64 = stripped.parse().ok()?;
             Some(Schedule::Every(std::time::Duration::from_secs(secs)))
@@ -228,9 +206,6 @@ fn schedule_from_row(kind: &str, spec: &str) -> Option<Schedule> {
     }
 }
 
-/// Background loop driver. Polls every `POLL_INTERVAL` for due fuses and
-/// spawns a per-fuse task to run them. One run-per-fuse-at-a-time is
-/// enforced via `running` set.
 pub(crate) async fn run_loop(pool: Pool_, fn_map: FuseFnMap) {
     let running: Arc<DashMap<String, ()>> = Arc::new(DashMap::new());
 
@@ -280,15 +255,11 @@ async fn poll_once(
     drop(conn);
 
     for row in due {
-        // One-run-per-fuse-at-a-time: skip if already running.
         if running.contains_key(&row.name) {
             continue;
         }
 
         let Some(run_fn) = fn_map.get(&row.name).cloned() else {
-            // Code is missing for this row (e.g. operator left a stale row).
-            // Already warned during reconciliation; skip silently here to
-            // avoid log spam every poll.
             continue;
         };
 
@@ -312,9 +283,6 @@ async fn poll_once(
     Ok(())
 }
 
-/// Runs a single fuse: marks `running`, invokes the flow, persists status +
-/// error + recomputes `next_run_at`. The framework does NOT retry inside the
-/// runner — retries (if any) live inside the flow via `Crank`.
 async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltDown> {
     let started = Utc::now();
     cata_log!(
@@ -322,7 +290,6 @@ async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltD
         format!("fuse_run_started name={} attempt={}", row.name, row.run_count + 1)
     );
 
-    // Mark 'running'.
     {
         let mut conn = pool_conn(&pool).await?;
         diesel::update(fuses::table.filter(fuses::id.eq(row.id)))
@@ -341,8 +308,6 @@ async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltD
             })?;
     }
 
-    // Compute next_run_at from the row's schedule. If the schedule string is
-    // unparseable, fall back to a 60s nudge so we don't busy-loop the row.
     let next_at = schedule_from_row(&row.schedule_kind, &row.schedule_spec)
         .map(|s| s.next_run_after(Utc::now()))
         .unwrap_or_else(|| Utc::now() + chrono::Duration::seconds(60));
@@ -407,8 +372,6 @@ async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltD
                     err_msg
                 )
             );
-            // Don't propagate — error already persisted; supervisor doesn't
-            // need to log it again.
             Ok(())
         }
     }

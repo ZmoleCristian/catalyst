@@ -36,18 +36,23 @@ async fn list_users_handler() -> Result<Json<Value>, MeltDown> {
 
     match Users::get_all_users().await {
         Ok(users) => {
-            let user_list: Vec<_> = users.iter().map(|user| json!({
-                "id": user.id,
-                "username": user.username,
-                "email": user.email,
-                "first_name": user.first_name,
-                "last_name": user.last_name,
-                "role": user.role,
-                "active": user.active,
-                "created_at": user.created_at,
-                "updated_at": user.updated_at
-            })).collect();
-            
+            let user_list: Vec<_> = users
+                .iter()
+                .map(|user| {
+                    json!({
+                        "id": user.id,
+                        "username": user.username,
+                        "email": user.email,
+                        "first_name": user.first_name,
+                        "last_name": user.last_name,
+                        "role": user.role,
+                        "active": user.active,
+                        "created_at": user.created_at,
+                        "updated_at": user.updated_at
+                    })
+                })
+                .collect();
+
             cata_log!(Info, format!("Found {} active users", users.len()));
             Ok(Json(json!({
                 "status": "success",

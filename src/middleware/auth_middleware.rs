@@ -9,11 +9,8 @@ use crate::{
     structs::{Session, Users},
 };
 
-/// Cookie name used by the web transport. Checked after the `Authorization` header.
 pub const SESSION_COOKIE: &str = "cb_session";
 
-/// Authenticated session context attached to the request by [`session_auth_middleware`].
-/// Downstream handlers read it from `Extension<SessionContext>`.
 #[derive(Debug, Clone)]
 pub struct SessionContext {
     pub session_id: i32,
@@ -30,8 +27,6 @@ impl SessionContext {
     }
 }
 
-/// Pull the raw token off the request.
-/// Preference order per SPEC_SESSIONS: `Authorization: Bearer <token>` header, then `cb_session` cookie.
 fn extract_token(request: &Request) -> Option<String> {
     if let Some(value) = request.headers().get(AUTHORIZATION) {
         if let Ok(header) = value.to_str() {
@@ -82,9 +77,6 @@ async fn authenticate(raw_token: &str) -> Result<SessionContext, MeltDown> {
     Ok(SessionContext { session_id: session.id, user })
 }
 
-/// Session authentication middleware for protected routes.
-/// Accepts either `Authorization: Bearer <token>` (API/mobile) or the `cb_session` cookie (web).
-/// On success, attaches a [`SessionContext`] to request extensions.
 pub async fn session_auth_middleware(mut request: Request, next: Next) -> Result<Response, MeltDown> {
     let raw_token = extract_token(&request).ok_or_else(|| {
         cata_log!(Debug, "Missing session token (no Authorization header, no cb_session cookie)");
@@ -98,7 +90,6 @@ pub async fn session_auth_middleware(mut request: Request, next: Next) -> Result
     Ok(next.run(request).await)
 }
 
-/// Admin-only variant: validates the session, then enforces `role == "admin"`.
 pub async fn admin_auth_middleware(mut request: Request, next: Next) -> Result<Response, MeltDown> {
     let raw_token = extract_token(&request).ok_or_else(|| {
         cata_log!(Debug, "Missing session token for admin route");

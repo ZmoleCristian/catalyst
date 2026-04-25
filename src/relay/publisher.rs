@@ -1,21 +1,3 @@
-//! Server-side publish entry point.
-//!
-//! Called from the model layer after a successful DB commit:
-//!
-//! ```ignore
-//! relay::publish(&registry, topic, OrderEvent::Changed(order.into_public()));
-//! ```
-//!
-//! Looks up every subscriber currently attached to `topic`, serializes the
-//! event once, and pushes the resulting `ServerMessage::Event` frame onto
-//! each subscriber's outbound mpsc channel. Slow consumers drop events via
-//! `try_send`; there is no per-topic buffering by design.
-//!
-//! Spec notes:
-//! - No replay buffer. Dropped frames are dropped; client reconciles from
-//!   the DB on reconnect (see `SPEC_RELAY.md`, reconnect section).
-//! - Single-process only. Multi-process deployments must switch the primer
-//!   to `WsDriver::Postgres` (LISTEN/NOTIFY) — not implemented in this wave.
 
 use std::marker::PhantomData;
 use std::sync::Arc;
@@ -25,15 +7,6 @@ use serde::Serialize;
 use super::protocol::ServerMessage;
 use super::registry::Registry;
 
-/// Publish an event to every subscriber of `topic`.
-///
-/// Serializes the `ServerMessage::Event` frame exactly once and fans the
-/// resulting bytes out to every subscriber. `try_send` is used so that a
-/// stalled consumer cannot back-pressure the publisher: over-full outbound
-/// queues simply drop the frame for that subscriber.
-///
-/// Returns the number of subscribers the frame was enqueued for (not the
-/// number that ultimately received it — we don't track delivery).
 pub fn publish<T: Serialize>(registry: &Registry, topic: &str, event: &T) -> usize {
     let payload = match serde_json::to_value(event) {
         Ok(v) => v,
@@ -55,16 +28,6 @@ pub fn publish<T: Serialize>(registry: &Registry, topic: &str, event: &T) -> usi
     delivered
 }
 
-/// Typed handle to a single topic. Matches the spec's `relay::channel::<T>(...)`
-/// convenience surface so model-layer code reads like:
-///
-/// ```ignore
-/// relay::channel::<OrderEvent>(&registry, "orders:customer:42")
-///     .publish(&OrderEvent::Changed(updated));
-/// ```
-///
-/// Holds an `Arc<Registry>` so it can be stashed or passed around without
-/// re-plumbing the registry each call.
 pub struct Channel<T: Serialize + Send + Sync + 'static> {
     topic: String,
     registry: Arc<Registry>,
@@ -72,25 +35,19 @@ pub struct Channel<T: Serialize + Send + Sync + 'static> {
 }
 
 impl<T: Serialize + Send + Sync + 'static> Channel<T> {
-    /// Publish an event on this channel. Returns the count of subscribers
-    /// the event was enqueued for.
     pub fn publish(&self, event: &T) -> usize {
         publish(&self.registry, &self.topic, event)
     }
 
-    /// Current subscriber count. Diagnostic only; can change before use.
     pub fn subscribers_count(&self) -> usize {
         self.registry.subscribers_count(&self.topic)
     }
 
-    /// Topic string this channel points at.
     pub fn topic(&self) -> &str {
         &self.topic
     }
 }
 
-/// Build a typed channel handle pinned to a topic. Cheap — just bundles
-/// the registry pointer and the topic string.
 pub fn channel<T: Serialize + Send + Sync + 'static>(
     registry: Arc<Registry>,
     topic: impl Into<String>,

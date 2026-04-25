@@ -7,7 +7,6 @@ pub async fn cache_control_middleware(request: Request, next: Next) -> Response 
     
     let mut response = next.run(request).await;
     
-    // Add cache control headers for production
     response.headers_mut().insert(
         "Cache-Control", 
         "public, max-age=3600".parse().unwrap()

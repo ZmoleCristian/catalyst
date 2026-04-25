@@ -9,12 +9,8 @@ use crate::{
     structs::{NewSession, Session},
 };
 
-/// Default session lifetime when `create_session` is called without an explicit expiry.
-/// Per SPEC_SESSIONS 30-day default.
 pub const DEFAULT_SESSION_DAYS: i64 = 30;
 
-/// Issue a fresh session for `user_id`. Returns `(Session, raw_token)`.
-/// The raw token is revealed exactly once here; only its hash is persisted.
 pub async fn create_session(
     user_id: i32,
     user_agent: Option<String>,
@@ -43,9 +39,6 @@ pub async fn create_session(
     Ok((session, raw_token))
 }
 
-/// Look up a session by raw token. Hashes input and queries by hash.
-/// Returns `None` when the token doesn't match any row (revoked rows are excluded via the
-/// partial index, but we still filter `revoked = false` here for correctness on concurrent writes).
 pub async fn find_by_token(raw_token: &str) -> Result<Option<Session>, MeltDown> {
     let mut conn = establish_connection().await?;
     let token_hash = crypto::sha256(raw_token);
@@ -59,7 +52,6 @@ pub async fn find_by_token(raw_token: &str) -> Result<Option<Session>, MeltDown>
         .map_err(|e| MeltDown::from(e).with_context("operation", "find_session_by_token"))
 }
 
-/// Revoke a single session by its primary key.
 pub async fn revoke(id: i32) -> Result<(), MeltDown> {
     let mut conn = establish_connection().await?;
 
@@ -75,7 +67,6 @@ pub async fn revoke(id: i32) -> Result<(), MeltDown> {
     Ok(())
 }
 
-/// Revoke every active session for a user. Use on password change, device lost, role revoked.
 pub async fn revoke_all_for_user(user_id: i32) -> Result<(), MeltDown> {
     let mut conn = establish_connection().await?;
 
@@ -95,7 +86,6 @@ pub async fn revoke_all_for_user(user_id: i32) -> Result<(), MeltDown> {
     Ok(())
 }
 
-/// Bump `last_seen_at` to now. Fire-and-forget from the middleware hot path.
 pub async fn touch_last_seen(id: i32) -> Result<(), MeltDown> {
     let mut conn = establish_connection().await?;
     let now = Utc::now().timestamp();

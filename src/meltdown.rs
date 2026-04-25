@@ -9,20 +9,15 @@ use diesel::result::{DatabaseErrorKind, Error as DieselError};
 use serde_json::json;
 use thiserror::Error;
 
-/// Broad bucket a `MeltDown` falls into, used by middleware and retry layers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MeltCategory {
-    /// Caller's fault (4xx). Not retryable without a changed input.
     Client,
-    /// Server's fault, non-retryable (5xx).
     Server,
-    /// Transient / worth retrying (DB connection, external svc, 429).
     Transient,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum MeltType {
-    // Database
     DatabaseConnection,
     DatabaseError,
     RecordNotFound,
@@ -31,39 +26,32 @@ pub enum MeltType {
     CheckViolation,
     NotNullViolation,
 
-    // Auth (opaque bearer tokens, NOT JWT)
     AuthRejected,
     SessionExpired,
     SessionInvalid,
     SessionMissing,
     InsufficientPermissions,
 
-    // Validation / request shape
     ValidationFailed,
     BadRequest,
 
-    // Transport
     Unauthorized,
     Forbidden,
     NotFound,
     MethodNotAllowed,
     TooManyRequests,
 
-    // Storage / files
     FileNotFound,
     FilePermissionDenied,
     FileOperationFailed,
 
-    // Serde / config
     SerializationFailed,
     DeserializationFailed,
     ConfigurationError,
     EnvironmentError,
 
-    // External
     ExternalServiceError,
 
-    // Catastrophic fallback — every occurrence is a TODO for a proper variant.
     Unexpected(String),
 }
 
@@ -227,45 +215,35 @@ impl MeltDown {
 
     pub fn status_code(&self) -> StatusCode {
         match self.melt_type {
-            // 401
             MeltType::AuthRejected
             | MeltType::SessionExpired
             | MeltType::SessionInvalid
             | MeltType::SessionMissing
             | MeltType::Unauthorized => StatusCode::UNAUTHORIZED,
 
-            // 403
             MeltType::InsufficientPermissions
             | MeltType::Forbidden
             | MeltType::FilePermissionDenied => StatusCode::FORBIDDEN,
 
-            // 422
             MeltType::ValidationFailed => StatusCode::UNPROCESSABLE_ENTITY,
 
-            // 400
             MeltType::BadRequest
             | MeltType::CheckViolation
             | MeltType::NotNullViolation => StatusCode::BAD_REQUEST,
 
-            // 404
             MeltType::NotFound
             | MeltType::RecordNotFound
             | MeltType::FileNotFound => StatusCode::NOT_FOUND,
 
-            // 405
             MeltType::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
 
-            // 409
             MeltType::UniqueViolation
             | MeltType::ForeignKeyViolation => StatusCode::CONFLICT,
 
-            // 429
             MeltType::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
 
-            // 503
             MeltType::ExternalServiceError => StatusCode::SERVICE_UNAVAILABLE,
 
-            // 500 — everything else
             MeltType::DatabaseConnection
             | MeltType::DatabaseError
             | MeltType::FileOperationFailed
@@ -278,7 +256,6 @@ impl MeltDown {
     }
 }
 
-/// Default transient classification keyed off the variant alone.
 fn default_transient(melt_type: &MeltType) -> bool {
     matches!(
         melt_type,
@@ -289,16 +266,10 @@ fn default_transient(melt_type: &MeltType) -> bool {
 }
 
 impl MeltDown {
-    /// True if this error is a transient failure worth retrying. Derived from
-    /// `melt_type` at construction; overridable via [`MeltDown::mark_transient`].
-    ///
-    /// Used by the `Crank` retry combinator: `Crank::new(policy).classify(MeltDown::is_transient)`.
     pub fn is_transient(&self) -> bool {
         self.transient
     }
 
-    /// Broad category of the error. `Transient` takes priority over HTTP-bucket:
-    /// a 503 from an external service returns `Transient`, not `Server`.
     pub fn category(&self) -> MeltCategory {
         if self.transient {
             return MeltCategory::Transient;
@@ -312,7 +283,6 @@ impl MeltDown {
         }
     }
 
-    /// Ergonomic variant test. Handles `Unexpected(..)` by matching the discriminant only.
     pub fn is(&self, t: MeltType) -> bool {
         match (&self.melt_type, &t) {
             (MeltType::Unexpected(_), MeltType::Unexpected(_)) => true,
@@ -413,10 +383,6 @@ impl From<IoError> for MeltDown {
 
 impl IntoResponse for MeltDown {
     fn into_response(self) -> Response {
-        // NOTE: do NOT log here. Logging is a middleware concern
-        // (tower middleware in `transport/http/` — see SPEC_MELTDOWN.md).
-        // This keeps the emission point single; otherwise a manually-logged
-        // error converted via `?` would double-log.
         let status = self.status_code();
         let body = json!({
             "error": {
@@ -450,7 +416,6 @@ impl MeltDown {
     }
 }
 
-/// Named constructors — use these instead of `MeltDown::new(MeltType::X, ...)` for common cases.
 impl MeltDown {
     pub fn db_connection(details: impl Into<String>) -> Self {
         Self::new(MeltType::DatabaseConnection, details)
