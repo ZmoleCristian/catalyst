@@ -134,7 +134,7 @@ GET /api/orders?page=1&page_size=25&sort=-created_at&filter[status]=open&filter[
 | `page` | integer ≥ 1 | `1` | 1-indexed |
 | `page_size` | integer 1–200 | `25` | Hard max: 200. Requests above 200 are clamped, not rejected. |
 | `sort` | `±col` | `+id` | `-col` = descending, `+col` or bare `col` = ascending. Single column only. |
-| `filter[col]` | string | (none) | Repeated for multiple filters. Only columns declared in `.filtered_by([...])` in the primer are accepted; unknown filter keys return `400 Bad Request`. |
+| `filter[col]` | string | (none) | Repeated for multiple filters. Only columns declared in `filtered_by` in the resource state file are accepted; unknown filter keys return `400 Bad Request`. |
 
 ### Response envelope
 
@@ -154,17 +154,17 @@ GET /api/orders?page=1&page_size=25&sort=-created_at&filter[status]=open&filter[
 
 ### Validation pipeline
 
-Primer `.filtered_by(["status", "customer_id"])` → Blast emits:
+Resource state file `filtered_by: ["status", "customer_id"]` → Blast emits:
 - `UserListFilters` struct in Rust (Serde-deserialized from query params; unknown keys rejected at deserialization)
 - `UserListFilters` TypeScript type (strongly typed, no `Record<string, unknown>`)
 - Rust validator in the generated route handler (validates page, page_size bounds, sort column whitelist)
 - TS validator in `frontend/src/generated/api/users.ts` (validates before the fetch call; early client-side error for bad inputs)
 
-The TS validator is codegen'd from the primer by Blast's `blast gen frontend` pass. User does not write it. Edit the primer (`.filtered_by`, `.paginated()`, `.sorted_by(...)` future modifiers) and regenerate to update both validators in sync.
+The TS validator is codegen'd from the resource state file by Blast's `blast gen all` pass. User does not write it. Edit the resource state file via `blast gen resource` and run `blast gen all` to update both validators in sync.
 
 ### Sort column whitelist
 
-Only columns declared in the primer's `Admin` or `Public` variant are sortable. Attempting to sort by an unlisted column returns `400 Bad Request`. Blast emits the whitelist as a constant in the generated route handler.
+Only columns declared in the `Admin` or `Public` variant of the resource state file are sortable. Attempting to sort by an unlisted column returns `400 Bad Request`. Blast emits the whitelist as a constant in the generated route handler.
 
 ### Anti-pattern
 
@@ -177,7 +177,7 @@ Use `@/generated/api/orders.ts`: `listOrders({ page, page_size, sort, filter })`
 
 ## Generated Composable Shape
 
-For primer `orders` with `list`/`get`/`update`/`delete` verbs and WS on `status`:
+For resource state file `orders` with `list`/`get`/`update`/`delete` verbs and WS on `status`:
 
 ```ts
 // frontend/src/generated/composables/orders.ts (excerpt)
@@ -200,7 +200,7 @@ export function useUpdateOrder() {
 export function useDeleteOrder() { /* ... */ }
 ```
 
-User doesn't hand-write these. Edit primer, run `blast gen flows`, composables regenerate.
+User doesn't hand-write these. Edit the resource state file via `blast gen resource`, run `blast gen all`, composables regenerate.
 
 ## Hand-Written Code
 
@@ -320,7 +320,7 @@ async function fetchUsers() {
 }
 ```
 
-Use `@/generated/api/users.ts`. Types match the primer.
+Use `@/generated/api/users.ts`. Types match the resource state file.
 
 **Inline styles:**
 ```vue
@@ -335,6 +335,6 @@ Banned by Governor. Use a class + scoped style + tokens.
 - `SPEC_CSS.md` — design token system, scoped styles
 - `SPEC_RELAY.md` — WS protocol, shared WsClient
 - `SPEC_MELTDOWN.md` — error type + TS enum mirror
-- `SPEC_PRIMER.md` — contract that drives FE codegen
+- `SPEC_CONFIG.md` — resource state files that drive FE codegen
 - `blast/doc/SPEC_GOVERNOR.md` — FE lint enforcement
 - `blast/doc/SPEC_CODEGEN.md` — what Blast emits for FE
