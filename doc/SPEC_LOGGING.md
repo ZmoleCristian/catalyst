@@ -86,7 +86,7 @@ In production, swap the `fmt::layer()` for JSON output:
 .with(tracing_subscriber::fmt::layer().json())
 ```
 
-Controlled via `LOG_FORMAT` env var (declared in blueprint manifest). Blast scaffolds the conditional in `src/main.rs` when `blast new` generates the app. Two formats:
+Controlled via `LOG_FORMAT` env var (declared in `storage/blast/state/app.ron`). Blast scaffolds the conditional in `src/main.rs` when `blast new` generates the app. Two formats:
 
 | `LOG_FORMAT` | Formatter | Output |
 |-------------|-----------|--------|
@@ -99,7 +99,7 @@ Dev default: `text`. Production default: `json`. Blueprint declares the env var 
 
 Controlled via `LOG_LEVEL` env var (standard `tracing_subscriber` `EnvFilter`).
 
-Blueprint declares `LOG_LEVEL` as `EnvKind::Enum(&["trace","debug","info","warn","error"])` with default `"info"`. At boot, `EnvFilter::try_from_default_env()` reads it. If unset or invalid, the fallback filter (`catalyst=debug,tower_http=debug,axum::rejection=trace`) applies.
+`LOG_LEVEL` is declared in `storage/blast/state/app.ron` as an enum env var with allowed values `["trace","debug","info","warn","error"]` and default `"info"`. At boot, `EnvFilter::try_from_default_env()` reads it. If unset or invalid, the fallback filter (`catalyst=debug,tower_http=debug,axum::rejection=trace`) applies.
 
 Fine-grained per-crate filtering (`RUST_LOG=catalyst=debug,tower_http=warn`) is also supported via the same `EnvFilter` mechanism.
 

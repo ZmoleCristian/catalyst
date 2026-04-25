@@ -235,7 +235,7 @@ Three files are allowed to violate the rules (and lint whitelists them):
 - `src/styles/tokens.css` — defines raw rem values
 - `src/styles/base.css` — defines root font-size clamp
 
-A `.rule_violations_whitelist` file allows additional per-pattern exceptions (e.g. schema.org URLs, SVG xmlns constants) — configured in `blueprint/src/fe_lint.rs`.
+A `.rule_violations_whitelist` file allows additional per-pattern exceptions (e.g. schema.org URLs, SVG xmlns constants) — configured in `storage/blast/state/app.ron` under `fe_lint`.
 
 ## Anti-Patterns
 
@@ -295,4 +295,4 @@ The pattern is modeled after `a prior Vue frontend` — specifically `src/styles
 
 - `SPEC_FRONTEND.md` — Vue/TS/Vite integration
 - `blast/doc/SPEC_GOVERNOR.md` — enforcement rules
-- `SPEC_BLUEPRINT.md` — lint rule configuration
+- `SPEC_CONFIG.md` — `app.ron` fe_lint section for rule configuration
