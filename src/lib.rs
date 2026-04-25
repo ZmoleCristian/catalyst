@@ -1,4 +1,4 @@
-mod logger;
+pub mod logger;
 
 pub mod bootstrap;
 pub mod crank;
@@ -10,3 +10,4 @@ pub mod relay;
 pub mod routes;
 pub mod services;
 pub mod structs;
+pub mod observability;
