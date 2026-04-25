@@ -13,3 +13,6 @@ pub mod structs;
 pub mod admin;
 pub mod fuses;
 pub mod observability;
+
+#[cfg(feature = "testing")]
+pub mod testing;
