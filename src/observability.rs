@@ -1,4 +1,7 @@
-// Tower request span middleware helper.
+// Tower request span middleware and /healthz route helpers.
+//
+// All items in this module are library helpers — Catalyst does not own a
+// router. The user merges `healthz_route()` into their Axum router.
 //
 // Catalyst is a library — it does not own a router. The user composes
 // `make_trace_layer()` into their Axum `ServiceBuilder` alongside their
@@ -26,7 +29,11 @@
 
 use std::time::Duration;
 
-use axum::http::{HeaderName, HeaderValue, Request};
+use axum::{
+    http::{HeaderName, HeaderValue, Request},
+    routing::get,
+    Router,
+};
 use tower_http::trace::{MakeSpan, OnResponse, TraceLayer};
 use tracing::Span;
 use uuid::Uuid;
@@ -93,4 +100,49 @@ pub fn request_id_header() -> HeaderName {
 /// happen with a UUID, but avoids an unwrap in caller code).
 pub fn request_id_header_value(id: &str) -> Option<HeaderValue> {
     HeaderValue::from_str(id).ok()
+}
+
+// ── /healthz ─────────────────────────────────────────────────────────────────
+
+/// Returns a `Router` that mounts `GET /healthz`.
+///
+/// Merge this into your app router (before auth middleware):
+///
+/// ```rust,ignore
+/// use catalyst::observability::healthz_route;
+///
+/// let app = Router::new()
+///     .merge(healthz_route())
+///     /* ... other routes ... */
+///     .layer(auth_layer);
+/// ```
+///
+/// Response:
+/// - `200 OK` with plain-text body `"ok"` when a DB pool connection is
+///   successfully acquired within 500 ms.
+/// - `503 Service Unavailable` with `MeltDown` JSON when the pool is
+///   unavailable or the acquire times out.
+pub fn healthz_route() -> Router {
+    Router::new().route("/healthz", get(healthz_handler))
+}
+
+async fn healthz_handler() -> axum::response::Response {
+    use axum::{
+        http::StatusCode,
+        response::IntoResponse,
+    };
+    use tokio::time::timeout;
+
+    const POOL_TIMEOUT: Duration = Duration::from_millis(500);
+
+    let result = timeout(POOL_TIMEOUT, crate::database::db::acquire_conn()).await;
+
+    match result {
+        Ok(Ok(_conn)) => (StatusCode::OK, "ok").into_response(),
+        Ok(Err(meltdown)) => meltdown.into_response(),
+        Err(_elapsed) => {
+            crate::meltdown::MeltDown::db_connection("pool acquire timed out after 500ms")
+                .into_response()
+        }
+    }
 }
