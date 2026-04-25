@@ -26,6 +26,5 @@ pub fn admin_router_with(config: AdminConfig) -> Router {
 }
 
 pub fn admin_router() -> Router {
-    let cfg = AdminConfig::from_primer_ir(".").unwrap_or_default();
-    admin_router_with(cfg)
+    admin_router_with(AdminConfig::default())
 }
