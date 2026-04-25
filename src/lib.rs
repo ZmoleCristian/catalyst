@@ -14,6 +14,7 @@ pub mod admin;
 pub mod ctx;
 pub mod fuses;
 pub mod observability;
+pub mod transport;
 
 pub use ctx::Ctx;
 
