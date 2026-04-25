@@ -12,6 +12,7 @@ use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use dashmap::DashMap;
 
 use crate::cata_log;
+use crate::ctx::Ctx;
 use crate::fuses::registry::{FuseFn, FuseRegistry};
 use crate::fuses::schedule::Schedule;
 use crate::meltdown::{MeltDown, MeltType};
@@ -71,27 +72,6 @@ struct NewFuseRow<'a> {
     schedule_kind: &'a str,
     schedule_spec: &'a str,
     next_run_at: DateTime<Utc>,
-}
-
-/// Context handed to Fuse-dispatched flows. For now this is a thin wrapper
-/// around the connection pool; richer fields land alongside the rest of the
-/// framework's `Ctx` work.
-#[derive(Clone)]
-pub struct Ctx {
-    pool: Pool_,
-}
-
-impl Ctx {
-    /// Constructs a new context from a pool handle.
-    pub fn new(pool: Pool_) -> Self {
-        Self { pool }
-    }
-
-    /// Borrow the pool. Flows acquire connections via
-    /// `ctx.pool().get().await?`.
-    pub fn pool(&self) -> &Pool_ {
-        &self.pool
-    }
 }
 
 /// Map of fuse name -> flow function, populated from the registry at launch
@@ -367,7 +347,7 @@ async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltD
         .map(|s| s.next_run_after(Utc::now()))
         .unwrap_or_else(|| Utc::now() + chrono::Duration::seconds(60));
 
-    let ctx = Ctx::new(pool.clone());
+    let ctx = Ctx::anonymous(pool.clone());
     let result = run_fn(&ctx).await;
     let finished = Utc::now();
     let duration_ms = (finished - started).num_milliseconds().max(0);

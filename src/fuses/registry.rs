@@ -5,7 +5,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use crate::fuses::runner::Ctx;
+use crate::ctx::Ctx;
 use crate::fuses::schedule::Schedule;
 use crate::meltdown::MeltDown;
 
