@@ -38,6 +38,8 @@ pub enum MeltType {
     Unauthorized,
     Forbidden,
     NotFound,
+    Conflict,
+    UnprocessableEntity,
     MethodNotAllowed,
     TooManyRequests,
 
@@ -146,6 +148,20 @@ impl MeltDown {
             MeltType::Unauthorized => format!("Unauthorized: {}", self.details),
             MeltType::Forbidden => format!("Forbidden: {}", self.details),
             MeltType::NotFound => format!("{} not found.", self.details),
+            MeltType::Conflict => {
+                if self.details.is_empty() {
+                    "A conflict occurred.".to_string()
+                } else {
+                    format!("Conflict: {}", self.details)
+                }
+            }
+            MeltType::UnprocessableEntity => {
+                if self.details.is_empty() {
+                    "The request could not be processed.".to_string()
+                } else {
+                    format!("Unprocessable: {}", self.details)
+                }
+            }
             MeltType::MethodNotAllowed => format!("Method {} not allowed.", self.details),
             MeltType::TooManyRequests => "Too many requests. Please slow down.".to_string(),
 
@@ -199,6 +215,8 @@ impl MeltDown {
             MeltType::Unauthorized => "Unauthorized",
             MeltType::Forbidden => "Forbidden",
             MeltType::NotFound => "NotFound",
+            MeltType::Conflict => "Conflict",
+            MeltType::UnprocessableEntity => "UnprocessableEntity",
             MeltType::MethodNotAllowed => "MethodNotAllowed",
             MeltType::TooManyRequests => "TooManyRequests",
             MeltType::FileNotFound => "FileNotFound",
@@ -225,7 +243,8 @@ impl MeltDown {
             | MeltType::Forbidden
             | MeltType::FilePermissionDenied => StatusCode::FORBIDDEN,
 
-            MeltType::ValidationFailed => StatusCode::UNPROCESSABLE_ENTITY,
+            MeltType::ValidationFailed
+            | MeltType::UnprocessableEntity => StatusCode::UNPROCESSABLE_ENTITY,
 
             MeltType::BadRequest
             | MeltType::CheckViolation
@@ -238,7 +257,8 @@ impl MeltDown {
             MeltType::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
 
             MeltType::UniqueViolation
-            | MeltType::ForeignKeyViolation => StatusCode::CONFLICT,
+            | MeltType::ForeignKeyViolation
+            | MeltType::Conflict => StatusCode::CONFLICT,
 
             MeltType::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
 
@@ -459,5 +479,13 @@ impl MeltDown {
 
     pub fn too_many_requests(retry_after: Duration) -> Self {
         Self::new(MeltType::TooManyRequests, "Too many requests").retry_after(retry_after)
+    }
+
+    pub fn conflict(details: impl Into<String>) -> Self {
+        Self::new(MeltType::Conflict, details)
+    }
+
+    pub fn unprocessable_entity(details: impl Into<String>) -> Self {
+        Self::new(MeltType::UnprocessableEntity, details)
     }
 }
