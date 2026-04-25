@@ -75,7 +75,7 @@ Rejected with `MeltType::FilePermissionDenied`:
 - empty path
 
 Allowed:
-- forward-slash separated relative paths (`avatars/123.png`, `tenants/acme/logo.svg`)
+- forward-slash separated relative paths (`avatars/123.png`, `posts/42/cover.svg`)
 - bare filenames (`favicon.ico`)
 
 `put` creates parent directories on demand. `get` returns `MeltType::FileNotFound` if missing. `delete` is idempotent — deleting a missing file is `Ok(())`.
