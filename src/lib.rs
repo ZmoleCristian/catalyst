@@ -11,8 +11,11 @@ pub mod routes;
 pub mod services;
 pub mod structs;
 pub mod admin;
+pub mod ctx;
 pub mod fuses;
 pub mod observability;
+
+pub use ctx::Ctx;
 
 #[cfg(feature = "testing")]
 pub mod testing;
