@@ -112,13 +112,12 @@ pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown>
         let kind = fuse.schedule.kind_string();
         let spec = fuse.schedule.spec_string();
         let next = fuse.schedule.next_run_after(now);
-        let flow_name = fuse.name.clone();
 
         match by_name.remove(&fuse.name) {
             None => {
                 let row = NewFuseRow {
                     name: &fuse.name,
-                    flow_name: &flow_name,
+                    flow_name: &fuse.flow_name,
                     schedule_kind: kind,
                     schedule_spec: &spec,
                     next_run_at: next,
@@ -136,9 +135,13 @@ pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown>
                 cata_log!(Info, format!("fuse registered: {} ({})", fuse.name, spec));
             }
             Some(row) => {
-                if row.schedule_kind != kind || row.schedule_spec != spec {
+                if row.schedule_kind != kind
+                    || row.schedule_spec != spec
+                    || row.flow_name != fuse.flow_name
+                {
                     diesel::update(fuses::table.filter(fuses::name.eq(&fuse.name)))
                         .set((
+                            fuses::flow_name.eq(&fuse.flow_name),
                             fuses::schedule_kind.eq(kind),
                             fuses::schedule_spec.eq(&spec),
                             fuses::next_run_at.eq(next),

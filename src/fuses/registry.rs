@@ -13,6 +13,7 @@ pub type FuseFn = Arc<dyn Fn(&Ctx) -> FuseFuture + Send + Sync>;
 
 pub struct Fuse {
     pub name: String,
+    pub flow_name: String,
     pub schedule: Schedule,
     pub run_fn: FuseFn,
 }
@@ -23,6 +24,7 @@ impl Fuse {
             name: name.into(),
             schedule: None,
             run_fn: None,
+            flow_name: None,
         }
     }
 }
@@ -31,6 +33,7 @@ pub struct FuseBuilder {
     name: String,
     schedule: Option<Schedule>,
     run_fn: Option<FuseFn>,
+    flow_name: Option<String>,
 }
 
 impl FuseBuilder {
@@ -44,11 +47,13 @@ impl FuseBuilder {
         F: Fn(&Ctx) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<(), MeltDown>> + Send + 'static,
     {
+        let flow_name = std::any::type_name::<F>().to_string();
         let wrapped: FuseFn = Arc::new(move |ctx: &Ctx| {
             let fut = f(ctx);
             Box::pin(fut) as FuseFuture
         });
         self.run_fn = Some(wrapped);
+        self.flow_name = Some(flow_name);
         self.build()
     }
 
@@ -59,8 +64,12 @@ impl FuseBuilder {
         let run_fn = self
             .run_fn
             .unwrap_or_else(|| panic!("Fuse '{}' is missing .run(...)", self.name));
+        let flow_name = self
+            .flow_name
+            .unwrap_or_else(|| panic!("Fuse '{}' is missing .run(...)", self.name));
         Fuse {
             name: self.name,
+            flow_name,
             schedule,
             run_fn,
         }
