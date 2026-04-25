@@ -165,6 +165,62 @@ Blast generates:
 - Topic registration in Relay
 - Subscription auth stub (user writes `can_subscribe` for the topic)
 
+## Admin Hints
+
+Per-field display hints for the generated admin shell. Policy overlay only — no schema impact.
+
+Declared as `.admin_hints(...)` on a field policy:
+
+```rust
+.field("bio",
+    Policy::variants([DB, Admin])
+        .admin_hints(AdminHints::new()
+            .label("Biography")
+            .helptext("Short bio shown on the user profile.")
+            .widget("textarea")
+        )
+)
+.field("role",
+    Policy::variants([DB, Admin])
+        .admin_hints(AdminHints::new()
+            .widget("select")          // admin UI renders a <select>
+        )
+)
+.field("created_at",
+    Policy::variants([DB, Public, Admin])
+        .admin_hints(AdminHints::new()
+            .widget("datetime")
+            .readonly()                // rendered but not editable in admin
+        )
+)
+.field("password_hash",
+    Policy::variants([DB])
+        .admin_hints(AdminHints::new()
+            .redact()                  // force-excluded from admin even if Admin variant were added
+        )
+)
+```
+
+### Available modifiers
+
+| Modifier | Effect |
+|----------|--------|
+| `.label("Display Name")` | Override the column heading in the admin list + form. Default: humanized field name (`user_id` → `User Id`). |
+| `.helptext("...")` | Tooltip / help string shown under the field in the admin form. Default: none. |
+| `.widget("textarea"\|"select"\|"datetime"\|"checkbox"\|"json"\|"text")` | Force a specific input widget. Default: inferred from `schema.rs` type (`text` for `varchar`, `datetime` for `timestamp`, `checkbox` for `bool`, `json` for `jsonb`). |
+| `.redact()` | Force-exclude the field from the admin shell even if it appears in the `Admin` variant. Use for fields that should never be rendered (e.g. internal hashes). |
+| `.readonly()` | Field appears in the admin detail view but renders as read-only (no edit input). |
+
+### Defaults
+
+- Label: humanized column name (`snake_case` → `Title Case`).
+- Widget: inferred from Diesel type mapping: `TEXT`/`VARCHAR` → `text`, `TEXT` longer fields → `textarea` if `.max_len()` absent or > 512, `BOOLEAN` → `checkbox`, `TIMESTAMP`/`TIMESTAMPTZ` → `datetime`, `JSONB`/`JSON` → `json`, integer types → `text` (formatted).
+- Helptext: none unless declared.
+- Redact: false unless `.redact()` called.
+- Readonly: false unless `.readonly()` called.
+
+Admin hints are consumed by the admin shell codegen pass in Blast. They are absent from the app's runtime path. See `catalyst/doc/SPEC_ADMIN.md` for the admin shell layout.
+
 ## Codegen Overrides (optional)
 
 ```rust

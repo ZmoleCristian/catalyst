@@ -119,6 +119,62 @@ Under the hood:
 
 FE composable handles reconnect, unsubscribe-on-unmount, and reconciliation against the DB shape. User's Vue component sees a single reactive `data` ref.
 
+## List Endpoint Wire Schema
+
+All generated list endpoints use a fixed query-param format. Non-negotiable; not configurable per-resource.
+
+### Format
+
+```
+GET /api/orders?page=1&page_size=25&sort=-created_at&filter[status]=open&filter[customer_id]=42
+```
+
+| Parameter | Type | Default | Notes |
+|-----------|------|---------|-------|
+| `page` | integer ≥ 1 | `1` | 1-indexed |
+| `page_size` | integer 1–200 | `25` | Hard max: 200. Requests above 200 are clamped, not rejected. |
+| `sort` | `±col` | `+id` | `-col` = descending, `+col` or bare `col` = ascending. Single column only. |
+| `filter[col]` | string | (none) | Repeated for multiple filters. Only columns declared in `.filtered_by([...])` in the primer are accepted; unknown filter keys return `400 Bad Request`. |
+
+### Response envelope
+
+```json
+{
+    "data": [...],
+    "meta": {
+        "page": 1,
+        "page_size": 25,
+        "total": 138,
+        "total_pages": 6
+    }
+}
+```
+
+`total` and `total_pages` come from a `COUNT(*)` on the same filtered query. Always present on list responses.
+
+### Validation pipeline
+
+Primer `.filtered_by(["status", "customer_id"])` → Blast emits:
+- `UserListFilters` struct in Rust (Serde-deserialized from query params; unknown keys rejected at deserialization)
+- `UserListFilters` TypeScript type (strongly typed, no `Record<string, unknown>`)
+- Rust validator in the generated route handler (validates page, page_size bounds, sort column whitelist)
+- TS validator in `frontend/src/generated/api/users.ts` (validates before the fetch call; early client-side error for bad inputs)
+
+The TS validator is codegen'd from the primer by Blast's `blast gen frontend` pass. User does not write it. Edit the primer (`.filtered_by`, `.paginated()`, `.sorted_by(...)` future modifiers) and regenerate to update both validators in sync.
+
+### Sort column whitelist
+
+Only columns declared in the primer's `Admin` or `Public` variant are sortable. Attempting to sort by an unlisted column returns `400 Bad Request`. Blast emits the whitelist as a constant in the generated route handler.
+
+### Anti-pattern
+
+```ts
+// BAD — hand-constructing query params
+const url = `/api/orders?page=${page}&sort=${sortField}`;
+```
+
+Use `@/generated/api/orders.ts`: `listOrders({ page, page_size, sort, filter })`. It constructs the URL, applies the TS validator, and returns a typed result.
+
 ## Generated Composable Shape
 
 For primer `orders` with `list`/`get`/`update`/`delete` verbs and WS on `status`:
