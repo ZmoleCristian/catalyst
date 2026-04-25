@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "catalyst_primer", "catalyst_blueprint"]
+members = [".", "catalyst_blueprint"]
 
 [package]
 name = "catalyst"
@@ -41,7 +41,6 @@ dashmap = "6.1"
 futures-util = { version = "0.3", features = ["async-await-macro"] }
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "tokio1-rustls-tls", "builder", "hostname"] }
 cron = "0.12"
-catalyst_primer = { path = "catalyst_primer" }
 
 [profile.dev]
 codegen-units = 12
