@@ -49,6 +49,24 @@ impl Ctx {
             .ok_or_else(MeltDown::session_missing)
     }
 
+    pub fn require_admin(&self) -> Result<(), MeltDown> {
+        let session = self.require_session()?;
+        if session.is_admin() {
+            Ok(())
+        } else {
+            Err(MeltDown::insufficient_permissions())
+        }
+    }
+
+    pub fn require_roles(&self, allowed: &[&str]) -> Result<(), MeltDown> {
+        let session = self.require_session()?;
+        if allowed.iter().any(|r| session.has_role(r)) {
+            Ok(())
+        } else {
+            Err(MeltDown::insufficient_permissions())
+        }
+    }
+
     pub fn session_user_id(&self) -> Option<i32> {
         self.session.as_ref().map(|s| s.user.id)
     }
