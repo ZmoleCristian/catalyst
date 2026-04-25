@@ -46,17 +46,20 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+pub mod list_query;
 pub mod patterns;
 pub mod validator;
 
+pub use list_query::{ListQuery, ListQueryError, SortDir, SortSpec};
 pub use validator::Validator;
 
 /// Convenience re-exports for primer authors.
 pub mod prelude {
     pub use super::patterns;
     pub use super::{
-        Auth, Contract, FieldSpec, FilterSpec, SchemaSnapshot, TableSnap, Validation, Validator,
-        Variant, VerbKind, VerbSpec, WsDriver, WsEvents, WsPayload, WsScope,
+        Auth, Contract, FieldSpec, FilterSpec, ListQuery, ListQueryError, SchemaSnapshot, SortDir,
+        SortSpec, TableSnap, Validation, Validator, Variant, VerbKind, VerbSpec, WsDriver,
+        WsEvents, WsPayload, WsScope,
     };
 }
 
