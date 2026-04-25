@@ -138,6 +138,33 @@ Frontend `WsClient` singleton:
 
 Generated composables (`useOrders({ live: true })`) call `WsClient.subscribe()` on mount and `unsubscribe()` on unmount. One socket, many topics.
 
+### Reconnect via DB
+
+No in-memory replay buffer. The server does not record missed events while the client was disconnected. There is no event log to drain on reconnect.
+
+Protocol on reconnect:
+
+```
+1. WsClient detects disconnect (socket error or ping timeout)
+2. WsClient begins exponential backoff (initial 500ms, cap 30s)
+3. WsClient opens a new WS connection, re-authenticates via session cookie/bearer
+4. WsClient re-sends subscribe messages for all previously-active topics
+5. Server responds to each subscribe with {"op":"ack","topic":"..."} after
+   running can_subscribe() auth check
+6. On receiving ack, composable re-fetches current state via HTTP from DB
+7. Composable replaces its local reactive data with the fresh DB snapshot
+8. Subsequent events from this point forward update the composable normally
+```
+
+The re-fetch in step 6 is mandatory. It closes the gap that opened during the disconnected window. DB is authoritative; the reconnect path is identical to initial load.
+
+**Why no replay buffer:**
+- Fewer failure modes. No replay logic, no buffer overflow, no ordering ambiguity.
+- "FE state is a war crime" rule applies: replaying events to reconstruct state is client-side state accumulation in disguise.
+- The re-fetch is cheap. At the scale this stack targets (≤10K users, single VPS), a DB round-trip on reconnect is not a bottleneck.
+
+**Consequence:** if a client was offline for 10 minutes and 50 rows changed, it sees all 50 in the re-fetch. It does not receive 50 individual events. This is correct; the DB reflects the current truth.
+
 ## FE Reconciliation Pattern
 
 Per `DB > memory > FE state` rule, WS events do not drive client state directly. Two allowed patterns:
