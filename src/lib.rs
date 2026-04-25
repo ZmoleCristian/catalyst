@@ -10,3 +10,6 @@ pub mod relay;
 pub mod routes;
 pub mod services;
 pub mod structs;
+
+#[cfg(feature = "testing")]
+pub mod testing;
