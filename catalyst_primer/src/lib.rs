@@ -48,6 +48,7 @@ use thiserror::Error;
 
 pub mod list_query;
 pub mod patterns;
+pub mod ts_validator;
 pub mod validator;
 
 pub use list_query::{ListQuery, ListQueryError, SortDir, SortSpec};
