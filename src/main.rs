@@ -2,7 +2,6 @@ use axum::{extract::DefaultBodyLimit, middleware::from_fn, Router};
 use std::net::SocketAddr;
 use tower::ServiceBuilder;
 use tower_http::{cors::CorsLayer, services::ServeDir, trace::TraceLayer};
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 mod bootstrap;
 mod database;
@@ -21,10 +20,7 @@ use routes::*;
 
 #[tokio::main]
 async fn main() {
-    tracing_subscriber::registry()
-        .with(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "catalyst=debug,tower_http=debug,axum::rejection=trace".into()))
-        .with(tracing_subscriber::fmt::layer())
-        .init();
+    logger::init_tracing();
 
     bootstrap().await;
     cata_log!(Info, "Starting Axum server...");
