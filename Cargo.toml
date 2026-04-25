@@ -1,3 +1,6 @@
+[workspace]
+members = [".", "catalyst_primer", "catalyst_blueprint"]
+
 [package]
 name = "catalyst"
 version = "0.1.0"
