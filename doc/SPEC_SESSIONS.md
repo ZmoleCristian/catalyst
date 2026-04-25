@@ -239,4 +239,4 @@ Unneeded noise. Tokens are opaque and validated against DB; no reason to rotate 
 - `SPEC_MELTDOWN.md` — `SessionMissing`/`SessionExpired`/`SessionInvalid` variants
 - `SPEC_FLOWS.md` — login/logout flow shape
 - `SPEC_RELAY.md` — WS auth reuses this middleware
-- `SPEC_BLUEPRINT.md` — `SESSION_SIGNING_KEY` env var spec (for HMAC-signing the token if desired)
+- `SPEC_CONFIG.md` — `SESSION_SIGNING_KEY` declared in `app.ron` env var spec
