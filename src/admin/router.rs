@@ -11,11 +11,15 @@
 use std::sync::Arc;
 
 use axum::{
+    middleware::from_fn,
     routing::{get, post},
     Extension, Router,
 };
 
-use crate::admin::{handlers, AdminConfig};
+use crate::{
+    admin::{handlers, AdminConfig},
+    middleware::auth_middleware::admin_auth_middleware,
+};
 
 /// Build the admin sub-router using a caller-supplied [`AdminConfig`]. Mount
 /// under `/admin/*` in the user's app, e.g.:
@@ -24,6 +28,9 @@ use crate::admin::{handlers, AdminConfig};
 /// let app = Router::new()
 ///     .nest("/admin", catalyst::admin::admin_router_with(cfg));
 /// ```
+///
+/// Every route is wrapped in [`admin_auth_middleware`] — non-admin sessions
+/// (or unauthenticated requests) get a 401/403 before hitting any handler.
 pub fn admin_router_with(config: AdminConfig) -> Router {
     let shared = Arc::new(config);
     Router::new()
@@ -34,6 +41,7 @@ pub fn admin_router_with(config: AdminConfig) -> Router {
         .route("/:table/:id/edit", post(handlers::update))
         .route("/:table/:id/delete", post(handlers::delete))
         .layer(Extension(shared))
+        .layer(from_fn(admin_auth_middleware))
 }
 
 /// Best-effort default constructor — discovers tables from `target/primer/*.json`
