@@ -281,7 +281,8 @@ pub enum Auth {
     Roles(Vec<String>),
 }
 
-/// Modifiers for the `List` verb (paging + filterable column whitelist).
+/// Modifiers for the `List` verb (paging + filterable column whitelist +
+/// sortable column whitelist + per-resource page-size cap).
 /// Other verbs use [`FilterSpec::default()`].
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct FilterSpec {
@@ -290,6 +291,22 @@ pub struct FilterSpec {
     /// Whitelist of columns that may appear in `?filter[col]=val`. All names
     /// are validated against the schema snapshot at IR-emit time.
     pub filterable_columns: Vec<String>,
+    /// Whitelist of columns the client may sort by via `?sort=col`. Empty
+    /// means "PK only" — Blast resolves the PK from `schema.rs` at codegen
+    /// time. All names are validated against the schema snapshot.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sortable_columns: Vec<String>,
+    /// Default sort applied when the request omits `?sort=`. Stored as the
+    /// raw wire form (`col` or `-col`); a `-` prefix means descending. The
+    /// underlying column is validated against the schema snapshot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_sort: Option<String>,
+    /// Per-resource page-size cap. Overrides the global wire default
+    /// ([`crate::list_query::MAX_PAGE_SIZE`]) downward — set to a smaller
+    /// number for resources where larger pages are expensive. `None` means
+    /// "use the wire-level cap".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_page_size: Option<u32>,
 }
 
 impl FilterSpec {
@@ -297,7 +314,7 @@ impl FilterSpec {
     pub fn paginated() -> Self {
         Self {
             paginated: true,
-            filterable_columns: Vec::new(),
+            ..Self::default()
         }
     }
 
@@ -308,6 +325,40 @@ impl FilterSpec {
         S: Into<String>,
     {
         self.filterable_columns = cols.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Alias for [`FilterSpec::filterable`] matching the SPEC's
+    /// `.filtered_by([...])` wording.
+    pub fn filtered_by<I, S>(self, cols: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.filterable(cols)
+    }
+
+    /// Set the sortable column whitelist. Empty (the default) means "PK
+    /// only", resolved by Blast at codegen time.
+    pub fn sortable_by<I, S>(mut self, cols: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.sortable_columns = cols.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Set the default sort applied when `?sort=` is omitted. Accepts the raw
+    /// wire form (`col` or `-col`).
+    pub fn default_sort(mut self, sort: impl Into<String>) -> Self {
+        self.default_sort = Some(sort.into());
+        self
+    }
+
+    /// Override the per-resource page-size cap downward.
+    pub fn max_page_size(mut self, n: u32) -> Self {
+        self.max_page_size = Some(n);
         self
     }
 }
@@ -555,6 +606,23 @@ impl Contract {
                     });
                 }
             }
+            for col in &v.filter.sortable_columns {
+                if !known.contains(col.as_str()) {
+                    return Err(BuildError::UnknownColumn {
+                        table: self.table.clone(),
+                        column: col.clone(),
+                    });
+                }
+            }
+            if let Some(raw) = &v.filter.default_sort {
+                let col = raw.strip_prefix('-').unwrap_or(raw.as_str());
+                if col.is_empty() || !known.contains(col) {
+                    return Err(BuildError::UnknownColumn {
+                        table: self.table.clone(),
+                        column: col.to_string(),
+                    });
+                }
+            }
             if let Auth::ScopedTo(col) = &v.auth {
                 if !known.contains(col.as_str()) {
                     return Err(BuildError::UnknownColumn {
@@ -689,6 +757,47 @@ mod tests {
         let c = Contract::attach("users").field("email", Validation::default(), []);
         let err = c.emit_ir(&snap()).unwrap_err();
         assert!(matches!(err, BuildError::EmptyVariants(_)));
+    }
+
+    #[test]
+    fn sortable_and_default_sort_serialize() {
+        let c = Contract::attach("users")
+            .field("id", Validation::default(), [Variant::DB])
+            .verb(
+                VerbKind::List,
+                Auth::AuthRequired,
+                FilterSpec::paginated()
+                    .filtered_by(["role"])
+                    .sortable_by(["created_at", "email"])
+                    .default_sort("-created_at")
+                    .max_page_size(100),
+            );
+        let s = c.emit_ir(&snap()).unwrap().to_pretty_json().unwrap();
+        assert!(s.contains("\"sortable_columns\""));
+        assert!(s.contains("\"default_sort\": \"-created_at\""));
+        assert!(s.contains("\"max_page_size\": 100"));
+    }
+
+    #[test]
+    fn unknown_sortable_column_errors() {
+        let c = Contract::attach("users").verb(
+            VerbKind::List,
+            Auth::AuthRequired,
+            FilterSpec::paginated().sortable_by(["ghost"]),
+        );
+        let err = c.emit_ir(&snap()).unwrap_err();
+        assert!(matches!(err, BuildError::UnknownColumn { .. }));
+    }
+
+    #[test]
+    fn unknown_default_sort_column_errors() {
+        let c = Contract::attach("users").verb(
+            VerbKind::List,
+            Auth::AuthRequired,
+            FilterSpec::paginated().default_sort("-ghost"),
+        );
+        let err = c.emit_ir(&snap()).unwrap_err();
+        assert!(matches!(err, BuildError::UnknownColumn { .. }));
     }
 
     #[test]
