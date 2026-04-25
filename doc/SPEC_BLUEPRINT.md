@@ -132,6 +132,47 @@ pub fn sparks() -> Vec<Spark> {
 
 Sparks are still in active design — treat this section as provisional until `sparks/CLAUDE.md` is written.
 
+## Admin Actions (`blueprint/src/admin_actions.rs`)
+
+Per-table custom action buttons in the admin shell. Appears as buttons in the admin detail view for a given resource. Each action invokes a named flow when clicked.
+
+```rust
+use catalyst_blueprint::prelude::*;
+
+pub fn admin_actions() -> AdminActions {
+    AdminActions::new()
+        .resource("users", |r| r
+            .action("Resend Welcome Email",  "users::resend_welcome_email")
+            .action("Suspend Account",       "users::suspend_account")
+            .action("Force Password Reset",  "users::force_password_reset")
+        )
+        .resource("orders", |r| r
+            .action("Refund Order",          "orders::issue_refund")
+            .action("Resend Confirmation",   "orders::resend_confirmation")
+        )
+}
+```
+
+Each `.action(label, flow_name)` pair declares:
+- **`label`** — button text in the admin UI. Keep short (≤ 40 chars).
+- **`flow_name`** — fully-qualified flow path in the user's app (`"resource::flow_fn_name"`). Blast validates this resolves to a real function in `flows/` at codegen time; unknown flow names are a codegen error, not a runtime error.
+
+### What Blast generates
+
+For each declared action:
+- Admin detail view gets a button with the label.
+- Button click fires `POST /admin/{resource}/{id}/actions/{action_slug}` (slug = kebab-case label).
+- Route handler calls the named flow with `(ctx, id)` input.
+- Flow result: success → redirect to detail view with success flash; `MeltDown` → display error inline.
+
+The user must ensure the target flow accepts `(ctx: &Ctx, id: i64) -> Result<(), MeltDown>` (or equivalent typed ID). Blast does not generate the flow bodies — only the admin route wiring.
+
+### Scope
+
+Admin actions are ops tooling, not app features. The generated routes are under `/admin/` which is guarded by the admin-role middleware. App users do not see these buttons.
+
+For complex multi-step admin operations (forms, confirmation dialogs), write a custom admin page in `frontend/src/custom/admin/`. Admin actions cover the one-click case.
+
 ## Aggregation (`blueprint/src/lib.rs`)
 
 ```rust
