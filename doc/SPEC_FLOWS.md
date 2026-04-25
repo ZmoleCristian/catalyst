@@ -17,7 +17,7 @@ Flows are NOT:
 ```
 src/flows/
 ├── mod.rs
-├── generated/              ← Blast emits from primer flow declarations
+├── generated/              ← Blast emits from resource state files
 │   ├── mod.rs
 │   ├── users/
 │   │   ├── mod.rs
@@ -34,7 +34,7 @@ src/flows/
     └── cancel_subscription.rs
 ```
 
-Generated flows: one subdir per resource, one file per verb. Custom flows: flat, one file per op. Both live side by side.
+Generated flows: one subdir per resource (derived from resource state file), one file per verb. Custom flows: flat, one file per op. Both live side by side.
 
 ## Hard Rules
 
@@ -85,15 +85,15 @@ See `SPEC_CRANK.md` for the `Crank` combinator.
 
 ### 6. Flow owns auth enforcement
 
-Routes don't auth-check (middleware gives them a session; that's it). Flows enforce "can this session do this operation?" based on primer auth hints (for generated flows) or hand-written logic (for custom flows).
+Routes don't auth-check (middleware gives them a session; that's it). Flows enforce "can this session do this operation?" based on the auth policy declared in the resource state file (for generated flows) or hand-written logic (for custom flows).
 
 ### 7. Ugliness gradient
 
 Flows are the elegant top. They read close to English. Anything gnarly gets pushed down (into a private helper, a routine, a service, or a model). If a flow is >30 lines, consider extraction.
 
-## Generated Flow Shape (from primer)
+## Generated Flow Shape
 
-For a primer declaring `users.flows.list().auth_required().paginated().filtered_by(["role"])`:
+For a resource state file declaring `list` with `auth_required`, `paginated`, `filtered_by: ["role"]`:
 
 ```rust
 // flows/generated/users/list.rs
@@ -116,7 +116,7 @@ pub async fn run(
 }
 ```
 
-Generated flows are predictable, ~10-20 lines, regeneration-safe. They do exactly what the primer declared and nothing else.
+Generated flows are predictable, ~10-20 lines, regeneration-safe. They do exactly what the resource state file declared and nothing else.
 
 ## Custom Flow Shape
 
@@ -262,8 +262,8 @@ This flow exists to put "list_users" in the capability inventory. It has named i
 ## Related Specs
 
 - `SPEC_ARCHITECTURE.md` — the strict dep graph
-- `SPEC_PRIMER.md` — flow declarations in primer
 - `SPEC_MELTDOWN.md` — return type
 - `SPEC_CRANK.md` — retry inside flows
 - `SPEC_RELAY.md` — WS handlers that call flows
 - `SPEC_FUSES.md` — scheduled triggers that call flows
+- `blast/doc/SPEC_CODEGEN.md` — how Blast generates flows from resource state files
