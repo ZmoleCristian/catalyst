@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "catalyst_primer", "catalyst_blueprint"]
+members = [".", "catalyst_primer"]
 
 [package]
 name = "catalyst"
