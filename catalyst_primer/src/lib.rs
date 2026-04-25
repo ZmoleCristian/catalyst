@@ -47,13 +47,16 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub mod patterns;
+pub mod validator;
+
+pub use validator::Validator;
 
 /// Convenience re-exports for primer authors.
 pub mod prelude {
     pub use super::patterns;
     pub use super::{
-        Auth, Contract, FieldSpec, FilterSpec, SchemaSnapshot, TableSnap, Validation, Variant,
-        VerbKind, VerbSpec, WsDriver, WsEvents, WsPayload, WsScope,
+        Auth, Contract, FieldSpec, FilterSpec, SchemaSnapshot, TableSnap, Validation, Validator,
+        Variant, VerbKind, VerbSpec, WsDriver, WsEvents, WsPayload, WsScope,
     };
 }
 
@@ -168,6 +171,10 @@ pub struct Validation {
     pub max: Option<i64>,
     /// Whitelist of allowed string values (for text columns mapping to enums).
     pub enum_values: Option<Vec<String>>,
+    /// Discrete typed validators pushed via [`Validation::validates`]. Codegen
+    /// emits matching Rust + TS validator functions from this list.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub validators: Vec<Validator>,
 }
 
 impl Validation {
@@ -209,6 +216,14 @@ impl Validation {
         S: Into<String>,
     {
         self.enum_values = Some(vals.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// Push a discrete [`Validator`] onto this field. Validators are codegen'd
+    /// to both Rust (transport-layer pre-flow validation) and TS (frontend
+    /// form validators) — see [`crate::ts_validator::emit_ts`].
+    pub fn validates(mut self, v: Validator) -> Self {
+        self.validators.push(v);
         self
     }
 }
@@ -518,6 +533,14 @@ impl Contract {
                     source,
                 })?;
             }
+            for v in &f.validation.validators {
+                if let Validator::Regex(pat) = v {
+                    regex::Regex::new(pat).map_err(|source| BuildError::InvalidPattern {
+                        pattern: pat.clone(),
+                        source,
+                    })?;
+                }
+            }
         }
 
         for v in &self.verbs {
@@ -663,6 +686,34 @@ mod tests {
         let c = Contract::attach("users").field("email", Validation::default(), []);
         let err = c.emit_ir(&snap()).unwrap_err();
         assert!(matches!(err, BuildError::EmptyVariants(_)));
+    }
+
+    #[test]
+    fn validators_serialize_into_ir() {
+        let c = Contract::attach("users").field(
+            "email",
+            Validation::default()
+                .validates(Validator::Required)
+                .validates(Validator::Email)
+                .validates(Validator::MaxLen(255)),
+            [Variant::DB, Variant::Public],
+        );
+        let s = c.emit_ir(&snap()).unwrap().to_pretty_json().unwrap();
+        assert!(s.contains("\"validators\""));
+        assert!(s.contains("\"Email\""));
+        assert!(s.contains("\"Required\""));
+        assert!(s.contains("\"MaxLen\""));
+    }
+
+    #[test]
+    fn validator_regex_compiles() {
+        let c = Contract::attach("users").field(
+            "email",
+            Validation::default().validates(Validator::Regex("(".into())),
+            [Variant::DB],
+        );
+        let err = c.emit_ir(&snap()).unwrap_err();
+        assert!(matches!(err, BuildError::InvalidPattern { .. }));
     }
 
     #[test]
