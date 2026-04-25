@@ -19,3 +19,5 @@
 pub mod ctx;
 pub mod fixtures;
 pub mod harness;
+
+pub use harness::{with_test_transaction, TestPool};
