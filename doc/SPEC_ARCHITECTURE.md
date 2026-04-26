@@ -2,6 +2,16 @@
 
 Strict, compiler-enforced layered architecture. Dep direction is law.
 
+## Catalyst's Role
+
+Catalyst is a **backend-only** runnable demo and the source-of-truth for Blast's vendored templates. It is NOT a Cargo dependency. There is no `catalyst = { path = ... }` or `catalyst = { git = ... }` line anywhere in a scaffolded app's `Cargo.toml`.
+
+**Vendoring model (locked Wave 9):** `blast new` walks `blast/templates/canonical/` (a snapshot of catalyst's source tree baked into the Blast binary via `include_dir!`) and writes a complete framework checkout into the new project, substituting `{{project_name}}`. Each scaffolded app is a standalone fork — framework code is vendored, not depended upon. This is intentional: fork-by-default, no upstream breakage, no plugin system needed.
+
+`blast sync-canonical [--catalyst-path PATH]` refreshes `blast/templates/canonical/` from a live catalyst checkout at dev time. `--check` mode exits non-zero on drift. The frontend static scaffold lives separately at `blast/templates/canonical/frontend/` (vendored alongside the backend, not a sibling repo).
+
+The dep graph below describes relationships **within** a scaffolded app (or within catalyst itself as a demo). There is no cross-project `catalyst →` arrow.
+
 ## Layer Graph
 
 ```
@@ -94,8 +104,20 @@ frontend/      ← Vue, typed from contracts
 ### `frontend/`
 
 - Vue 3 + TypeScript + Vite + PrimeVue
-- `generated/` — types, API clients, composables emitted by Blast from contracts
-- `custom/` — hand-written Vue SFCs, pages, composables
+- **Not present in catalyst itself** — the Vue scaffold lives in `blast/templates/canonical/frontend/` and is vendored into scaffolded apps by `blast new`. Catalyst is backend-only.
+- `generated/` — types, API clients, composables emitted by Blast from contracts. Hash-marker enforced; `blast gen all` regenerates. Do NOT hand-edit.
+- `custom/` — hand-written Vue SFCs, pages, composables. Blast NEVER touches this subtree.
+- Vendored framework files — written by `blast new` from `templates/canonical/frontend/`; user CAN edit but a future `blast vendor-update` will stomp unless files have been moved to `custom/`. Fork-by-default model applies equally here.
+
+#### Composition hooks (FE extension without touching framework files)
+
+Framework files import from `@/custom/...` so users extend without modifying vendored code:
+
+- `main.ts` → calls `installCustomPlugins(app)` from `@/custom/main`
+- `router/index.ts` → spreads `customRoutes` from `@/custom/router`
+- `App.vue` → renders `<AppChrome>` from `@/custom/components/AppChrome.vue`
+
+This is the frontend mirror of the backend's `src/<layer>/custom/` modules consumed by codegen'd glue. The pattern is symmetric: extend via the `custom/` seam, leave the framework file untouched.
 
 ## Hard Rules
 
@@ -143,13 +165,22 @@ models/     ← SQL-heavy, can be ugly
 
 The higher in the stack, the more readable the code. The lower, the more implementation-detail work hides. Reviewable rule.
 
-### Generated vs custom split is in-layer
+### Three-bucket discipline (backend and frontend)
 
-Every layer with codegen has `layer/generated/` and `layer/custom/` subdirs. `mod.rs` re-exports both.
+Every layer with codegen uses the same three-bucket model. This applies equally to backend layers and the frontend:
 
-- Blast NEVER touches `custom/`
-- Hand-editing `generated/` is a footgun — changes will be overwritten on regen
-- User flows, routes, SFCs go in `custom/`
+| Bucket | Who owns it | Blast touches it? |
+|--------|-------------|-------------------|
+| `layer/generated/` | Blast emits; hash-marker header | Yes — `blast gen all` overwrites |
+| `layer/custom/` | User owns; no markers | Never |
+| Vendored framework files (from `blast/templates/canonical/`) | Written by `blast new` | `blast vendor-update` (planned) will stomp |
+
+Rules:
+- Blast NEVER touches `custom/`. User code lives there permanently.
+- Hand-editing `generated/` is a footgun — regen overwrites it.
+- Vendored framework files are safe to edit if you accept that `vendor-update` will re-stamp them. Move logic to `custom/` and hook via the composition seam to survive updates.
+- `mod.rs` at each layer re-exports both `generated/` and `custom/`.
+- User flows, routes, and SFCs go in `custom/`.
 
 ## Example: user signup with welcome email
 
@@ -157,8 +188,9 @@ This demonstrates the composition pattern.
 
 ```rust
 // flows/custom/signup.rs
-use catalyst::meltdown::*;
-use catalyst::prelude::*;
+// (No `catalyst::` dep — framework code is vendored into the app's own crate.)
+use crate::meltdown::*;
+use crate::prelude::*;
 use crate::{models, services, structs::users::*};
 
 pub async fn run(ctx: &Ctx, input: SignupInput) -> Result<UserPublic, MeltDown> {
