@@ -47,6 +47,36 @@ Both routes and navigation come out of `storage/blast/state/app.ron` (Blueprint)
 
 **Drift is impossible by construction.** A Blueprint nav `Entry(route: "users.list", ...)` whose route doesn't exist → codegen fails. A nav role mismatch with the route's auth meta → codegen fails. Hand-maintained `ROUTE_TO_KEY` mappings (see fresh project's pain) DO NOT EXIST in Catablast.
 
+### Router composition: framework file + user extension point
+
+`frontend/src/router/index.ts` is a **vendored framework file** — not codegen, not user-editable. It merges generated routes with user-defined custom routes and installs all guards:
+
+```ts
+import { createRouter, createWebHistory } from 'vue-router'
+import { routes as generatedRoutes } from '@/generated/router/routes'
+import { installRouterGuards } from '@/generated/router/install-router-guards'
+import { customRoutes } from '@/custom/router'
+import { installBlockingNav } from './install-blocking-nav'
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [...generatedRoutes, ...customRoutes],
+})
+installRouterGuards(router)
+installBlockingNav(router, { budgetMs: 500 })
+```
+
+`install-blocking-nav.ts` is also a vendored framework file. Neither `router/index.ts` nor `install-blocking-nav.ts` should be hand-edited — they are updated only via `blast vendor-update` (planned) when the framework ships a new vendored snapshot.
+
+**User extension point:** to add routes that are neither Blueprint `pages` entries nor CRUD resource routes, append to `frontend/src/custom/router.ts`. Blast vendors this stub at scaffold time:
+
+```ts
+import type { RouteRecordRaw } from 'vue-router'
+export const customRoutes: RouteRecordRaw[] = []
+```
+
+Add entries here for one-off pages that don't warrant a full Blueprint `Page()` declaration. `router/index.ts` spreads them in after `generatedRoutes` — so custom routes never shadow generated ones by accident (generated routes appear first).
+
 ### Resource CRUD route auto-emission
 
 For every Primer resource with verbs enabled, Blast emits a default route set:
