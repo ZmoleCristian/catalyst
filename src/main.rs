@@ -1,7 +1,7 @@
 use axum::{extract::DefaultBodyLimit, middleware::from_fn, Router};
 use std::net::SocketAddr;
 use tower::ServiceBuilder;
-use tower_http::{cors::CorsLayer, services::ServeDir, trace::TraceLayer};
+use tower_http::{cors::CorsLayer, services::{ServeDir, ServeFile}, trace::TraceLayer};
 
 mod bootstrap;
 mod database;
@@ -43,10 +43,15 @@ async fn create_app() -> Router {
         .merge(protected::routes())    
         .merge(error_demo::routes());  
 
+    // SPA fallback: serve frontend/dist/ as static assets; any unmatched path
+    // (vue-router history-mode deep links) falls through to index.html.
+    // API and WS routes registered above take precedence — they never reach here.
+    let spa_service = ServeDir::new("frontend/dist")
+        .fallback(ServeFile::new("frontend/dist/index.html"));
+
     let mut app = Router::new()
-        .nest("", api_routes)
-        .nest_service("/static", ServeDir::new("public/static"))
-        .fallback_service(ServeDir::new("public").append_index_html_on_directories(true));
+        .nest("/api", api_routes)
+        .fallback_service(spa_service);
 
     app = app.layer(
         ServiceBuilder::new()
