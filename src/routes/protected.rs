@@ -7,24 +7,34 @@ use crate::{
 };
 
 async fn user_dashboard(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
+    let username = Users::get_user_by_id(ctx.user_id)
+        .await
+        .map(|u| u.username)
+        .unwrap_or_default();
+
     Json(json!({
         "message": "Welcome to your dashboard!",
         "user": {
-            "id": ctx.user.id,
-            "username": ctx.user.username,
-            "role": ctx.user.role
+            "id": ctx.user_id,
+            "username": username,
+            "role": ctx.role,
         },
         "access_level": "user"
     }))
 }
 
 async fn admin_dashboard(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
+    let username = Users::get_user_by_id(ctx.user_id)
+        .await
+        .map(|u| u.username)
+        .unwrap_or_default();
+
     Json(json!({
         "message": "Welcome to the admin dashboard!",
         "user": {
-            "id": ctx.user.id,
-            "username": ctx.user.username,
-            "role": ctx.user.role
+            "id": ctx.user_id,
+            "username": username,
+            "role": ctx.role,
         },
         "access_level": "admin",
         "admin_features": ["user_management", "system_config", "analytics"]
@@ -32,7 +42,7 @@ async fn admin_dashboard(Extension(ctx): Extension<SessionContext>) -> Json<Valu
 }
 
 async fn user_profile(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
-    match Users::get_user_by_id(ctx.user.id).await {
+    match Users::get_user_by_id(ctx.user_id).await {
         Ok(user) => Json(json!({
             "success": true,
             "user": {
@@ -55,6 +65,11 @@ async fn user_profile(Extension(ctx): Extension<SessionContext>) -> Json<Value> 
 }
 
 async fn admin_users_list(Extension(ctx): Extension<SessionContext>) -> Json<Value> {
+    let requester_username = Users::get_user_by_id(ctx.user_id)
+        .await
+        .map(|u| u.username)
+        .unwrap_or_default();
+
     match Users::get_all_users().await {
         Ok(users) => Json(json!({
             "success": true,
@@ -68,8 +83,8 @@ async fn admin_users_list(Extension(ctx): Extension<SessionContext>) -> Json<Val
                 "created_at": u.created_at
             })).collect::<Vec<_>>(),
             "requested_by": {
-                "id": ctx.user.id,
-                "username": ctx.user.username
+                "id": ctx.user_id,
+                "username": requester_username,
             }
         })),
         Err(e) => Json(json!({

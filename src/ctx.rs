@@ -3,7 +3,7 @@ use diesel_async::pooled_connection::deadpool::{Object, Pool};
 use diesel_async::AsyncPgConnection;
 
 use crate::meltdown::*;
-use crate::middleware::auth_middleware::SessionContext;
+use crate::sessions::SessionContext;
 
 pub type CtxPool = Pool<AsyncPgConnection>;
 
@@ -68,7 +68,7 @@ impl Ctx {
     }
 
     pub fn session_user_id(&self) -> Option<i32> {
-        self.session.as_ref().map(|s| s.user.id)
+        self.session.as_ref().map(|s| s.user_id)
     }
 
     pub fn request_id(&self) -> Option<&str> {
