@@ -3,6 +3,7 @@ use axum::{
     extract::FromRequestParts,
     http::request::Parts,
 };
+use diesel::sql_types::{Bool, Text};
 
 use crate::{meltdown::*, middleware::auth_middleware::SessionContext, structs::*};
 
@@ -40,12 +41,23 @@ where
     }
 }
 
+/// Minimal user identity fetched from the users table without depending on any
+/// concrete `Users` struct.
+#[derive(diesel::QueryableByName, Debug)]
+struct SessionUserRow {
+    #[diesel(sql_type = Text)]
+    role: String,
+    #[diesel(sql_type = Bool)]
+    active: bool,
+}
+
 async fn extract_session(parts: &Parts) -> Result<SessionContext, MeltDown> {
     use axum::http::header::AUTHORIZATION;
     use axum_extra::extract::CookieJar;
     use chrono::Utc;
+    use diesel_async::RunQueryDsl;
 
-    use crate::{cata_log, models::sessions};
+    use crate::{cata_log, database::db::establish_connection, models::sessions};
 
     let raw_token = parts
         .headers
@@ -79,15 +91,20 @@ async fn extract_session(parts: &Parts) -> Result<SessionContext, MeltDown> {
         }
     });
 
-    let user = Users::get_user_by_id(session.user_id).await.map_err(|_| {
-        MeltDown::session_invalid("Session user no longer exists")
-    })?;
+    let mut conn = establish_connection().await?;
+    let rows: Vec<SessionUserRow> = diesel::sql_query("SELECT role, active FROM users WHERE id = $1")
+        .bind::<diesel::sql_types::Int4, _>(session.user_id)
+        .load(&mut conn)
+        .await
+        .map_err(|e| MeltDown::from(e).with_context("operation", "extract_session_user"))?;
+
+    let user = rows.into_iter().next().ok_or_else(|| MeltDown::session_invalid("Session user no longer exists"))?;
 
     if !user.active {
         return Err(MeltDown::new(MeltType::Unauthorized, "Account is inactive"));
     }
 
-    Ok(SessionContext::new(session.id, user.id, user.role))
+    Ok(SessionContext::new(session.id, session.user_id, user.role))
 }
 
 pub struct ApiKeyGuard(pub ApiKeys);
