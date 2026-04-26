@@ -16,7 +16,7 @@ use crate::{cata_log, meltdown::*};
 
 const MAX_POOL_SIZE: usize = 20;
 
-type DbPool = Pool<AsyncPgConnection>;
+pub type DbPool = Pool<AsyncPgConnection>;
 
 static DB_POOL: OnceLock<DbPool> = OnceLock::new();
 
@@ -54,6 +54,10 @@ async fn get_conn_from_pool() -> Result<diesel_async::pooled_connection::deadpoo
     let pool = DB_POOL.get().ok_or_else(|| MeltDown::new(MeltType::DatabaseConnection, "Database pool not initialized"))?;
 
     pool.get().await.map_err(|e| MeltDown::db_connection(format!("Failed to get connection from pool: {}", e)))
+}
+
+pub fn pool() -> &'static DbPool {
+    DB_POOL.get().expect("pool not initialized — call init_connection_pool() first")
 }
 
 pub async fn acquire_conn() -> Result<diesel_async::pooled_connection::deadpool::Object<AsyncPgConnection>, MeltDown> {
