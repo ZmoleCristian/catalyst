@@ -7,14 +7,16 @@ use axum::{
 };
 use axum_extra::extract::CookieJar;
 use chrono::{TimeZone, Utc};
+use diesel::sql_types::{Bool, Integer, Nullable, Text, Varchar};
+use diesel_async::RunQueryDsl;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     cata_log,
+    database::db::establish_connection,
     meltdown::*,
     middleware::auth_middleware::{SessionContext, SESSION_COOKIE},
     models::sessions,
-    structs::Users,
 };
 
 #[derive(Debug, Deserialize)]
@@ -49,16 +51,21 @@ pub struct AuthResponse {
     pub message: String,
 }
 
-impl From<Users> for UserInfo {
-    fn from(user: Users) -> Self {
-        UserInfo {
-            id: user.id,
-            username: user.username,
-            email: user.email.unwrap_or_default(),
-            role: user.role,
-            active: user.active,
-        }
-    }
+/// Minimal user row for login — fetched without depending on a concrete Users struct.
+#[derive(diesel::QueryableByName, Debug)]
+struct LoginUserRow {
+    #[diesel(sql_type = Integer)]
+    id: i32,
+    #[diesel(sql_type = Text)]
+    username: String,
+    #[diesel(sql_type = Nullable<Text>)]
+    email: Option<String>,
+    #[diesel(sql_type = Text)]
+    role: String,
+    #[diesel(sql_type = Bool)]
+    active: bool,
+    #[diesel(sql_type = Varchar)]
+    password_hash: String,
 }
 
 fn secure_cookie() -> bool {
@@ -93,18 +100,34 @@ fn build_cleared_cookie() -> String {
 }
 
 async fn login(jar: CookieJar, Json(request): Json<LoginRequest>) -> Result<Response, MeltDown> {
+
     cata_log!(Info, format!("Login attempt for username: {}", request.username));
 
-    let user = Users::get_user_by_username(request.username.clone()).await.map_err(|_| MeltDown::auth_rejected())?;
+    let mut conn = establish_connection().await?;
+    let rows: Vec<LoginUserRow> = diesel::sql_query(
+        "SELECT id, username, email, role, active, password_hash FROM users WHERE username = $1 AND active = true LIMIT 1"
+    )
+    .bind::<Text, _>(&request.username)
+    .load(&mut conn)
+    .await
+    .map_err(|e| MeltDown::from(e).with_context("operation", "login_fetch_user"))?;
 
-    if !user.verify_password(request.password).await? {
+    let user = rows.into_iter().next().ok_or_else(|| {
+        cata_log!(Warning, format!("Login failed: no active user with username {}", request.username));
+        MeltDown::auth_rejected()
+    })?;
+
+    let password_hash = user.password_hash.clone();
+    let password = request.password.clone();
+    let password_ok = tokio::task::spawn_blocking(move || {
+        bcrypt::verify(&password, &password_hash).unwrap_or(false)
+    })
+    .await
+    .map_err(|e| MeltDown::new(MeltType::Unexpected("tokio_task_join".to_string()), format!("Task join error: {}", e)))?;
+
+    if !password_ok {
         cata_log!(Warning, format!("Invalid password for user: {}", request.username));
         return Err(MeltDown::auth_rejected());
-    }
-
-    if !user.active {
-        cata_log!(Warning, format!("Inactive user login attempt: {}", request.username));
-        return Err(MeltDown::new(MeltType::Unauthorized, "Account is inactive"));
     }
 
     let (session, raw_token) = sessions::create_session(user.id, None, None).await?;
@@ -125,7 +148,13 @@ async fn login(jar: CookieJar, Json(request): Json<LoginRequest>) -> Result<Resp
         message: "Login successful".to_string(),
         token: raw_token,
         expires_at: expires_at_iso,
-        user: UserInfo::from(user),
+        user: UserInfo {
+            id: user.id,
+            username: user.username,
+            email: user.email.unwrap_or_default(),
+            role: user.role,
+            active: user.active,
+        },
     };
 
     let _ = jar;
@@ -162,8 +191,25 @@ async fn logout(ctx: Option<Extension<SessionContext>>) -> Result<Response, Melt
 }
 
 async fn me(Extension(ctx): Extension<SessionContext>) -> Result<Json<UserInfo>, MeltDown> {
-    let user = Users::get_user_by_id(ctx.user_id).await?;
-    Ok(Json(UserInfo::from(user)))
+
+    let mut conn = establish_connection().await?;
+    let rows: Vec<LoginUserRow> = diesel::sql_query(
+        "SELECT id, username, email, role, active, password_hash FROM users WHERE id = $1 LIMIT 1"
+    )
+    .bind::<Integer, _>(ctx.user_id)
+    .load(&mut conn)
+    .await
+    .map_err(|e| MeltDown::from(e).with_context("operation", "me_fetch_user"))?;
+
+    let user = rows.into_iter().next().ok_or_else(|| MeltDown::session_invalid("User not found"))?;
+
+    Ok(Json(UserInfo {
+        id: user.id,
+        username: user.username,
+        email: user.email.unwrap_or_default(),
+        role: user.role,
+        active: user.active,
+    }))
 }
 
 pub fn routes() -> Router {
