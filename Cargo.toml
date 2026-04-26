@@ -41,6 +41,7 @@ dashmap = "6.1"
 futures-util = { version = "0.3", features = ["async-await-macro"] }
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "tokio1-rustls-tls", "builder", "hostname"] }
 cron = "0.12"
+async-trait = "0.1"
 
 [profile.dev]
 codegen-units = 12
