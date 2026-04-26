@@ -1,4 +1,5 @@
 use axum::{extract::DefaultBodyLimit, middleware::from_fn, Router};
+use diesel_migrations::{embed_migrations, EmbeddedMigrations};
 use std::net::SocketAddr;
 use tower::ServiceBuilder;
 use tower_http::{cors::CorsLayer, services::{ServeDir, ServeFile}, trace::TraceLayer};
@@ -19,11 +20,13 @@ use bootstrap::bootstrap;
 use middleware::*;
 use routes::*;
 
+const MIGRATIONS: EmbeddedMigrations = embed_migrations!("src/database/migrations");
+
 #[tokio::main]
 async fn main() {
     logger::init_tracing();
 
-    bootstrap().await;
+    bootstrap(MIGRATIONS).await;
     cata_log!(Info, "Starting Axum server...");
 
     let app = create_app().await;
