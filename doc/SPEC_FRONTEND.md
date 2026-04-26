@@ -9,19 +9,24 @@ Vue 3 + TypeScript + Vite + PrimeVue. Packaged into the Rust binary and served b
 | Framework | Vue 3 (`<script setup lang="ts">`) |
 | Language | TypeScript (required) |
 | Build tool | Vite |
-| UI library | PrimeVue (Lara preset, remapped to app tokens) |
-| Router | Vue Router |
-| State | Composition API + reactive refs; Pinia acceptable for cross-page state |
+| UI library | PrimeVue (Lara/Aura preset, remapped to app tokens) |
+| Router | Vue Router (history mode; see `SPEC_FRONTEND_ROUTING.md`) |
+| State | Codegen'd composables per resource (per-resource scope) + URL params (view state) + singleton bus (cross-resource events). **No Pinia.** |
 | Styling | Monolithic `tokens.css` + scoped `<style>` in SFCs (see `SPEC_CSS.md`) |
 | HTTP | Generated typed API clients (fetch-based) |
 | WebSocket | Shared `WsClient` singleton backed by `Relay` protocol (see `SPEC_RELAY.md`) |
+| Page layout | Enum-locked: `cards` / `split` / `table` / `bleed` / `tabbed` (see Layouts below) |
+| Modals | URL state via `useQueryDialog`/`useQueryDrawer` (see `SPEC_FRONTEND_ROUTING.md`) |
+| Navigation | Blocking with 500ms budget + global progress bar |
 
 NOT used:
-- Tailwind (rejected)
-- React (rejected)
-- HTMX as primary path (rejected; allowed as tactical choice but not default)
-- Nuxt (not needed; frontend is packaged-with-backend)
-- Materialize (rejected)
+- Pinia (banned by `PiniaImport` Governor rule)
+- Tailwind / utility-class CSS
+- React
+- HTMX as primary path (allowed as tactical choice but not default)
+- Nuxt / SSR (single-binary deployment lock)
+- Materialize
+- Local component state for view-affecting things (page, sort, filter, modal visibility) — all of those are URL state
 
 ## Directory Layout
 
@@ -30,42 +35,53 @@ frontend/
 ├── package.json
 ├── vite.config.ts
 ├── scripts/
-│   └── governor-plugin.js      (Vite plugin: invokes `blast check` on prebuild/predev)
+│   └── governor-plugin.js              (Vite plugin: invokes `blast check` on prebuild/predev)
 ├── src/
 │   ├── main.ts
-│   ├── App.vue
-│   ├── router.ts
+│   ├── App.vue                         (mounts <RouterView/>, global progress bar, app shell)
 │   ├── styles/
-│   │   ├── tokens.css          (design tokens — monolithic, single source of truth)
-│   │   └── base.css            (reset + root font-size scaling)
+│   │   ├── tokens.css                  (design tokens — monolithic, single source of truth)
+│   │   └── base.css                    (reset + root font-size scaling)
 │   ├── plugins/
-│   │   └── primevue.ts         (ONLY file allowed to have hex colors; lint-exempt)
-│   ├── icons.ts                (icon class registry, lint-exempt)
-│   ├── generated/              (Blast emits; regenerable)
+│   │   └── primevue.ts                 (ONLY file allowed to have hex colors; lint-exempt)
+│   ├── icons.ts                        (icon class registry, lint-exempt)
+│   ├── generated/                      (Blast emits; regenerable; hash-locked)
 │   │   ├── types/
 │   │   │   ├── users.ts
 │   │   │   ├── orders.ts
-│   │   │   └── meltdown.ts     (MeltType enum mirror)
+│   │   │   └── meltdown.ts             (MeltType enum mirror)
 │   │   ├── api/
 │   │   │   ├── users.ts
 │   │   │   └── orders.ts
 │   │   ├── composables/
-│   │   │   ├── users.ts        (useUsers, useUser, useCreateUser, ...)
-│   │   │   └── orders.ts
-│   │   └── ws/
-│   │       └── client.ts       (shared WsClient singleton)
-│   └── custom/                 (or flat, user-authored)
+│   │   │   ├── users.ts                (useUsersList, useUser, useCreateUser, ...)
+│   │   │   ├── orders.ts
+│   │   │   └── url.ts                  (useQueryDialog, useQueryDrawer, useQueryParam, useUrlListState)
+│   │   ├── router/
+│   │   │   ├── routes.ts               (vue-router config, full meta)
+│   │   │   ├── route-names.ts          (string union type for compiler-checked names)
+│   │   │   └── install-router-guards.ts (auth + role gating)
+│   │   ├── nav/
+│   │   │   └── menu.ts                 (typed menu tree consumed by AppSidebar etc.)
+│   │   ├── ws/
+│   │   │   └── client.ts               (singleton WsClient via Relay protocol)
+│   │   ├── bus.ts                      (cross-resource event bus, singleton)
+│   │   └── components/                 (PageShell, layouts, generated CRUD Form/List per resource)
+│   ├── pages/                          (auto-emitted CRUD pages: <Resource>ListPage.vue, etc.)
+│   └── custom/                         (user-authored)
 │       ├── pages/
-│       │   ├── UsersIndexPage.vue
-│       │   └── UserDetailPage.vue
+│       │   ├── DashboardPage.vue
+│       │   └── SettingsPage.vue
 │       ├── components/
 │       └── composables/
-└── dist/                       (Vite output — served by Axum, gitignored)
+└── dist/                               (Vite output — served by Axum, gitignored)
 ```
+
+`generated/` and `custom/` are both linted by Governor (`SPEC_GOVERNOR.md`). Generated should be compliant by construction; linting it is a forcing function on the codegen.
 
 ## Packaging
 
-Frontend is a sibling directory of the Rust app. Vite builds to `frontend/dist/`. Rust `bootstrap.rs` mounts `dist/` as a static-file service in Axum.
+Frontend is a sibling directory of the Rust app. Vite builds to `frontend/dist/`. Rust `bootstrap.rs` mounts `dist/` as a static-file service in Axum, with SPA fallback (any non-API path serves `index.html` so vue-router history mode works).
 
 Build pipeline:
 1. `blast check` — lints FE source via `Governor` (see `blast/doc/SPEC_GOVERNOR.md`)
@@ -74,50 +90,55 @@ Build pipeline:
 
 Dev mode: `blast run` starts backend + Vite dev server; Axum proxies unmatched routes to Vite's HMR server.
 
-## Three Reconciliation Patterns
+## Page Shell + Layout Enum
 
-All three read state from DB. Frontend NEVER owns canonical state. See `DB > memory > FE` rule.
+Every page wraps its content in `<PageShell layout="...">`. Layout is enum-locked. `PageShell` does not accept `padding`/`margin`/`gap`/`width`/`height` props — pick a layout, layout owns the spacing.
 
-### 1. Pull at render
-
-```vue
-<script setup lang="ts">
-import { useUsers } from '@/generated/composables/users';
-
-const { data: users, error, refresh } = useUsers();
-</script>
-```
-
-Fetches on mount. `data` is reactive; call `refresh()` to re-fetch.
-
-### 2. Interval polling
+| Layout | Padding | Use case |
+|--------|---------|----------|
+| `cards` | `--app-space-md` all around + gap between cards | Default. Forms, dashboards, anything with stacked card sections. Auto-emitted for CRUD detail/edit/create pages. |
+| `split` | Zero left (rail attaches to sidebar/master column), `--app-space-md` right | Master-detail: list on left, detail on right. List composables drive both panes. |
+| `table` | Zero padding, full viewport height, scroll inside the table | Full-bleed data tables / list views with own toolbar + pagination. Auto-emitted for CRUD list pages. |
+| `bleed` | Zero everything, full viewport, no chrome | Maps, canvases, full-screen viz, landing pages. Component owns its own padding. |
+| `tabbed` | Zero top, child tab content picks its own layout | Tab container; each tab can declare its own nested layout. Tab routes live as path segments (`/users/42/profile`, `/users/42/posts`), not query params. |
 
 ```vue
+<!-- frontend/src/custom/pages/DashboardPage.vue -->
 <script setup lang="ts">
-import { useUsers } from '@/generated/composables/users';
+import { useDashboardStats } from '@/generated/composables/dashboard';
 
-const { data: users, error } = useUsers({ poll: 5000 });   // re-fetch every 5s
+const { data } = useDashboardStats();
 </script>
+
+<template>
+  <PageShell layout="cards">
+    <template #header>
+      <PageTitle title="Dashboard" />
+    </template>
+    <DashboardCard v-for="card in data ?? []" :key="card.id" :card="card" />
+  </PageShell>
+</template>
 ```
 
-Uses `setInterval` under the hood; cleans up on unmount.
+`<PageShell>` exposes `<template #header>` slot for page title + actions. Layout positions the header consistently. CRUD page codegen fills the header from Primer `display_name` + `verbs`.
 
-### 3. WebSocket live
+Responsive behavior locked at layout level (e.g. `split` collapses to stacked on narrow viewport, `table` toolbar wraps). Pages don't override responsive behavior; they pick a layout that fits.
 
-```vue
-<script setup lang="ts">
-import { useOrders } from '@/generated/composables/orders';
+## Three Reactivity Tiers (composable options)
 
-const { data: orders, error } = useOrders({ live: true, filter: { customer_id: 42 } });
-</script>
+All resource composables share one shape; the tier is what auto-triggers refetch. See `SPEC_FRONTEND_ROUTING.md` for full reactivity contract.
+
+```ts
+const { data, error, refetch, page, sort, filter } = useUsersList(opts)
 ```
 
-Under the hood:
-- Fetch initial via HTTP
-- Subscribe via shared `WsClient` to `orders:customer:42`
-- On event: either re-fetch (IdOnly payload) or replace cached row (FullPublicRow payload)
+| Tier | `opts` | Trigger |
+|------|--------|---------|
+| Static | `{}` | Mount + manual `refetch()` only |
+| Polled | `{ poll: 5000 }` | Mount + `setInterval`; pauses on `document.visibilityState === 'hidden'` |
+| Live | `{ live: true }` | Mount + WS subscription via Relay; payload = "row N changed", composable refetches from server |
 
-FE composable handles reconnect, unsubscribe-on-unmount, and reconciliation against the DB shape. User's Vue component sees a single reactive `data` ref.
+Pagination/sort/filter come from URL query params via `useUrlListState` baked into the composable. Local refs for these are banned (`LocalListState` Governor rule).
 
 ## List Endpoint Wire Schema
 
@@ -182,11 +203,12 @@ For resource state file `orders` with `list`/`get`/`update`/`delete` verbs and W
 ```ts
 // frontend/src/generated/composables/orders.ts (excerpt)
 
-export function useOrders(opts?: UseListOpts<OrderListFilters>) {
+export function useOrdersList(opts?: UseListOpts<OrderListFilters>) {
     const data = ref<OrderPublic[] | null>(null);
     const error = ref<MeltDownResponse | null>(null);
-    // ... fetch + optional polling + optional WS subscription
-    return { data, error, refresh };
+    const { page, sort, filter } = useUrlListState();
+    // ... fetch + optional polling + optional WS subscription + AbortSignal plumbing
+    return { data, error, refetch, page, sort, filter };
 }
 
 export function useOrder(id: Ref<number>) { /* ... */ }
@@ -194,6 +216,7 @@ export function useOrder(id: Ref<number>) { /* ... */ }
 export function useUpdateOrder() {
     return async (id: number, patch: OrderPatch) => {
         // calls PATCH /api/orders/:id, returns Result-style { data, error }
+        // emits 'orders:updated' on bus for sibling composable invalidation
     };
 }
 
@@ -204,40 +227,39 @@ User doesn't hand-write these. Edit the resource state file via `blast gen resou
 
 ## Hand-Written Code
 
-Pages, components, hand-written composables, and custom WS handlers live in `frontend/src/custom/` (or any user-chosen layout) and consume the generated composables.
+Pages, components, hand-written composables, and custom WS handlers live in `frontend/src/custom/` and consume the generated composables.
 
 ```vue
 <!-- frontend/src/custom/pages/OrdersPage.vue -->
 <script setup lang="ts">
-import { useOrders } from '@/generated/composables/orders';
+import { useOrdersList } from '@/generated/composables/orders';
 import OrderCard from '@/custom/components/OrderCard.vue';
 
-const { data: orders, error } = useOrders({ live: true });
+const { data: orders, error } = useOrdersList({ live: true });
 </script>
 
 <template>
-    <div class="page">
-        <h1>Orders</h1>
-        <OrderCard v-for="o in orders ?? []" :key="o.id" :order="o" />
-        <p v-if="error">{{ error.error.message }}</p>
-    </div>
+  <PageShell layout="cards">
+    <template #header>
+      <PageTitle title="Orders" />
+    </template>
+    <OrderCard v-for="o in orders ?? []" :key="o.id" :order="o" />
+    <ErrorBanner v-if="error" :error="error" />
+  </PageShell>
 </template>
 
 <style scoped>
 @layer app {
-    .page {
-        padding: var(--app-space-2xl);
-    }
-    h1 {
-        font-size: var(--app-fs-h1-resp);
-        color: var(--p-text-color);
-        margin-bottom: var(--app-space-lg);
-    }
+  .orders-grid {
+    display: grid;
+    gap: var(--app-space-md);
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  }
 }
 </style>
 ```
 
-All values from design tokens. No hex, no px, no Tailwind. Lint enforces this.
+All values from design tokens. No hex, no px, no Tailwind, no inline styles, no Pinia. Lint enforces all of this.
 
 ## PrimeVue Preset
 
@@ -262,6 +284,10 @@ PrimeVue tokens are remapped to the `--app-*` token namespace in `tokens.css`. R
 
 CSS layer order: `reset, primevue, app` — app styles always win.
 
+### PrimeVue: do not reinvent
+
+`PrimeVueReinvented` Governor rule bans wrapping/replacing PrimeVue primitives (`Button`, `Card`, `Dialog`, `Drawer`, `Dropdown`, `DataTable`, etc.) with custom components of the same name in `custom/components/`. Use PrimeVue directly. If you wrap, name after the domain (`OrderActionsMenu`, not `Menu`).
+
 ## MeltDown Error Consumption
 
 ```ts
@@ -277,18 +303,19 @@ Typed on both sides. No stringly-typed error matching.
 
 ## Build-Time Guards
 
-`Governor` (run via `blast check` on prebuild) enforces:
-- No inline hex/rgb/rgba/hsl colors (except in `plugins/primevue.ts`)
-- No `px` units outside allowed niches (`0.0625rem` for hairline, `@media` for breakpoints)
-- No raw `rem` outside `tokens.css`
-- No inline `style="..."` attributes
-- No `: any` or `@ts-ignore`
-- No silent fallbacks (`|| {}`, `?? []`)
-- Icon class names confined to `src/icons.ts`
-- PrimeVue config imports confined to `src/plugins/primevue.ts`
-- LOC limits per SFC / function
+`Governor` (run via `blast check` on prebuild) enforces (full list in `blast/doc/SPEC_GOVERNOR.md`):
 
-See `blast/doc/SPEC_GOVERNOR.md` for full rule list and config.
+**Color/sizing:** no inline hex/rgb/hsl, no `px` outside niches, no raw `rem` outside tokens, no inline `style="..."` or `:style="..."`, icon classes confined to `src/icons.ts`.
+
+**TS hygiene:** no `: any`, no `@ts-ignore`, no silent fallbacks (`|| {}`, `?? []`), no `console.log`, snake_case interface fields.
+
+**Architecture:** no raw `fetch()` outside `generated/api/`, no `new WebSocket()` outside Relay client, no `localStorage` outside persistence layer, no Pinia imports, no PrimeVue primitive reinvention.
+
+**Routing/URL:** no hardcoded route paths (force named routes), no local modal state (force `useQueryDialog`), no local list state (force URL params), no optimistic updates in custom code.
+
+**Layout:** every page roots with `<PageShell layout="...">`, no inline padding/margin/gap on shell, no loading spinners after first load.
+
+**Complexity:** SFC LOC limit, function LOC limit, template depth limit, template LOC limit.
 
 ## Anti-Patterns
 
@@ -322,19 +349,15 @@ async function fetchUsers() {
 
 Use `@/generated/api/users.ts`. Types match the resource state file.
 
-**Inline styles:**
-```vue
-<!-- BAD -->
-<div :style="{ color: '#333', padding: '16px' }">
-```
-
-Banned by Governor. Use a class + scoped style + tokens.
+**Inline styles, hardcoded paths, local modal state, Pinia, optimistic updates** — all banned. See Governor rules.
 
 ## Related Specs
 
+- `SPEC_FRONTEND_ROUTING.md` — routing, modals as URL state, blocking nav, reactivity tier philosophy
 - `SPEC_CSS.md` — design token system, scoped styles
 - `SPEC_RELAY.md` — WS protocol, shared WsClient
 - `SPEC_MELTDOWN.md` — error type + TS enum mirror
 - `SPEC_CONFIG.md` — resource state files that drive FE codegen
-- `blast/doc/SPEC_GOVERNOR.md` — FE lint enforcement
+- `blast/doc/SPEC_GOVERNOR.md` — FE lint enforcement (full rule list)
 - `blast/doc/SPEC_CODEGEN.md` — what Blast emits for FE
+- `blast/doc/SPEC_STATE.md` — Blueprint nav + pages section schema
