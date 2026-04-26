@@ -43,6 +43,10 @@ lettre = { version = "0.11", default-features = false, features = ["smtp-transpo
 cron = "0.12"
 async-trait = "0.1"
 
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+
 [profile.dev]
 codegen-units = 12
 opt-level = 0
