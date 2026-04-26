@@ -10,6 +10,7 @@ mod middleware;
 mod models;
 mod routes;
 mod services;
+mod sessions;
 mod structs;
 
 mod logger;

@@ -161,8 +161,9 @@ async fn logout(ctx: Option<Extension<SessionContext>>) -> Result<Response, Melt
     Ok(response)
 }
 
-async fn me(Extension(ctx): Extension<SessionContext>) -> Json<UserInfo> {
-    Json(UserInfo::from(ctx.user))
+async fn me(Extension(ctx): Extension<SessionContext>) -> Result<Json<UserInfo>, MeltDown> {
+    let user = Users::get_user_by_id(ctx.user_id).await?;
+    Ok(Json(UserInfo::from(user)))
 }
 
 pub fn routes() -> Router {

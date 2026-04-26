@@ -87,7 +87,7 @@ async fn extract_session(parts: &Parts) -> Result<SessionContext, MeltDown> {
         return Err(MeltDown::new(MeltType::Unauthorized, "Account is inactive"));
     }
 
-    Ok(SessionContext { session_id: session.id, user })
+    Ok(SessionContext::new(session.id, user.id, user.role))
 }
 
 pub struct ApiKeyGuard(pub ApiKeys);

@@ -6,26 +6,14 @@ use crate::{
     cata_log,
     meltdown::*,
     models::sessions,
-    structs::{Session, Users},
+    structs::Users,
 };
 
+// Re-export for back-compat. New code should import `catalyst::SessionContext`
+// (or `crate::sessions::SessionContext`) directly.
+pub use crate::sessions::SessionContext;
+
 pub const SESSION_COOKIE: &str = "cb_session";
-
-#[derive(Debug, Clone)]
-pub struct SessionContext {
-    pub session_id: i32,
-    pub user: Users,
-}
-
-impl SessionContext {
-    pub fn is_admin(&self) -> bool {
-        self.user.role == "admin"
-    }
-
-    pub fn has_role(&self, role: &str) -> bool {
-        self.user.role == role
-    }
-}
 
 fn extract_token(request: &Request) -> Option<String> {
     if let Some(value) = request.headers().get(AUTHORIZATION) {
@@ -44,7 +32,7 @@ fn extract_token(request: &Request) -> Option<String> {
 }
 
 async fn authenticate(raw_token: &str) -> Result<SessionContext, MeltDown> {
-    let session: Session = sessions::find_by_token(raw_token)
+    let session = sessions::find_by_token(raw_token)
         .await?
         .ok_or_else(|| MeltDown::session_invalid("Session token not recognised"))?;
 
@@ -74,7 +62,8 @@ async fn authenticate(raw_token: &str) -> Result<SessionContext, MeltDown> {
         return Err(MeltDown::new(MeltType::Unauthorized, "Account is inactive"));
     }
 
-    Ok(SessionContext { session_id: session.id, user })
+    cata_log!(Debug, format!("Authenticated user: {} (ID: {})", user.username, user.id));
+    Ok(SessionContext::new(session.id, user.id, user.role))
 }
 
 pub async fn session_auth_middleware(mut request: Request, next: Next) -> Result<Response, MeltDown> {
@@ -84,7 +73,6 @@ pub async fn session_auth_middleware(mut request: Request, next: Next) -> Result
     })?;
 
     let ctx = authenticate(&raw_token).await?;
-    cata_log!(Debug, format!("Authenticated user: {} (ID: {})", ctx.user.username, ctx.user.id));
     request.extensions_mut().insert(ctx);
 
     Ok(next.run(request).await)
@@ -99,11 +87,11 @@ pub async fn admin_auth_middleware(mut request: Request, next: Next) -> Result<R
     let ctx = authenticate(&raw_token).await?;
 
     if !ctx.is_admin() {
-        cata_log!(Warning, format!("Non-admin user attempted admin access: {} (ID: {})", ctx.user.username, ctx.user.id));
+        cata_log!(Warning, format!("Non-admin user attempted admin access (user_id: {})", ctx.user_id));
         return Err(MeltDown::new(MeltType::Forbidden, "Admin access required"));
     }
 
-    cata_log!(Debug, format!("Authenticated admin user: {} (ID: {})", ctx.user.username, ctx.user.id));
+    cata_log!(Debug, format!("Authenticated admin user (user_id: {})", ctx.user_id));
     request.extensions_mut().insert(ctx);
 
     Ok(next.run(request).await)

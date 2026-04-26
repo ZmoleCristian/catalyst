@@ -1,3 +1,8 @@
+// DEPRECATED: this framework-shipped Users model exists only as a transitional
+// reference impl while the codegen-driven user table pivot lands. New apps will
+// generate their own User struct via Blast and implement `SessionUser` /
+// `SessionAdapter` for it. Slated for removal in a follow-up wave.
+
 use bcrypt::{hash, verify};
 use diesel::prelude::*;
 use diesel_async::{scoped_futures::ScopedFutureExt, AsyncConnection, RunQueryDsl};
@@ -8,8 +13,19 @@ use crate::{
         schema::users::dsl::{self as user_dsl},
     },
     meltdown::*,
+    sessions::SessionUser,
     structs::*,
 };
+
+impl SessionUser for Users {
+    fn id(&self) -> i64 {
+        self.id as i64
+    }
+
+    fn role(&self) -> &str {
+        &self.role
+    }
+}
 
 impl Users {
     pub async fn count_active_users() -> Result<i64, MeltDown> {
