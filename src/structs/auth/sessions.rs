@@ -1,12 +1,10 @@
-use diesel::prelude::*;
+use diesel::{Identifiable, Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
 
 use crate::database::schema::sessions;
 
-/// Opaque session row. `token` is the raw bearer token (not hashed) —
-/// catalyst's session table is a simple lookup table, not a credential
-/// store. Tokens are minted client-side opaque, 32 random bytes
-/// base64url-encoded.
+pub const SESSION_TTL_SECS: i64 = 60 * 60 * 24 * 7;
+
 #[derive(Debug, Clone, Queryable, Selectable, Identifiable, Serialize, Deserialize)]
 #[diesel(table_name = sessions)]
 pub struct Session {

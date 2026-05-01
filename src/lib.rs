@@ -1,25 +1,36 @@
-pub mod logger;
-
-pub mod bootstrap;
-pub mod crank;
-pub mod database;
 pub mod meltdown;
-pub mod middleware;
-pub mod models;
-pub mod relay;
-pub mod routes;
-pub mod services;
 pub mod structs;
-pub mod admin;
-pub mod ctx;
-pub mod fuses;
-pub mod observability;
-pub mod sessions;
 pub mod transport;
 
-pub use ctx::Ctx;
-pub use bootstrap::bootstrap;
-pub use sessions::{SessionAdapter, SessionContext, SessionUser};
+#[cfg(not(target_arch = "wasm32"))]
+pub mod cata_log;
 
-#[cfg(feature = "testing")]
-pub mod testing;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod bootstrap;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod crank;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod ctx;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod database;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod flows;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod models;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod routines;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod services;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use bootstrap::bootstrap;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use ctx::Ctx;

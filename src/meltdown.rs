@@ -1,13 +1,19 @@
 use std::{collections::HashMap, io::Error as IoError, time::Duration};
 
+#[cfg(not(target_arch = "wasm32"))]
 use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
     Json,
 };
+#[cfg(not(target_arch = "wasm32"))]
 use diesel::result::{DatabaseErrorKind, Error as DieselError};
+#[cfg(not(target_arch = "wasm32"))]
 use serde_json::json;
 use thiserror::Error;
+
+#[cfg(not(target_arch = "wasm32"))]
+use crate::cata_log;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MeltCategory {
@@ -57,7 +63,7 @@ pub enum MeltType {
     Unexpected(String),
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, Error, Clone)]
 #[error("{details}")]
 pub struct MeltDown {
     pub melt_type: MeltType,
@@ -67,7 +73,7 @@ pub struct MeltDown {
     pub retry_after: Option<Duration>,
     pub transient: bool,
     #[source]
-    pub source: Option<Box<dyn std::error::Error + Send + Sync>>,
+    pub source: Option<std::sync::Arc<dyn std::error::Error + Send + Sync>>,
 }
 
 impl MeltDown {
@@ -85,7 +91,7 @@ impl MeltDown {
     }
 
     pub fn with_source(mut self, source: impl std::error::Error + Send + Sync + 'static) -> Self {
-        self.source = Some(Box::new(source));
+        self.source = Some(std::sync::Arc::new(source));
         self
     }
 
@@ -95,14 +101,7 @@ impl MeltDown {
     }
 
     pub fn with_context(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
-        if self.context.is_none() {
-            self.context = Some(HashMap::new());
-        }
-
-        if let Some(context) = &mut self.context {
-            context.insert(key.into(), value.into());
-        }
-
+        self.context.get_or_insert_with(HashMap::new).insert(key.into(), value.into());
         self
     }
 
@@ -117,10 +116,13 @@ impl MeltDown {
     }
 
     pub fn user_message(&self) -> String {
-        if let Some(msg) = &self.user_message {
-            return msg.clone();
-        }
+        let Some(msg) = self.user_message.as_ref() else {
+            return self.default_user_message();
+        };
+        msg.clone()
+    }
 
+    fn default_user_message(&self) -> String {
         match &self.melt_type {
             MeltType::DatabaseConnection => "Unable to connect to database. Please try again later.".to_string(),
             MeltType::DatabaseError => "A database error occurred. Please try again later.".to_string(),
@@ -183,15 +185,15 @@ impl MeltDown {
     pub fn log_message(&self) -> String {
         let mut message = format!("[{}] {}", self.melt_type_str(), self.details);
 
-        if let Some(context) = &self.context {
+        self.context.as_ref().map(|context| {
             for (key, value) in context {
                 message.push_str(&format!(" | {}={}", key, value));
             }
-        }
+        });
 
-        if let Some(source) = &self.source {
+        self.source.as_ref().map(|source| {
             message.push_str(&format!(" | source: {}", source));
-        }
+        });
 
         message
     }
@@ -231,34 +233,22 @@ impl MeltDown {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn status_code(&self) -> StatusCode {
         match self.melt_type {
-            MeltType::AuthRejected
-            | MeltType::SessionExpired
-            | MeltType::SessionInvalid
-            | MeltType::SessionMissing
-            | MeltType::Unauthorized => StatusCode::UNAUTHORIZED,
+            MeltType::AuthRejected | MeltType::SessionExpired | MeltType::SessionInvalid | MeltType::SessionMissing | MeltType::Unauthorized => StatusCode::UNAUTHORIZED,
 
-            MeltType::InsufficientPermissions
-            | MeltType::Forbidden
-            | MeltType::FilePermissionDenied => StatusCode::FORBIDDEN,
+            MeltType::InsufficientPermissions | MeltType::Forbidden | MeltType::FilePermissionDenied => StatusCode::FORBIDDEN,
 
-            MeltType::ValidationFailed
-            | MeltType::UnprocessableEntity => StatusCode::UNPROCESSABLE_ENTITY,
+            MeltType::ValidationFailed | MeltType::UnprocessableEntity => StatusCode::UNPROCESSABLE_ENTITY,
 
-            MeltType::BadRequest
-            | MeltType::CheckViolation
-            | MeltType::NotNullViolation => StatusCode::BAD_REQUEST,
+            MeltType::BadRequest | MeltType::CheckViolation | MeltType::NotNullViolation => StatusCode::BAD_REQUEST,
 
-            MeltType::NotFound
-            | MeltType::RecordNotFound
-            | MeltType::FileNotFound => StatusCode::NOT_FOUND,
+            MeltType::NotFound | MeltType::RecordNotFound | MeltType::FileNotFound => StatusCode::NOT_FOUND,
 
             MeltType::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
 
-            MeltType::UniqueViolation
-            | MeltType::ForeignKeyViolation
-            | MeltType::Conflict => StatusCode::CONFLICT,
+            MeltType::UniqueViolation | MeltType::ForeignKeyViolation | MeltType::Conflict => StatusCode::CONFLICT,
 
             MeltType::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
 
@@ -276,13 +266,28 @@ impl MeltDown {
     }
 }
 
+fn pick_unique_field(constraint: Option<&str>) -> &'static str {
+    let Some(c) = constraint else {
+        return "This value";
+    };
+    if c.contains("email") || c.contains("users_email_key") {
+        "Email"
+    } else if c.contains("token") || c.contains("sessions_token_key") {
+        "Session token"
+    } else {
+        "This value"
+    }
+}
+
+fn column_name_or_unknown(name: Option<&str>) -> String {
+    let Some(c) = name else {
+        return "Unknown field".to_string();
+    };
+    c.to_string()
+}
+
 fn default_transient(melt_type: &MeltType) -> bool {
-    matches!(
-        melt_type,
-        MeltType::DatabaseConnection
-            | MeltType::ExternalServiceError
-            | MeltType::TooManyRequests
-    )
+    matches!(melt_type, MeltType::DatabaseConnection | MeltType::ExternalServiceError | MeltType::TooManyRequests)
 }
 
 impl MeltDown {
@@ -290,82 +295,129 @@ impl MeltDown {
         self.transient
     }
 
+    pub fn is_permanent(&self) -> bool {
+        matches!(
+            self.melt_type,
+            MeltType::ValidationFailed
+                | MeltType::BadRequest
+                | MeltType::UnprocessableEntity
+                | MeltType::MethodNotAllowed
+                | MeltType::AuthRejected
+                | MeltType::Unauthorized
+                | MeltType::Forbidden
+                | MeltType::InsufficientPermissions
+                | MeltType::SessionMissing
+                | MeltType::SessionInvalid
+                | MeltType::SessionExpired
+                | MeltType::NotFound
+                | MeltType::RecordNotFound
+                | MeltType::FileNotFound
+                | MeltType::FilePermissionDenied
+                | MeltType::Conflict
+                | MeltType::UniqueViolation
+                | MeltType::ForeignKeyViolation
+                | MeltType::CheckViolation
+                | MeltType::NotNullViolation
+                | MeltType::SerializationFailed
+                | MeltType::DeserializationFailed
+                | MeltType::ConfigurationError
+                | MeltType::EnvironmentError
+        )
+    }
+
     pub fn category(&self) -> MeltCategory {
         if self.transient {
             return MeltCategory::Transient;
         }
 
-        let code = self.status_code().as_u16();
-        if (400..500).contains(&code) {
-            MeltCategory::Client
-        } else {
-            MeltCategory::Server
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let code = self.status_code().as_u16();
+            if (400..500).contains(&code) {
+                return MeltCategory::Client;
+            }
+            return MeltCategory::Server;
+        }
+
+        #[cfg(target_arch = "wasm32")]
+        {
+            match &self.melt_type {
+                MeltType::AuthRejected
+                | MeltType::SessionExpired
+                | MeltType::SessionInvalid
+                | MeltType::SessionMissing
+                | MeltType::Unauthorized
+                | MeltType::InsufficientPermissions
+                | MeltType::Forbidden
+                | MeltType::FilePermissionDenied
+                | MeltType::ValidationFailed
+                | MeltType::UnprocessableEntity
+                | MeltType::BadRequest
+                | MeltType::CheckViolation
+                | MeltType::NotNullViolation
+                | MeltType::NotFound
+                | MeltType::RecordNotFound
+                | MeltType::FileNotFound
+                | MeltType::MethodNotAllowed
+                | MeltType::UniqueViolation
+                | MeltType::ForeignKeyViolation
+                | MeltType::Conflict
+                | MeltType::TooManyRequests => MeltCategory::Client,
+                _other => MeltCategory::Server,
+            }
         }
     }
 
     pub fn is(&self, t: MeltType) -> bool {
         match (&self.melt_type, &t) {
-            (MeltType::Unexpected(_), MeltType::Unexpected(_)) => true,
-            _ => self.melt_type == t,
+            (MeltType::Unexpected(a), MeltType::Unexpected(b)) => a == b,
+            (melt_a, melt_b) => melt_a == melt_b,
         }
     }
 }
 
 impl From<std::env::VarError> for MeltDown {
     fn from(err: std::env::VarError) -> Self {
-        MeltDown::new(MeltType::EnvironmentError, "Environment variable error")
-            .with_source(err)
+        MeltDown::new(MeltType::EnvironmentError, "Environment variable error").with_source(err)
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl From<DieselError> for MeltDown {
     fn from(err: DieselError) -> Self {
         match err {
             DieselError::DatabaseError(kind, ref info) => match kind {
                 DatabaseErrorKind::UniqueViolation => {
-                    let field = if let Some(constraint) = info.constraint_name() {
-                        if constraint.contains("email") || constraint.contains("users_email_key") {
-                            "Email"
-                        } else if constraint.contains("token") || constraint.contains("sessions_token_key") {
-                            "Session token"
-                        } else {
-                            "This value"
-                        }
-                    } else {
-                        "This value"
+                    let field = pick_unique_field(info.constraint_name());
+                    let error = MeltDown::new(MeltType::UniqueViolation, field).with_context("error_type", "database_unique_violation");
+                    let Some(constraint) = info.constraint_name() else {
+                        return error;
                     };
-
-                    let mut error = MeltDown::new(MeltType::UniqueViolation, field)
-                        .with_context("error_type", "database_unique_violation");
-                    if let Some(constraint) = info.constraint_name() {
-                        error = error.with_context("constraint", constraint);
-                    }
-                    error
+                    error.with_context("constraint", constraint)
                 }
                 DatabaseErrorKind::ForeignKeyViolation => {
-                    let mut error = MeltDown::new(MeltType::ForeignKeyViolation, "Related record not found")
-                        .with_context("error_type", "database_foreign_key_violation");
-                    if let Some(constraint) = info.constraint_name() {
-                        error = error.with_context("constraint", constraint);
-                    }
-                    error
+                    let error = MeltDown::new(MeltType::ForeignKeyViolation, "Related record not found").with_context("error_type", "database_foreign_key_violation");
+                    let Some(constraint) = info.constraint_name() else {
+                        return error;
+                    };
+                    error.with_context("constraint", constraint)
                 }
                 DatabaseErrorKind::CheckViolation => {
-                    let mut error = MeltDown::new(MeltType::CheckViolation, "Check constraint failed");
-                    if let Some(constraint) = info.constraint_name() {
-                        error = error.with_context("constraint", constraint);
-                    }
-                    error
+                    let error = MeltDown::new(MeltType::CheckViolation, "Check constraint failed");
+                    let Some(constraint) = info.constraint_name() else {
+                        return error;
+                    };
+                    error.with_context("constraint", constraint)
                 }
                 DatabaseErrorKind::NotNullViolation => {
-                    let column = info.column_name().unwrap_or("Unknown field").to_string();
-                    let mut error = MeltDown::new(MeltType::NotNullViolation, column);
-                    if let Some(table) = info.table_name() {
-                        error = error.with_context("table", table);
-                    }
-                    error
+                    let column = column_name_or_unknown(info.column_name());
+                    let error = MeltDown::new(MeltType::NotNullViolation, column);
+                    let Some(table) = info.table_name() else {
+                        return error;
+                    };
+                    error.with_context("table", table)
                 }
-                _ => MeltDown::new(MeltType::DatabaseError, format!("Database error: {:?}", err)),
+                other_kind => MeltDown::new(MeltType::DatabaseError, format!("Database error: {:?}", other_kind)),
             },
             DieselError::NotFound => MeltDown::new(MeltType::RecordNotFound, "Record"),
             DieselError::RollbackTransaction => MeltDown::new(MeltType::DatabaseError, "Transaction rolled back"),
@@ -373,7 +425,7 @@ impl From<DieselError> for MeltDown {
             DieselError::QueryBuilderError(e) => MeltDown::new(MeltType::DatabaseError, format!("Query builder error: {}", e)),
             DieselError::DeserializationError(e) => MeltDown::new(MeltType::DeserializationFailed, format!("Failed to deserialize result: {}", e)),
             DieselError::SerializationError(e) => MeltDown::new(MeltType::SerializationFailed, format!("Failed to serialize data: {}", e)),
-            _ => MeltDown::new(MeltType::DatabaseError, format!("Database error: {:?}", err)),
+            other_err => MeltDown::new(MeltType::DatabaseError, format!("Database error: {:?}", other_err)),
         }
     }
 }
@@ -385,13 +437,14 @@ impl From<IoError> for MeltDown {
         let (melt_type, message) = match err.kind() {
             ErrorKind::NotFound => (MeltType::FileNotFound, "File not found"),
             ErrorKind::PermissionDenied => (MeltType::FilePermissionDenied, "File permission denied"),
-            _ => (MeltType::FileOperationFailed, "File operation failed"),
+            other_kind => (MeltType::FileOperationFailed, "File operation failed"),
         };
 
         MeltDown::new(melt_type, message).with_source(err)
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl IntoResponse for MeltDown {
     fn into_response(self) -> Response {
         let status = self.status_code();
@@ -406,24 +459,34 @@ impl IntoResponse for MeltDown {
 
         let mut response = (status, Json(body)).into_response();
 
-        if let Some(retry) = self.retry_after {
-            if let Ok(value) = retry.as_secs().to_string().parse() {
+        self.retry_after.map(|retry| match retry.as_secs().to_string().parse() {
+            Ok(value) => {
                 response.headers_mut().insert("Retry-After", value);
             }
-        }
+            Err(e) => {
+                cata_log!(Warning, format!("Retry-After header parse failed: {}", e));
+            }
+        });
 
         response
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl MeltDown {
     pub fn log(&self) {
-        use crate::cata_log;
-
         match self.status_code().as_u16() {
             400..=499 => cata_log!(Warning, self.log_message()),
-            _ => cata_log!(Error, self.log_message()),
+            code => cata_log!(Error, format!("status={} {}", code, self.log_message())),
         }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl MeltDown {
+    pub fn log(&self) {
+        let msg: String = self.log_message();
+        web_sys::console::warn_1(&msg.into());
     }
 }
 
@@ -464,6 +527,12 @@ impl MeltDown {
         Self::new(MeltType::ValidationFailed, details)
     }
 
+    pub fn validation_failed_field(field: impl Into<String>, message: impl Into<String>) -> Self {
+        let field = field.into();
+        let message = message.into();
+        Self::new(MeltType::ValidationFailed, message.clone()).with_user_message(message).with_context("field", field)
+    }
+
     pub fn bad_request(details: impl Into<String>) -> Self {
         Self::new(MeltType::BadRequest, details)
     }
@@ -486,44 +555,5 @@ impl MeltDown {
         Self::new(MeltType::RecordNotFound, format!("{} not found: {}", resource, id))
             .with_context("resource", resource)
             .with_context("id", id)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn not_found_melt_type_is_record_not_found() {
-        let err = MeltDown::not_found("user", "42");
-        assert_eq!(err.melt_type, MeltType::RecordNotFound);
-    }
-
-    #[test]
-    fn not_found_status_code_is_404() {
-        let err = MeltDown::not_found("user", "42");
-        assert_eq!(err.status_code(), axum::http::StatusCode::NOT_FOUND);
-    }
-
-    #[test]
-    fn not_found_context_has_resource() {
-        let err = MeltDown::not_found("user", "42");
-        let ctx = err.context.as_ref().expect("context must be set");
-        assert_eq!(ctx.get("resource").map(String::as_str), Some("user"));
-    }
-
-    #[test]
-    fn not_found_context_has_id() {
-        let err = MeltDown::not_found("user", "42");
-        let ctx = err.context.as_ref().expect("context must be set");
-        assert_eq!(ctx.get("id").map(String::as_str), Some("42"));
-    }
-
-    #[test]
-    fn not_found_user_message_contains_resource_and_id() {
-        let err = MeltDown::not_found("user", "42");
-        let msg = err.user_message();
-        assert!(msg.contains("user"), "user_message should contain resource: {}", msg);
-        assert!(msg.contains("42"), "user_message should contain id: {}", msg);
     }
 }

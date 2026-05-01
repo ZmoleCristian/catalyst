@@ -1,4 +1,8 @@
-//! HTTP transport primitives shared by codegen output and hand-written routes.
-
+pub mod auth;
+pub mod generated;
+pub mod healthz;
 pub mod list_query;
-pub mod spa_fallback;
+pub mod middleware;
+pub mod router;
+
+pub use router::router;
