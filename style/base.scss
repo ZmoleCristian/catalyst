@@ -13,3 +13,92 @@ body {
     background: var(--app-color-bg);
     line-height: 1.5;
 }
+
+// HTML form controls inherit UA-default fonts (`-webkit-small-control`,
+// `-apple-system`, fixed pixel font-size) that bypass the rem-scaled root
+// font and stay tiny at 4K. Force the cascade: inherit family from <body>,
+// pin font-size to a rem token, and apply tokenised padding/border/radius
+// so native inputs match the design system without per-component scss.
+input,
+select,
+textarea,
+button {
+    font: inherit;
+    font-size: var(--app-fs-md);
+    line-height: var(--app-line-height-base);
+    padding: var(--app-space-sm) var(--app-space-md);
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border);
+    background: var(--app-color-bg);
+    color: var(--app-color-fg);
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+// Generated AppNav lives at transport/leptos/components/generated/nav/app_nav.rs.
+// It emits BEM-y class names (.app-nav, .app-nav__section, etc.). Style here
+// because codegen output never sees stylance modules.
+.app-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-md);
+}
+
+.app-nav__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-xs);
+}
+
+.app-nav__heading {
+    margin: 0;
+    font-size: var(--app-fs-2xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--app-color-fg-muted);
+    padding: 0 var(--app-space-sm);
+}
+
+.app-nav__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.app-nav__item {
+    margin: 0;
+}
+
+.app-nav__link {
+    display: block;
+    padding: var(--app-space-xs) var(--app-space-sm);
+    font-size: var(--app-fs-sm);
+    color: var(--app-color-fg-muted);
+    text-decoration: none;
+    border-radius: var(--app-radius-sm);
+    border-left: 0.125rem solid transparent;
+}
+
+.app-nav__link:hover {
+    color: var(--app-color-fg);
+    background: color-mix(in oklch, var(--app-color-brand) 6%, transparent);
+    border-left-color: var(--app-color-brand);
+}
+
+.app-nav__link[aria-current="page"] {
+    color: var(--app-color-brand);
+    background: color-mix(in oklch, var(--app-color-brand) 10%, transparent);
+    border-left-color: var(--app-color-brand);
+    font-weight: 600;
+}

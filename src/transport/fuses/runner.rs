@@ -9,10 +9,8 @@ use crate::{
     cata_log,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
-    structs::fuses::{
-        registry::{FuseFn, FuseRegistry},
-        schedule::Schedule,
-    },
+    structs::fuses::{registry::{FuseFn, FuseRegistry}, running_guard::RunningGuard},
+    transport::fuses::schedule::schedule_from_row,
 };
 
 pub type Pool_ = Pool<AsyncPgConnection>;
@@ -110,41 +108,6 @@ pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown>
 
 const POLL_INTERVAL: std::time::Duration = std::time::Duration::from_secs(1);
 
-fn schedule_from_row(kind: &str, spec: &str) -> Option<Schedule> {
-    match kind {
-        "interval" => {
-            let stripped = spec.strip_prefix("every:")?.strip_suffix('s')?;
-            let secs: u64 = match stripped.parse() {
-                Ok(n) => n,
-                Err(e) => {
-                    cata_log!(Debug, format!("schedule_from_row interval parse '{}': {}", stripped, e));
-                    return None;
-                }
-            };
-            Some(Schedule::Every(std::time::Duration::from_secs(secs)))
-        }
-        "cron" => {
-            let expr = spec.strip_prefix("cron:")?;
-            Some(Schedule::Cron(expr.to_string()))
-        }
-        "daily_at" => {
-            let raw = spec.strip_prefix("daily_at:")?;
-            let t = match chrono::NaiveTime::parse_from_str(raw, "%H:%M:%S") {
-                Ok(time) => time,
-                Err(e) => {
-                    cata_log!(Debug, format!("schedule_from_row daily_at parse '{}': {}", raw, e));
-                    return None;
-                }
-            };
-            Some(Schedule::DailyAt(t))
-        }
-        other => {
-            cata_log!(Debug, format!("schedule_from_row: unknown kind '{}'", other));
-            None
-        }
-    }
-}
-
 pub(crate) async fn run_loop(pool: Pool_, fn_map: FuseFnMap) {
     let running: Arc<DashMap<String, ()>> = Arc::new(DashMap::new());
 
@@ -199,8 +162,11 @@ async fn poll_once(pool: &Pool_, fn_map: &FuseFnMap, running: &Arc<DashMap<Strin
         let row_name = row.name.clone();
 
         tokio::spawn(async move {
+            let _guard: RunningGuard = RunningGuard {
+                map: running_for_task,
+                name: row_name.clone(),
+            };
             let res = run_fuse(pool_for_task, row, run_fn).await;
-            running_for_task.remove(&row_name);
             if let Err(e) = res {
                 cata_log!(Error, format!("fuse '{}' supervisor error: {}", row_name, e.details));
             }
@@ -214,6 +180,26 @@ async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltD
     let started = Utc::now();
     cata_log!(Info, format!("fuse_run_started name={} attempt={}", row.name, row.run_count + 1));
 
+    let next_at = match schedule_from_row(&row.schedule_kind, &row.schedule_spec) {
+        Some(sched) => sched.next_run_after(Utc::now()),
+        None => {
+            let err_msg = format!("schedule_parse_error: kind='{}' spec='{}'", row.schedule_kind, row.schedule_spec);
+            let mut conn = pool_conn(&pool).await?;
+            diesel::update(fuses::table.filter(fuses::id.eq(row.id)))
+                .set((
+                    fuses::last_run_status.eq(Some("schedule_parse_error".to_string())),
+                    fuses::last_error.eq(Some(err_msg.clone())),
+                    fuses::enabled.eq(false),
+                    fuses::updated_at.eq(Utc::now()),
+                ))
+                .execute(&mut conn)
+                .await
+                .map_err(|e| MeltDown::new(MeltType::DatabaseError, format!("fuses: mark-schedule-parse-error failed: {}", e)))?;
+            cata_log!(Error, format!("fuse_disabled name={} reason='{}'", row.name, err_msg));
+            return Ok(());
+        }
+    };
+
     {
         let mut conn = pool_conn(&pool).await?;
         diesel::update(fuses::table.filter(fuses::id.eq(row.id)))
@@ -223,15 +209,7 @@ async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltD
             .map_err(|e| MeltDown::new(MeltType::DatabaseError, format!("fuses: mark-running failed: {}", e)))?;
     }
 
-    let next_at = match schedule_from_row(&row.schedule_kind, &row.schedule_spec) {
-        Some(sched) => sched.next_run_after(Utc::now()),
-        _absent => {
-            cata_log!(Warning, format!("schedule_from_row returned None for fuse '{}'; defaulting to 60s", row.name));
-            Utc::now() + chrono::Duration::seconds(60)
-        }
-    };
-
-    let ctx = Ctx::anonymous(pool.clone());
+    let ctx = Ctx::system(pool.clone());
     let result = run_fn(&ctx).await;
     let finished = Utc::now();
     let duration_ms = (finished - started).num_milliseconds().max(0);

@@ -1,9 +1,11 @@
 use leptos::prelude::*;
-use leptos_router::hooks::use_navigate;
+use leptos::task::spawn_local;
 
-use crate::structs::leptos::RegisterInput;
-use crate::transport::leptos::components::{AuthGuard, AuthGuardMode, ErrorBanner, PageLayout, PageShell};
+use crate::meltdown::MeltDown;
+use crate::structs::leptos::{ButtonKind, PageLayout, RegisterInput, RouteName};
+use crate::transport::leptos::components::{AuthCard, AuthCardAlt, AuthGuard, AuthGuardMode, Button, ErrorBanner, FormGroup, PageShell};
 use crate::transport::leptos::data::auth::do_register;
+use crate::transport::leptos::signals::nav::use_blocking_navigate;
 use crate::transport::leptos::signals::session::use_session;
 use crate::transport::leptos::signals::toast::use_toast;
 
@@ -11,83 +13,81 @@ use crate::transport::leptos::signals::toast::use_toast;
 pub fn RegisterPage() -> impl IntoView {
     let session_store = use_session();
     let toasts = use_toast();
-    let navigate = use_navigate();
+    let navigate = StoredValue::new_local(use_blocking_navigate());
 
     let email = RwSignal::new(String::new());
     let password = RwSignal::new(String::new());
-    let confirm = RwSignal::new(String::new());
-
-    let action = Action::new_local(move |input: &RegisterInput| {
-        let input = input.clone();
-        async move { do_register(input).await }
-    });
-
-    Effect::new(move |_| match action.value().get() {
-        Some(Ok(out)) => {
-            session_store.set(Some(out.session.clone()));
-            toasts.success("Welcome.");
-            navigate("/dashboard", Default::default());
-        }
-        Some(Err(e)) => {
-            let msg: String = format!("{}", e);
-            toasts.error(msg);
-        }
-        None => {}
-    });
+    let pending = RwSignal::new(false);
+    let last_error: RwSignal<Option<MeltDown>> = RwSignal::new(None);
 
     let on_submit = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
-        if password.get() != confirm.get() {
-            toasts.error("Passwords do not match.");
+        if pending.get_untracked() {
             return;
         }
-        action.dispatch(RegisterInput {
-            email: email.get(),
-            password: password.get(),
+        pending.set(true);
+        last_error.set(None);
+        let input = RegisterInput {
+            email: email.get_untracked(),
+            password: password.get_untracked(),
+        };
+        spawn_local(async move {
+            let result = do_register(input).await;
+            pending.set(false);
+            match result {
+                Ok(session) => {
+                    session_store.set(Some(session));
+                    toasts.success("Welcome.");
+                    navigate.with_value(|nav| nav(RouteName::Dashboard.path().as_ref()));
+                }
+                Err(err) => {
+                    err.log();
+                    let msg: String = err.user_message();
+                    toasts.error(msg);
+                    last_error.set(Some(err));
+                }
+            }
         });
     };
 
     view! {
-        <AuthGuard mode=AuthGuardMode::Public>
-            <PageShell layout=PageLayout::Cards>
-                <h1>"Register"</h1>
+        <AuthGuard mode=AuthGuardMode::AnonOnly>
+            <PageShell layout=PageLayout::Bleed>
+            <AuthCard title="Create account".to_string() lede=Some("One minute, then you're in.".to_string())>
                 <form on:submit=on_submit>
-                    <label>
-                        "Email "
+                    <FormGroup label="Email".to_string() for_id="register_email".to_string()>
                         <input
+                            id="register_email"
                             type="email"
+                            autocomplete="email"
                             required=true
                             prop:value=move || email.get()
                             on:input=move |ev| email.set(event_target_value(&ev))
                         />
-                    </label>
-                    <label>
-                        "Password "
+                    </FormGroup>
+                    <FormGroup label="Password".to_string() for_id="register_password".to_string()>
                         <input
+                            id="register_password"
                             type="password"
+                            autocomplete="new-password"
                             required=true
                             prop:value=move || password.get()
                             on:input=move |ev| password.set(event_target_value(&ev))
                         />
-                    </label>
-                    <label>
-                        "Confirm password "
-                        <input
-                            type="password"
-                            required=true
-                            prop:value=move || confirm.get()
-                            on:input=move |ev| confirm.set(event_target_value(&ev))
-                        />
-                    </label>
-                    <button type="submit" disabled=move || action.pending().get()>
-                        {move || if action.pending().get() { "Creating…" } else { "Create account" }}
-                    </button>
-                    {move || match action.value().get() {
-                        Some(Err(e)) => Some(view! { <ErrorBanner error=e/> }.into_any()),
-                        _ignored => None,
-                    }}
+                    </FormGroup>
+                    {move || last_error.get().map(|err| view! { <ErrorBanner error=err/> }.into_any())}
+                    <Button kind=ButtonKind::Primary kind_attr="submit".to_string() full=true disabled=pending.get()>
+                        {move || match pending.get() {
+                            true => "Creating…",
+                            false => "Create account",
+                        }}
+                    </Button>
                 </form>
-                <p><a href="/login">"Already have an account? Login"</a></p>
+                <AuthCardAlt>
+                    "Already have an account? "
+                    <a href={RouteName::Login.path().to_string()}>"Sign in"</a>
+                </AuthCardAlt>
+            </AuthCard>
             </PageShell>
         </AuthGuard>
     }

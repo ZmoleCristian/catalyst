@@ -15,6 +15,7 @@ chrono = { version = "0.4.39", features = ["serde", "wasmbind"] }
 once_cell = "1.20.3"
 serde = { version = "1.0.217", features = ["derive"] }
 serde_json = "1.0"
+stylance = "0.5"
 thiserror = "1.0"
 tracing = "0.1.41"
 icondata = "0.5"
@@ -62,8 +63,11 @@ leptos_meta = "0.7"
 thaw = "0.4"
 console_error_panic_hook = "0.1"
 wasm-bindgen = "=0.2.120"
-gloo-net = { version = "0.6", features = ["http"] }
-web-sys = { version = "0.3", features = ["Window", "Storage"] }
+js-sys = "0.3"
+gloo-net = { version = "0.6", features = ["http", "websocket", "json"] }
+gloo-timers = { version = "0.3", features = ["futures"] }
+web-sys = { version = "0.3", features = ["Window", "Storage", "console", "Document", "HtmlDocument", "Element", "Event", "EventTarget", "VisibilityState"] }
+futures-util = { version = "0.3", features = ["async-await-macro", "sink"] }
 
 [dev-dependencies]
 tempfile = "3"
@@ -81,6 +85,16 @@ site-addr = "127.0.0.1:8000"
 reload-port = 3001
 browserquery = "defaults"
 env = "DEV"
+end2end-cmd = "cargo run --release"
+end2end-dir = "e2e"
+watch-additional-files = ["style/generated"]
+
+[package.metadata.stylance]
+output_file = "./style/generated/stylance.scss"
+folders = ["./src/"]
+extensions = [".module.scss"]
+hash_len = 7
+class_name_pattern = "[name]-[hash]"
 
 [profile.dev]
 codegen-units = 12

@@ -1,8 +1,9 @@
+#![recursion_limit = "2048"]
+
 pub mod meltdown;
 pub mod structs;
 pub mod transport;
 
-#[cfg(not(target_arch = "wasm32"))]
 pub mod cata_log;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -26,7 +27,6 @@ pub mod models;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod routines;
 
-#[cfg(not(target_arch = "wasm32"))]
 pub mod services;
 
 #[cfg(not(target_arch = "wasm32"))]
