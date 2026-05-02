@@ -1,6 +1,6 @@
 use crate::{
     meltdown::*,
-    models::generated::auth::users,
+    models::generated::users,
     structs::{auth::SessionContext, UserPublic},
     Ctx,
 };

@@ -21,7 +21,10 @@ pub use generated::UserRole;
 pub use auth::{NewSession, Session};
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use generated::auth::{AuthResponse, LoginBody, LoginInput, LoginOutput, NewUser, RegisterBody, RegisterInput, RegisterOutput, User, UserPublic};
+pub use generated::{
+    auth::{AuthResponse, LoginBody, LoginInput, LoginOutput, RegisterBody, RegisterInput, RegisterOutput},
+    users::{NewUser, User, UserPublic},
+};
 
 pub use list_query::*;
 #[cfg(not(target_arch = "wasm32"))]

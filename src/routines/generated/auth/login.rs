@@ -2,7 +2,7 @@ use crate::{
     cata_log,
     config::cfg,
     meltdown::*,
-    models::{auth::sessions, generated::auth::users},
+    models::{auth::sessions, generated::users},
     services::{crypto, time},
     structs::{
         auth::SessionContext,
