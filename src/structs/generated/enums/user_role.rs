@@ -11,11 +11,11 @@ use diesel::pg::Pg;
 use diesel::serialize::{self, IsNull, Output, ToSql};
 use serde::{Deserialize, Serialize};
 
-use crate::database::schema::sql_types::UserRole;
+use crate::database::schema::sql_types::UserRole as UserRoleSqlType;
 use crate::meltdown::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, AsExpression, FromSqlRow, Serialize, Deserialize)]
-#[diesel(sql_type = UserRole)]
+#[diesel(sql_type = UserRoleSqlType)]
 pub enum UserRole {
     Admin,
     Member,
@@ -38,7 +38,7 @@ impl UserRole {
     }
 }
 
-impl FromSql<UserRole, Pg> for UserRole {
+impl FromSql<UserRoleSqlType, Pg> for UserRole {
     fn from_sql(bytes: <Pg as Backend>::RawValue<'_>) -> deserialize::Result<Self> {
         match bytes.as_bytes() {
             b"admin" => Ok(UserRole::Admin),
@@ -48,7 +48,7 @@ impl FromSql<UserRole, Pg> for UserRole {
     }
 }
 
-impl ToSql<UserRole, Pg> for UserRole {
+impl ToSql<UserRoleSqlType, Pg> for UserRole {
     fn to_sql<'b>(&'b self, out: &mut Output<'b, '_, Pg>) -> serialize::Result {
         out.write_all(self.as_str().as_bytes())?;
         Ok(IsNull::No)

@@ -9,7 +9,8 @@ use crate::{
     flows::auth::resolve,
     meltdown::*,
     structs::{
-        auth::{Role, SessionContext},
+        auth::SessionContext,
+        generated::UserRole,
         middleware::guards::{AdminGuard, Referer, UserGuard},
     },
     Ctx,
@@ -21,7 +22,7 @@ impl FromRequestParts<Ctx> for AdminGuard {
 
     async fn from_request_parts(parts: &mut Parts, ctx: &Ctx) -> Result<Self, Self::Rejection> {
         let session_ctx = extract_session(parts, ctx).await?;
-        if session_ctx.role == Role::Admin {
+        if session_ctx.role == UserRole::Admin {
             Ok(AdminGuard(session_ctx))
         } else {
             Err(MeltDown::new(MeltType::Forbidden, "Insufficient permissions to access admin area"))

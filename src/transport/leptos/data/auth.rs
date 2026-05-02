@@ -7,9 +7,9 @@ pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
     {
         use leptos::prelude::expect_context;
         let ctx = expect_context::<crate::Ctx>();
-        let out = crate::flows::auth::login::run(
+        let out = crate::flows::generated::auth::login::run(
             &ctx,
-            crate::flows::auth::login::LoginInput {
+            crate::flows::generated::auth::login::LoginInput {
                 email: input.email,
                 password: input.password,
             },
@@ -28,9 +28,9 @@ pub async fn do_register(input: RegisterInput) -> Result<SessionContext, MeltDow
     {
         use leptos::prelude::expect_context;
         let ctx = expect_context::<crate::Ctx>();
-        let out = crate::flows::auth::register::run(
+        let out = crate::flows::generated::auth::register::run(
             &ctx,
-            crate::flows::auth::register::RegisterInput {
+            crate::flows::generated::auth::register::RegisterInput {
                 email: input.email,
                 password: input.password,
             },
@@ -50,7 +50,7 @@ pub async fn do_logout() -> Result<(), MeltDown> {
         use leptos::prelude::expect_context;
         let ctx = expect_context::<crate::Ctx>();
         let session = ctx.require_session()?;
-        crate::flows::auth::logout::run(&ctx, session).await
+        crate::flows::generated::auth::logout::run(&ctx, session).await
     }
     #[cfg(target_arch = "wasm32")]
     {

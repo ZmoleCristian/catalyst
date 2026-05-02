@@ -1,4 +1,3 @@
-pub mod auth;
 pub mod generated;
 pub mod healthz;
 pub mod list_query;

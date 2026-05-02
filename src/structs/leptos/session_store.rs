@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use crate::structs::auth::{Role, SessionContext};
+use crate::structs::{auth::SessionContext, generated::UserRole};
 
 #[derive(Clone, Copy)]
 pub struct SessionStore {
@@ -28,7 +28,7 @@ impl SessionStore {
         self.inner.get().is_some()
     }
 
-    pub fn has_role(&self, role: Role) -> bool {
+    pub fn has_role(&self, role: UserRole) -> bool {
         self.inner.get().is_some_and(|ctx| ctx.role == role)
     }
 }

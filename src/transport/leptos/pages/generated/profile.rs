@@ -6,7 +6,7 @@ use crate::transport::leptos::components::cells::BadgeCell;
 use crate::transport::leptos::components::{AppShell, AuthGuard, AuthGuardMode, AvatarCell, Button, Card, PageShell};
 use crate::transport::leptos::signals::session::use_session;
 
-import_crate_style!(style, "src/transport/leptos/pages/profile.module.scss");
+import_crate_style!(style, "src/transport/leptos/pages/generated/profile.module.scss");
 
 #[component]
 pub fn ProfilePage() -> impl IntoView {

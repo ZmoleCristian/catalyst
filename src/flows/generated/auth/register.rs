@@ -1,12 +1,12 @@
-pub use crate::structs::auth::{LoginInput, LoginOutput};
+pub use crate::structs::generated::auth::{RegisterInput, RegisterOutput};
 use crate::{crank::Crank, meltdown::*, routines, Ctx};
 
-pub async fn run(ctx: &Ctx, input: LoginInput) -> Result<LoginOutput, MeltDown> {
+pub async fn run(ctx: &Ctx, input: RegisterInput) -> Result<RegisterOutput, MeltDown> {
     Crank::none()
         .run(|| {
-            routines::auth::login::run(
+            routines::generated::auth::register::run(
                 ctx,
-                LoginInput {
+                RegisterInput {
                     email: input.email.clone(),
                     password: input.password.clone(),
                 },

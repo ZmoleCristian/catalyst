@@ -6,7 +6,7 @@ use diesel_async::{
 
 use crate::{
     meltdown::*,
-    structs::auth::{Role, SessionContext},
+    structs::{auth::SessionContext, generated::UserRole},
 };
 
 pub type CtxPool = Pool<AsyncPgConnection>;
@@ -24,7 +24,7 @@ impl Ctx {
     }
 
     pub fn system(pool: CtxPool) -> Self {
-        let session = SessionContext::new(0, 0, Role::Admin, "");
+        let session = SessionContext::new(0, 0, UserRole::Admin, "");
         Self {
             pool,
             session: Some(session),
@@ -70,15 +70,15 @@ impl Ctx {
         self.session.as_ref().ok_or_else(MeltDown::session_missing)
     }
 
-    pub fn role(&self) -> Option<Role> {
+    pub fn role(&self) -> Option<UserRole> {
         self.session.as_ref().map(|s| s.role)
     }
 
     pub fn is_admin(&self) -> bool {
-        self.role() == Some(Role::Admin)
+        self.role() == Some(UserRole::Admin)
     }
 
-    pub fn require_role(&self, required: Role) -> Result<(), MeltDown> {
+    pub fn require_role(&self, required: UserRole) -> Result<(), MeltDown> {
         if self.role() == Some(required) {
             Ok(())
         } else {
@@ -87,10 +87,10 @@ impl Ctx {
     }
 
     pub fn require_admin(&self) -> Result<(), MeltDown> {
-        self.require_role(Role::Admin)
+        self.require_role(UserRole::Admin)
     }
 
-    pub fn require_any(&self, allowed: &[Role]) -> Result<(), MeltDown> {
+    pub fn require_any(&self, allowed: &[UserRole]) -> Result<(), MeltDown> {
         let role = self.role().ok_or_else(MeltDown::session_missing)?;
         if allowed.contains(&role) {
             Ok(())

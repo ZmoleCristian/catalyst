@@ -1,7 +1,7 @@
 use diesel::{prelude::*, Queryable};
 use serde::{Deserialize, Serialize};
 
-use crate::{database::schema::users, structs::auth::Role};
+use crate::{database::schema::users, structs::generated::UserRole};
 
 #[derive(Queryable, QueryableByName, Selectable, Debug, Clone, Identifiable, Serialize, Deserialize)]
 #[diesel(table_name = users)]
@@ -9,7 +9,7 @@ pub struct User {
     pub id: i64,
     pub email: String,
     pub password_hash: String,
-    pub role: Role,
+    pub role: UserRole,
     pub created_at: i64,
     pub updated_at: i64,
     pub deleted_at: Option<i64>,
@@ -26,7 +26,7 @@ pub struct NewUser {
 pub struct UserPublic {
     pub id: i64,
     pub email: String,
-    pub role: Role,
+    pub role: UserRole,
 }
 
 impl From<&User> for UserPublic {

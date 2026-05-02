@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use leptos_router::components::Redirect;
 
-use crate::structs::auth::role::Role;
+use crate::structs::generated::UserRole;
 use crate::structs::leptos::{AuthGuardMode, RouteName};
 use crate::transport::leptos::signals::session::use_session;
 
@@ -13,7 +13,7 @@ pub fn AuthGuard(mode: AuthGuardMode, children: ChildrenFn) -> impl IntoView {
     move || {
         let snapshot = session_store.get();
         let authed = snapshot.is_some();
-        let is_admin = matches!(snapshot.as_ref().map(|s| s.role), Some(Role::Admin));
+        let is_admin = matches!(snapshot.as_ref().map(|s| s.role), Some(UserRole::Admin));
         match mode {
             AuthGuardMode::Public => children_stored.with_value(|c| c()).into_any(),
             AuthGuardMode::AnonOnly => {

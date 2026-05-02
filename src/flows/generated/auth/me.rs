@@ -9,5 +9,5 @@ use crate::{
 };
 
 pub async fn run(ctx: &Ctx, session: &SessionContext) -> Result<UserPublic, MeltDown> {
-    Crank::backoff(2, Duration::from_millis(50)).run(|| routines::auth::me::run(ctx, session)).await
+    Crank::backoff(2, Duration::from_millis(50)).run(|| routines::generated::auth::me::run(ctx, session)).await
 }
