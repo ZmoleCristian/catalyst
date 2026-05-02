@@ -6,7 +6,7 @@ use axum::{
 
 use crate::{
     cata_log,
-    flows::sessions::resolve,
+    flows::auth::resolve,
     meltdown::*,
     structs::{
         auth::{Role, SessionContext},

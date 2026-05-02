@@ -5,7 +5,7 @@ use axum::{
     response::Response,
 };
 
-use crate::{cata_log, flows::sessions::resolve, meltdown::*, transport::http::auth::SESSION_COOKIE, Ctx};
+use crate::{cata_log, flows::auth::resolve, meltdown::*, transport::http::auth::SESSION_COOKIE, Ctx};
 
 fn extract_bearer(request: &Request) -> Option<String> {
     let value = request.headers().get(AUTHORIZATION)?;
