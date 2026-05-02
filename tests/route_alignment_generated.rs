@@ -8,7 +8,7 @@
 //! constructor would cause silent breakage at navigation time — this test
 //! is the compile-time backstop.
 
-use catalyst::structs::leptos::RouteName;
+use catalyst::structs::vendored::leptos::RouteName;
 
 #[test]
 fn no_generated_routes() {

@@ -1,4 +1,4 @@
-use catalyst::structs::ws::{ClientMessage, ServerMessage};
+use catalyst::structs::vendored::ws::{ClientMessage, ServerMessage};
 use serde_json::json;
 
 #[test]

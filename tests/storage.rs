@@ -1,6 +1,6 @@
 use std::fs;
 
-use catalyst::{meltdown::MeltType, structs::services::storage::Storage};
+use catalyst::{meltdown::MeltType, structs::vendored::services::storage::Storage};
 
 fn tmp_storage() -> Storage {
     let mut root = std::env::temp_dir();

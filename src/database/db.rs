@@ -5,7 +5,7 @@ use diesel_async::{
     AsyncPgConnection,
 };
 
-use crate::{cata_log, meltdown::*, structs::config::database::DatabaseConfig};
+use crate::{cata_log, meltdown::*, structs::vendored::config::database::DatabaseConfig};
 
 pub type DbPool = Pool<AsyncPgConnection>;
 

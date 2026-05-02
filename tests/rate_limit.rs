@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use catalyst::structs::services::rate_limit::RateLimit;
+use catalyst::structs::vendored::services::rate_limit::RateLimit;
 
 #[test]
 fn allows_up_to_max_then_denies() {

@@ -4,7 +4,7 @@ use diesel_migrations::EmbeddedMigrations;
 use crate::{
     cata_log,
     database::{auto_migrate, db},
-    structs::{config::app::AppConfig, fuses::registry::FuseRegistry},
+    structs::vendored::{config::app::AppConfig, fuses::registry::FuseRegistry},
     transport::fuses,
 };
 

@@ -1,7 +1,7 @@
 use catalyst::{
     meltdown::MeltType,
-    structs::list_query::{ListQuery, ListResponse, Sort, SortDirection},
-    transport::http::list_query::{DEFAULT_PAGE, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE},
+    structs::vendored::list_query::{ListQuery, ListResponse, Sort, SortDirection},
+    transport::http::vendored::list_query::{DEFAULT_PAGE, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE},
 };
 
 #[test]

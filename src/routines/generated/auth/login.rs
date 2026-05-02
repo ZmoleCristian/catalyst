@@ -2,10 +2,10 @@ use crate::{
     cata_log,
     config::cfg,
     meltdown::*,
-    models::{auth::sessions, generated::users},
-    services::{crypto, time},
+    models::{vendored::auth::sessions, generated::users},
+    services::vendored::{crypto, time},
     structs::{
-        auth::SessionContext,
+        vendored::auth::SessionContext,
         generated::auth::{LoginInput, LoginOutput},
         UserPublic,
     },

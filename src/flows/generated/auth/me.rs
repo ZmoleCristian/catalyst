@@ -4,7 +4,7 @@ use crate::{
     crank::Crank,
     meltdown::*,
     routines,
-    structs::{auth::SessionContext, UserPublic},
+    structs::{vendored::auth::SessionContext, UserPublic},
     Ctx,
 };
 

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use catalyst::structs::fuses::running_guard::RunningGuard;
+use catalyst::structs::vendored::fuses::running_guard::RunningGuard;
 use dashmap::DashMap;
 
 #[test]

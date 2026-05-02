@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use catalyst::structs::fuses::schedule::Schedule;
+use catalyst::structs::vendored::fuses::schedule::Schedule;
 use chrono::{DateTime, NaiveDate, NaiveTime, TimeZone, Utc};
 
 fn at(y: i32, m: u32, d: u32, h: u32, mi: u32, s: u32) -> DateTime<Utc> {

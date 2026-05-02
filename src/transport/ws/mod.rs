@@ -1,9 +1,5 @@
-pub mod auth;
-pub mod connection;
-pub mod protocol;
-pub mod publisher;
-pub mod registry;
-pub mod route;
-pub mod router;
+pub mod custom;
+pub mod generated;
+pub mod vendored;
 
-pub use registry::Registry;
+pub use vendored::registry::Registry;

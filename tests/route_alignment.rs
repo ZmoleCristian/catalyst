@@ -2,7 +2,7 @@
 //! `src/transport/leptos/app.rs`. The router macro accepts only literal strings, so the
 //! enum and the macro literals can drift silently. This test catches that.
 
-use catalyst::structs::leptos::RouteName;
+use catalyst::structs::vendored::leptos::RouteName;
 
 #[test]
 fn welcome_path_matches_literal() {

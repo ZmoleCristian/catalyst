@@ -1,14 +1,5 @@
-pub mod app;
-pub mod components;
-pub mod data;
-pub mod pages;
-pub mod routes;
-pub mod signals;
+pub mod custom;
+pub mod generated;
+pub mod vendored;
 
-#[cfg(target_arch = "wasm32")]
-pub mod api_client;
-
-#[cfg(target_arch = "wasm32")]
-pub mod client;
-
-pub use app::App;
+pub use vendored::app::App;

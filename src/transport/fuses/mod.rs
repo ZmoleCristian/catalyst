@@ -1,12 +1,12 @@
-pub mod registry;
-pub mod runner;
-pub mod schedule;
+pub mod custom;
+pub mod generated;
+pub mod vendored;
 
-pub use runner::launch;
+pub use vendored::runner::launch;
 
 pub use crate::{
     ctx::Ctx,
-    structs::fuses::{
+    structs::vendored::fuses::{
         registry::{Fuse, FuseRegistry},
         schedule::Schedule,
     },

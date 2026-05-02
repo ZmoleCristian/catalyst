@@ -1,24 +1,12 @@
-pub mod auth;
+pub mod custom;
 pub mod generated;
-pub mod leptos;
-pub mod list_query;
-pub mod services;
+pub mod vendored;
 
-#[cfg(not(target_arch = "wasm32"))]
-pub mod config;
-
-#[cfg(not(target_arch = "wasm32"))]
-pub mod fuses;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod middleware;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod ws;
-
-pub use auth::SessionContext;
+pub use vendored::auth::SessionContext;
 pub use generated::UserRole;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use auth::{NewSession, Session};
+pub use vendored::auth::{NewSession, Session};
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use generated::{
@@ -26,6 +14,6 @@ pub use generated::{
     users::{NewUser, User, UserPublic},
 };
 
-pub use list_query::*;
+pub use vendored::list_query::*;
 #[cfg(not(target_arch = "wasm32"))]
-pub use services::*;
+pub use vendored::services::*;

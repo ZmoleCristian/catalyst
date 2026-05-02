@@ -1,4 +1,4 @@
-use catalyst::transport::ws::registry::Registry;
+use catalyst::transport::ws::vendored::registry::Registry;
 use tokio::sync::oneshot;
 
 #[tokio::test]

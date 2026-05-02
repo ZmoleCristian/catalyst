@@ -12,10 +12,10 @@ use crate::{
     flows::generated::auth,
     meltdown::*,
     structs::{
-        auth::SessionContext,
+        vendored::auth::SessionContext,
         generated::auth::{LoginBody, RegisterBody},
     },
-    transport::http::middleware::rate_limit::with_auth_rate_limit,
+    transport::http::vendored::middleware::rate_limit::with_auth_rate_limit,
     Ctx,
 };
 

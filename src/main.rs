@@ -27,9 +27,9 @@ use bootstrap::bootstrap;
 use config::{cfg, install};
 use ctx::Ctx;
 use leptos::context::{provide_context, use_context};
-use structs::config::app::AppConfig;
-use transport::http::middleware::*;
-use transport::leptos::app::{shell, App};
+use structs::vendored::config::app::AppConfig;
+use transport::http::vendored::middleware::*;
+use transport::leptos::vendored::app::{shell, App};
 
 const MIGRATIONS: EmbeddedMigrations = embed_migrations!("src/database/migrations");
 
@@ -89,7 +89,7 @@ async fn create_app(leptos_options: LeptosOptions) -> Router {
     let ctx = Ctx::anonymous(database::db::pool().clone());
     let registry = transport::ws::Registry::new();
     let api_routes = transport::http::router(ctx.clone());
-    let ws_routes = transport::ws::router::router(ctx.clone(), Arc::clone(&registry));
+    let ws_routes = transport::ws::vendored::router::router(ctx.clone(), Arc::clone(&registry));
 
     let routes = generate_route_list(App);
     let opts_for_leptos = leptos_options.clone();
@@ -112,7 +112,7 @@ async fn create_app(leptos_options: LeptosOptions) -> Router {
         .merge(leptos_router_stateless)
         .layer(
             ServiceBuilder::new()
-                .layer(transport::http::middleware::trace::make_trace_layer())
+                .layer(transport::http::vendored::middleware::trace::make_trace_layer())
                 .layer(CorsLayer::permissive())
                 .layer(DefaultBodyLimit::max(1024 * 1024))
                 .layer(from_fn(error_handling_middleware)),
@@ -134,7 +134,7 @@ fn resolve_request_ctx(base: &Ctx) -> Ctx {
     let session_opt = tokio::task::block_in_place(|| {
         tokio::runtime::Handle::current().block_on(async {
             let lookup_ctx = Ctx::anonymous(pool.clone());
-            match flows::auth::resolve::run(&lookup_ctx, &token).await {
+            match flows::vendored::auth::resolve::run(&lookup_ctx, &token).await {
                 Ok(session) => Some(session),
                 Err(err) => {
                     cata_log!(Debug, format!("ssr cookie session resolve failed: {}", err));

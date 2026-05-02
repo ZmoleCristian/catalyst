@@ -1,7 +1,5 @@
+pub mod custom;
 pub mod generated;
-pub mod healthz;
-pub mod list_query;
-pub mod middleware;
-pub mod router;
+pub mod vendored;
 
-pub use router::router;
+pub use vendored::router::router;

@@ -1,7 +1,7 @@
 use std::net::SocketAddr;
 
 use axum::{body::Body, extract::ConnectInfo, http::{Request, StatusCode}, routing::post, Router};
-use catalyst::transport::http::middleware::rate_limit::{with_auth_rate_limit, AUTH_RATE_LIMIT_MAX};
+use catalyst::transport::http::vendored::middleware::rate_limit::{with_auth_rate_limit, AUTH_RATE_LIMIT_MAX};
 use tower::ServiceExt;
 
 fn build_app() -> Router {

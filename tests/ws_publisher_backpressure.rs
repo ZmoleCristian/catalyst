@@ -1,6 +1,6 @@
 use catalyst::{
-    structs::ws::SubscriberHandle,
-    transport::ws::{publisher::publish, registry::Registry},
+    structs::vendored::ws::SubscriberHandle,
+    transport::ws::{vendored::publisher::publish, registry::Registry},
 };
 use serde::Serialize;
 use tokio::sync::mpsc;

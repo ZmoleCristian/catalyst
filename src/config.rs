@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 
-use crate::{cata_log, meltdown::*, structs::config::app::AppConfig};
+use crate::{cata_log, meltdown::*, structs::vendored::config::app::AppConfig};
 
 static APP_CONFIG: OnceLock<AppConfig> = OnceLock::new();
 

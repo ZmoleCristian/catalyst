@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::structs::{auth::SessionContext, UserPublic};
+use crate::structs::{vendored::auth::SessionContext, UserPublic};
 
 #[derive(Clone)]
 pub struct LoginInput {
