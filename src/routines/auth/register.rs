@@ -1,10 +1,11 @@
 use crate::{
     cata_log,
+    config::cfg,
     meltdown::*,
     models::auth::{sessions, users},
     services::{crypto, time},
     structs::{
-        auth::{RegisterInput, RegisterOutput, SessionContext, SESSION_TTL_SECS},
+        auth::{RegisterInput, RegisterOutput, SessionContext},
         UserPublic,
     },
     Ctx,
@@ -29,7 +30,7 @@ pub async fn run(ctx: &Ctx, input: RegisterInput) -> Result<RegisterOutput, Melt
     let user = users::insert_new(&mut conn, &email, &hash).await?;
 
     let token = crypto::mint_session_token();
-    let expires_at = time::now_unix() + SESSION_TTL_SECS;
+    let expires_at = time::now_unix() + cfg().auth.session_ttl_secs;
     let session_row = sessions::insert_session(&mut conn, user.id, &token, expires_at).await?;
 
     cata_log!(Info, format!("Registered user id={} email={}", user.id, user.email));

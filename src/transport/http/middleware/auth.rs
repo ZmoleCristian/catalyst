@@ -5,7 +5,7 @@ use axum::{
     response::Response,
 };
 
-use crate::{cata_log, flows::auth::resolve, meltdown::*, transport::http::auth::SESSION_COOKIE, Ctx};
+use crate::{cata_log, config::cfg, flows::auth::resolve, meltdown::*, Ctx};
 
 fn extract_bearer(request: &Request) -> Option<String> {
     let value = request.headers().get(AUTHORIZATION)?;
@@ -38,7 +38,7 @@ fn extract_cookie(request: &Request) -> Option<String> {
         let Some((name, val)) = trimmed.split_once('=') else {
             continue;
         };
-        if name == SESSION_COOKIE {
+        if name == cfg().auth.session_cookie_name {
             let v = val.trim();
             if v.is_empty() {
                 return None;

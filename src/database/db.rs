@@ -1,32 +1,28 @@
-use std::{env, sync::OnceLock};
+use std::sync::OnceLock;
 
 use diesel_async::{
     pooled_connection::{deadpool::Pool, AsyncDieselConnectionManager},
     AsyncPgConnection,
 };
 
-use crate::{cata_log, meltdown::*};
-
-const MAX_POOL_SIZE: usize = 20;
+use crate::{cata_log, meltdown::*, structs::config::database::DatabaseConfig};
 
 pub type DbPool = Pool<AsyncPgConnection>;
 
 static DB_POOL: OnceLock<DbPool> = OnceLock::new();
 
-pub async fn init_connection_pool() -> Result<(), MeltDown> {
+pub async fn init_connection_pool(cfg: &DatabaseConfig) -> Result<(), MeltDown> {
     if DB_POOL.get().is_some() {
         cata_log!(Debug, "Connection pool already initialized");
         return Ok(());
     }
 
-    let database_url = env::var("DATABASE_URL").map_err(|e| MeltDown::new(MeltType::EnvironmentError, format!("DATABASE_URL not set: {}", e)))?;
-
     cata_log!(Info, "Initializing database connection pool");
 
-    let config = AsyncDieselConnectionManager::<AsyncPgConnection>::new(database_url);
+    let manager = AsyncDieselConnectionManager::<AsyncPgConnection>::new(&cfg.url);
 
-    let pool = Pool::builder(config)
-        .max_size(MAX_POOL_SIZE)
+    let pool = Pool::builder(manager)
+        .max_size(cfg.max_pool_size)
         .build()
         .map_err(|e| MeltDown::db_connection(format!("Failed to create connection pool: {}", e)))?;
 

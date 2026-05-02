@@ -1,10 +1,11 @@
 use crate::{
     cata_log,
+    config::cfg,
     meltdown::*,
     models::auth::{sessions, users},
     services::{crypto, time},
     structs::{
-        auth::{LoginInput, LoginOutput, SessionContext, SESSION_TTL_SECS},
+        auth::{LoginInput, LoginOutput, SessionContext},
         UserPublic,
     },
     Ctx,
@@ -21,7 +22,7 @@ pub async fn run(ctx: &Ctx, input: LoginInput) -> Result<LoginOutput, MeltDown> 
     }
 
     let token = crypto::mint_session_token();
-    let expires_at = time::now_unix() + SESSION_TTL_SECS;
+    let expires_at = time::now_unix() + cfg().auth.session_ttl_secs;
     let session_row = sessions::insert_session(&mut conn, user.id, &token, expires_at).await?;
 
     cata_log!(Info, format!("Issued session for user id={}", user.id));

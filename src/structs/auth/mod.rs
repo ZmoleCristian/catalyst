@@ -18,6 +18,6 @@ pub use login::{AuthResponse, LoginBody, LoginInput, LoginOutput};
 #[cfg(not(target_arch = "wasm32"))]
 pub use register::{RegisterBody, RegisterInput, RegisterOutput};
 #[cfg(not(target_arch = "wasm32"))]
-pub use sessions::{NewSession, Session, SESSION_TTL_SECS};
+pub use sessions::{NewSession, Session};
 #[cfg(not(target_arch = "wasm32"))]
 pub use users::{NewUser, User, UserPublic};

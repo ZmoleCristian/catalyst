@@ -8,6 +8,7 @@ use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 
 use crate::{
     cata_log,
+    config::cfg,
     flows::auth,
     meltdown::*,
     structs::auth::{LoginBody, RegisterBody, SessionContext},
@@ -15,10 +16,8 @@ use crate::{
     Ctx,
 };
 
-pub const SESSION_COOKIE: &str = "blast_session";
-
 fn build_session_cookie(token: String) -> Cookie<'static> {
-    Cookie::build((SESSION_COOKIE, token)).http_only(true).same_site(SameSite::Lax).path("/").build()
+    Cookie::build((cfg().auth.session_cookie_name.clone(), token)).http_only(true).same_site(SameSite::Lax).path("/").build()
 }
 
 async fn register_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, body: Result<Json<RegisterBody>, JsonRejection>) -> Result<(CookieJar, Json<SessionContext>), MeltDown> {
@@ -54,7 +53,7 @@ async fn login_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, body:
 async fn logout_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>) -> Result<(CookieJar, StatusCode), MeltDown> {
     let session = ctx.require_session()?;
     auth::logout::run(&ctx, session).await?;
-    let updated = cookies.remove(Cookie::from(SESSION_COOKIE));
+    let updated = cookies.remove(Cookie::from(cfg().auth.session_cookie_name.clone()));
     Ok((updated, StatusCode::NO_CONTENT))
 }
 

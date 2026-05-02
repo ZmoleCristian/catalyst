@@ -10,6 +10,9 @@ pub mod cata_log;
 pub mod bootstrap;
 
 #[cfg(not(target_arch = "wasm32"))]
+pub mod config;
+
+#[cfg(not(target_arch = "wasm32"))]
 pub mod crank;
 
 #[cfg(not(target_arch = "wasm32"))]
