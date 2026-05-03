@@ -32,6 +32,8 @@ pub mod routines;
 
 pub mod services;
 
+pub mod views;
+
 #[cfg(not(target_arch = "wasm32"))]
 pub use bootstrap::bootstrap;
 

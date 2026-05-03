@@ -2,8 +2,8 @@ use leptos::prelude::*;
 use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::{AdminUserRow, AvatarSize, BadgeColor, ButtonKind, FilterDef, PageLayout};
-use crate::transport::leptos::vendored::components::cells::{BadgeCell, RelativeDateCell};
-use crate::transport::leptos::vendored::components::{AppShell, AuthGuard, AuthGuardMode, AvatarCell, Button, Card, FilterBar, PageShell, Pagination};
+use crate::views::components::vendored::cells::{BadgeCell, RelativeDateCell};
+use crate::views::components::vendored::{AppShell, AuthGuard, AuthGuardMode, AvatarCell, Button, Card, FilterBar, PageShell, Pagination};
 
 import_crate_style!(style, "src/transport/leptos/vendored/pages/admin.module.scss");
 

@@ -2,7 +2,6 @@
 pub mod email;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod rate_limit;
-pub mod render;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod storage;
 
@@ -10,6 +9,5 @@ pub mod storage;
 pub use email::*;
 #[cfg(not(target_arch = "wasm32"))]
 pub use rate_limit::*;
-pub use render::*;
 #[cfg(not(target_arch = "wasm32"))]
 pub use storage::*;

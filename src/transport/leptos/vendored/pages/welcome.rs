@@ -6,8 +6,8 @@ use stylance::import_crate_style;
 use crate::structs::vendored::leptos::{
     AlertKind, BadgeColor, BoolVariant, BreadcrumbItem, Currency, DateFormat, DrawerSide, FilterDef, PageLayout, RouteName, SkeletonVariant, StatusKind, StepItem, StepStatus, TabItem,
 };
-use crate::transport::leptos::vendored::components::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
-use crate::transport::leptos::vendored::components::{
+use crate::views::components::vendored::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
+use crate::views::components::vendored::{
     Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, Drawer, EmptyState, FieldError, FilterBar, FormGroup, HelpText, InputGroup, LinkCell, PageShell, Pagination, Skeleton, SortHeader, StatusDot, Stepper, Tabs,
 };
 
@@ -328,11 +328,15 @@ fn LayoutSection() -> impl IntoView {
     ];
     let filters = vec![
         FilterDef::text("name", "Name").with_placeholder("Search by name"),
-        FilterDef::select("role", "Role", vec![
-            ("admin".to_string(), "Admin".to_string()),
-            ("editor".to_string(), "Editor".to_string()),
-            ("viewer".to_string(), "Viewer".to_string()),
-        ]),
+        FilterDef::select(
+            "role",
+            "Role",
+            vec![
+                ("admin".to_string(), "Admin".to_string()),
+                ("editor".to_string(), "Editor".to_string()),
+                ("viewer".to_string(), "Viewer".to_string()),
+            ],
+        ),
         FilterDef::bool("active", "Active"),
     ];
     view! {

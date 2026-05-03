@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 
 use crate::structs::vendored::leptos::RouteName;
-use crate::transport::leptos::vendored::components::{PageLayout, PageShell};
+use crate::views::components::vendored::{PageLayout, PageShell};
 
 #[component]
 pub fn NotFoundPage() -> impl IntoView {

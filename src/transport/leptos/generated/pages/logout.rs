@@ -2,11 +2,11 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 
 use crate::structs::vendored::leptos::RouteName;
-use crate::transport::leptos::vendored::components::{AuthGuardMode, AuthGuard, ErrorBanner, PageLayout, PageShell};
+use crate::views::components::vendored::{AuthGuardMode, AuthGuard, ErrorBanner, PageLayout, PageShell};
 use crate::transport::leptos::vendored::data::auth::do_logout;
-use crate::transport::leptos::vendored::signals::nav::use_blocking_navigate;
-use crate::transport::leptos::vendored::signals::session::use_session;
-use crate::transport::leptos::vendored::signals::toast::use_toast;
+use crate::views::signals::vendored::nav::use_blocking_navigate;
+use crate::views::signals::vendored::session::use_session;
+use crate::views::signals::vendored::toast::use_toast;
 
 #[component]
 pub fn LogoutPage() -> impl IntoView {

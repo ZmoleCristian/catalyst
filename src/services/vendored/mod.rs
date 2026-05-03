@@ -6,7 +6,6 @@ pub mod email;
 pub mod external_http;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod rate_limit;
-pub mod render;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod storage;
 #[cfg(not(target_arch = "wasm32"))]

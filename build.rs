@@ -208,12 +208,12 @@ fn rule_help(rule: &str) -> &'static str {
             "    exempt: src/transport/http/middleware/ (middleware legitimately extracts State<Ctx> to build the per-request Ctx).",
         ),
         "LEPTOS:1" => concat!(
-            "inline `style=` attributes inside `view!` macros are banned in src/transport/leptos/.\n",
+            "inline `style=` attributes inside `view!` macros are banned in src/transport/leptos/ and src/views/.\n",
             "    styling belongs in per-component `.module.scss` via stylance + design tokens (`var(--app-*)`).\n",
             "    fix: define a class in `<file>.module.scss`, reference it via `class=style::FOO`.",
         ),
         "LEPTOS:2" => concat!(
-            "raw color literals (`#abc`, `#abcdef`, `rgb(...)`, `rgba(...)`, `hsl(...)`, `hsla(...)`) are banned in src/transport/leptos/ and src/structs/.\n",
+            "raw color literals (`#abc`, `#abcdef`, `rgb(...)`, `rgba(...)`, `hsl(...)`, `hsla(...)`) are banned in src/transport/leptos/, src/views/, and src/structs/.\n",
             "    color values live in `style/tokens.scss` only. consume via `var(--app-color-*)` from a module scss file.",
         ),
         "LEPTOS:3" => concat!(
@@ -225,7 +225,7 @@ fn rule_help(rule: &str) -> &'static str {
             "    pages own no chrome — the shell does. add `<PageShell layout=PageLayout::Cards>...</PageShell>` (or wrap inside `<AuthGuard>` for protected pages).",
         ),
         "LEPTOS:5" => concat!(
-            "hardcoded route paths in `nav(...)` first-arg, `<a href=\"/...\">`, or `<A href=\"/...\">` are banned in src/transport/leptos/.\n",
+            "hardcoded route paths in `nav(...)` first-arg, `<a href=\"/...\">`, or `<A href=\"/...\">` are banned in src/transport/leptos/ and src/views/.\n",
             "    use `RouteName::*.path()` (or `.as_ref()`) instead. compile-checks the route against the typed enum so renames don't silently break links.\n",
             "    allowed externals: `\"#\"`, `mailto:`, `tel:`, `https://`, `//`. lines that already mention `RouteName::` are skipped.",
         ),
@@ -239,7 +239,7 @@ fn rule_help(rule: &str) -> &'static str {
             "    after first load, refetch silently. use `RwSignal<Option<...>>` + cfg-gated Effect; SSR placeholder only on cold-load. once you have data, never blank the screen on refresh.",
         ),
         "LEPTOS:8" => concat!(
-            "`ListQuery::default()` outside src/transport/leptos/signals/url.rs scatters list state into local components.\n",
+            "`ListQuery::default()` outside src/views/signals/vendored/url.rs scatters list state into local components.\n",
             "    use `use_url_list_state()` (signals/url.rs) so pagination/sort/filter live in the URL — refresh-survivable, back-button correct, deep-linkable.",
         ),
         "LEPTOS:9" => concat!(
@@ -1950,7 +1950,7 @@ fn skip_line_for_leptos_scan(trimmed: &str, in_block_comment: &mut bool) -> bool
 // either — you'd false-positive on intentional codegen patterns.
 
 fn check_leptos_inline_style(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") {
+    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
         return;
     }
     let mut in_block_comment = false;
@@ -1989,7 +1989,7 @@ fn leptos_line_has_inline_style(line: &str) -> bool {
 }
 
 fn check_leptos_hex_colors(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") && !path_under(rel, "structs/") {
+    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") && !path_under(rel, "structs/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2035,7 +2035,7 @@ fn leptos_line_has_color_literal(line: &str) -> bool {
 }
 
 fn check_leptos_px_units(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") {
+    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2160,7 +2160,7 @@ fn line_declares_page_component(trimmed: &str) -> bool {
 }
 
 fn check_leptos_hardcoded_route_path(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") {
+    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2272,7 +2272,7 @@ fn nav_first_arg_is_hardcoded_path(line: &str) -> bool {
 }
 
 fn check_leptos_optimistic_update_in_custom(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/pages/") && !path_under(rel, "transport/leptos/components/") {
+    if !path_under(rel, "transport/leptos/pages/") && !path_under(rel, "views/components/") {
         return;
     }
     if path_contains_segment(rel, "generated") {
@@ -2330,7 +2330,7 @@ fn leptos_line_smells_like_collection_mutation(line: &str) -> bool {
 }
 
 fn check_leptos_loading_spinner_after_first_load(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") {
+    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
         return;
     }
     let lines: Vec<&str> = content.lines().collect();
@@ -2381,11 +2381,11 @@ fn leptos_loading_in_allowed_context(lines: &[&str], line_no: usize) -> bool {
 }
 
 fn check_leptos_local_list_state(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") {
+    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
         return;
     }
     let path_str = rel.to_string_lossy().replace('\\', "/");
-    if path_str.ends_with("transport/leptos/signals/url.rs") {
+    if path_str.ends_with("views/signals/vendored/url.rs") {
         return;
     }
     if path_contains_segment(rel, "generated") {
@@ -2404,7 +2404,7 @@ fn check_leptos_local_list_state(rel: &Path, content: &str, hits: &mut Vec<Hit>)
 }
 
 fn check_leptos_local_dialog_state(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/pages/") && !path_under(rel, "transport/leptos/components/") {
+    if !path_under(rel, "transport/leptos/pages/") && !path_under(rel, "views/components/") {
         return;
     }
     if path_contains_segment(rel, "generated") {

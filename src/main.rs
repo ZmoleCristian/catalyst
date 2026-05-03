@@ -22,6 +22,7 @@ mod routines;
 mod services;
 mod structs;
 mod transport;
+mod views;
 
 use bootstrap::bootstrap;
 use config::{cfg, install};

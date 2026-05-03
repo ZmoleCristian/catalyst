@@ -2,8 +2,8 @@ use leptos::prelude::*;
 use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::{AlertKind, BadgeColor, Currency, PageLayout, StatusKind};
-use crate::transport::leptos::vendored::components::cells::{BadgeCell, MoneyCell, RelativeDateCell};
-use crate::transport::leptos::vendored::components::{Alert, AppShell, AuthGuard, AuthGuardMode, Card, PageShell, StatusDot};
+use crate::views::components::vendored::cells::{BadgeCell, MoneyCell, RelativeDateCell};
+use crate::views::components::vendored::{Alert, AppShell, AuthGuard, AuthGuardMode, Card, PageShell, StatusDot};
 
 import_crate_style!(style, "src/transport/leptos/vendored/pages/dashboard.module.scss");
 
