@@ -2,6 +2,8 @@ pub mod custom;
 pub mod generated;
 pub mod vendored;
 
+pub use vendored::{auth, list_query};
+
 pub use vendored::auth::SessionContext;
 pub use generated::{UserPublic, UserRole};
 
