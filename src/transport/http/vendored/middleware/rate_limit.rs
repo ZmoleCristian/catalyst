@@ -7,19 +7,18 @@ use axum::{
     Router,
 };
 
-use crate::{meltdown::MeltDown, structs::vendored::services::rate_limit::RateLimit};
-
-pub const AUTH_RATE_LIMIT_MAX: u32 = 5;
-pub const AUTH_RATE_LIMIT_WINDOW: Duration = Duration::from_secs(60);
+use crate::{config::cfg, meltdown::MeltDown, structs::vendored::services::rate_limit::RateLimit};
 
 pub fn with_auth_rate_limit<S: Clone + Send + Sync + 'static>(router: Router<S>) -> Router<S> {
     let limiter: Arc<RateLimit> = Arc::new(RateLimit::new());
     router.layer(from_fn(move |ConnectInfo(addr): ConnectInfo<SocketAddr>, req: Request, next: Next| {
         let limiter = Arc::clone(&limiter);
         async move {
+            let rl = cfg().rate_limit;
+            let window = Duration::from_secs(rl.auth_window_secs);
             let key = format!("{}:{}", req.uri().path(), addr.ip());
-            if !limiter.check_and_consume(&key, AUTH_RATE_LIMIT_MAX, AUTH_RATE_LIMIT_WINDOW) {
-                return MeltDown::too_many_requests(AUTH_RATE_LIMIT_WINDOW).into_response();
+            if !limiter.check_and_consume(&key, rl.auth_max, window) {
+                return MeltDown::too_many_requests(window).into_response();
             }
             next.run(req).await
         }

@@ -7,6 +7,7 @@ use diesel_async::{pooled_connection::deadpool::Pool, AsyncPgConnection, RunQuer
 
 use crate::{
     cata_log,
+    config::cfg,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
     structs::vendored::fuses::{registry::{FuseFn, FuseRegistry}, running_guard::RunningGuard},
@@ -106,16 +107,15 @@ pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown>
     Ok(())
 }
 
-const POLL_INTERVAL: std::time::Duration = std::time::Duration::from_secs(1);
-
 pub(crate) async fn run_loop(pool: Pool_, fn_map: FuseFnMap) {
     let running: Arc<DashMap<String, ()>> = Arc::new(DashMap::new());
+    let poll_interval = std::time::Duration::from_secs(cfg().fuses.poll_interval_secs);
 
     loop {
         if let Err(e) = poll_once(&pool, &fn_map, &running).await {
             cata_log!(Error, format!("fuse runner poll failed: {}", e.details));
         }
-        tokio::time::sleep(POLL_INTERVAL).await;
+        tokio::time::sleep(poll_interval).await;
     }
 }
 

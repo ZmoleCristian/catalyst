@@ -1,5 +1,3 @@
-use std::env;
-
 use lettre::{
     message::{header::ContentType, Mailbox, MultiPart, SinglePart},
     transport::smtp::{authentication::Credentials, AsyncSmtpTransport},
@@ -9,57 +7,26 @@ use lettre::{
 use crate::{
     cata_log,
     meltdown::{MeltDown, MeltType},
-    structs::vendored::services::email::*,
+    structs::vendored::{config::email::EmailConfig, services::email::*},
 };
 
-const DEFAULT_PORT: u16 = 587;
-const DEFAULT_TLS: bool = true;
-
 impl Email {
-    pub fn from_env() -> Result<Email, MeltDown> {
-        let host = required_env("SMTP_HOST")?;
-        let user = required_env("SMTP_USER")?;
-        let pass = required_env("SMTP_PASS")?;
-        let from_raw = required_env("SMTP_FROM")?;
-
-        let port = match env::var("SMTP_PORT") {
-            Ok(p) => p.parse::<u16>().map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("SMTP_PORT not a u16: {}", p)).with_source(e))?,
-            Err(e) => {
-                cata_log!(Debug, format!("SMTP_PORT unset, using default {}: {}", DEFAULT_PORT, e));
-                DEFAULT_PORT
-            }
-        };
-
-        let tls = match env::var("SMTP_TLS") {
-            Ok(v) => match v.to_ascii_lowercase().as_str() {
-                "true" | "1" | "yes" | "on" => true,
-                "false" | "0" | "no" | "off" => false,
-                other => {
-                    return Err(MeltDown::new(MeltType::ConfigurationError, format!("SMTP_TLS must be true/false, got `{}`", other)));
-                }
-            },
-            Err(e) => {
-                cata_log!(Debug, format!("SMTP_TLS unset, using default {}: {}", DEFAULT_TLS, e));
-                DEFAULT_TLS
-            }
-        };
-
-        let from: Mailbox = from_raw
+    pub fn new(cfg: &EmailConfig) -> Result<Email, MeltDown> {
+        let from: Mailbox = cfg
+            .from
             .parse()
-            .map_err(|e: lettre::address::AddressError| MeltDown::new(MeltType::ConfigurationError, format!("SMTP_FROM not a valid mailbox: {}", from_raw)).with_source(e))?;
+            .map_err(|e: lettre::address::AddressError| MeltDown::new(MeltType::ConfigurationError, format!("SMTP from not a valid mailbox: {}", cfg.from)).with_source(e))?;
 
-        let creds = Credentials::new(user, pass);
+        let creds = Credentials::new(cfg.user.clone(), cfg.pass.clone());
 
-        let builder = if tls {
-            AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&host).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("SMTP starttls relay setup failed for {}", host)).with_source(e))?
+        let builder = if cfg.tls {
+            AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&cfg.host).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("SMTP starttls relay setup failed for {}", cfg.host)).with_source(e))?
         } else {
-            AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&host)
+            AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&cfg.host)
         };
 
-        let transport = builder.port(port).credentials(creds).build();
-
-        cata_log!(Info, format!("smtp transport configured: {}:{} tls={}", host, port, tls));
-
+        let transport = builder.port(cfg.port).credentials(creds).build();
+        cata_log!(Info, format!("smtp transport configured: {}:{} tls={}", cfg.host, cfg.port, cfg.tls));
         Ok(Email { transport, from })
     }
 
@@ -92,10 +59,6 @@ impl Email {
             Err(e) => Err(map_smtp_error(e)),
         }
     }
-}
-
-fn required_env(key: &str) -> Result<String, MeltDown> {
-    env::var(key).map_err(|e| MeltDown::new(MeltType::EnvironmentError, format!("missing required env var `{}`: {}", key, e)))
 }
 
 fn map_smtp_error(err: lettre::transport::smtp::Error) -> MeltDown {

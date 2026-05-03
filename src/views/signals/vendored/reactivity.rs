@@ -181,10 +181,11 @@ mod live {
     use leptos::prelude::*;
 
     use crate::meltdown::{MeltDown, MeltType};
+    use crate::structs::vendored::config::ws::WsConfig;
     use crate::structs::vendored::leptos::{ReactiveSignal, WasmCleanup};
 
-    const BACKOFF_INITIAL_MS: u32 = 250;
-    const BACKOFF_CAP_MS: u32 = 8_000;
+    const BACKOFF_INITIAL_MS: u32 = WsConfig::DEFAULTS.backoff_initial_ms;
+    const BACKOFF_CAP_MS: u32 = WsConfig::DEFAULTS.backoff_cap_ms;
 
     pub(super) fn wire<T, F, Fut>(loader: F, signal: ReactiveSignal<T>, topic: &'static str)
     where

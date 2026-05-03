@@ -6,6 +6,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::{
     cata_log,
+    config::cfg,
     meltdown::{MeltDown, MeltType},
     transport::ws::vendored::{
         auth,
@@ -14,8 +15,6 @@ use crate::{
     },
     Ctx,
 };
-
-pub const OUTBOUND_QUEUE_DEPTH: usize = 64;
 
 pub async fn handle_socket(socket: WebSocket, ctx: Ctx, registry: Arc<Registry>) {
     let user_id = match ctx.session_user_id() {
@@ -28,7 +27,7 @@ pub async fn handle_socket(socket: WebSocket, ctx: Ctx, registry: Arc<Registry>)
 
     let (mut sink, mut stream) = socket.split();
 
-    let (tx, mut rx) = mpsc::channel::<OutboundFrame>(OUTBOUND_QUEUE_DEPTH);
+    let (tx, mut rx) = mpsc::channel::<OutboundFrame>(cfg().ws.outbound_queue_depth);
     let subscriber_id = registry.next_id();
     let handle = SubscriberHandle { id: subscriber_id, sender: tx.clone() };
 

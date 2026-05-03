@@ -11,15 +11,10 @@ use serde::Serialize;
 
 use crate::{
     cata_log,
+    config::cfg,
     meltdown::MeltDown,
     structs::vendored::list_query::{ListQuery, ListQueryBuilder, ListResponse, ParseError, Sort, SortDirection},
 };
-
-pub const DEFAULT_PAGE: u32 = 1;
-
-pub const DEFAULT_PAGE_SIZE: u32 = 25;
-
-pub const MAX_PAGE_SIZE: u32 = 200;
 
 impl fmt::Display for SortDirection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -124,7 +119,7 @@ impl ListQueryBuilder {
                 if n == 0 {
                     return Err(bad_request(ParseError::PageSizeMustBePositive));
                 }
-                self.page_size = Some(n.min(MAX_PAGE_SIZE));
+                self.page_size = Some(n.min(cfg().pagination.max_page_size));
             }
             "sort" => {
                 for seg in value.split(',') {
@@ -143,8 +138,9 @@ impl ListQueryBuilder {
     }
 
     fn build(self) -> Result<ListQuery, MeltDown> {
-        let page = option_or(self.page, DEFAULT_PAGE);
-        let page_size = option_or(self.page_size, DEFAULT_PAGE_SIZE);
+        let pg = cfg().pagination;
+        let page = option_or(self.page, pg.default_page);
+        let page_size = option_or(self.page_size, pg.default_page_size);
         Ok(ListQuery {
             page,
             page_size,

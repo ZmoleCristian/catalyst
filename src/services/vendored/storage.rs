@@ -1,31 +1,19 @@
 use std::{
-    env, fs,
+    fs,
     path::{Component, Path, PathBuf},
 };
 
 use crate::{
     cata_log,
     meltdown::{MeltDown, MeltType},
-    structs::vendored::services::storage::*,
+    structs::vendored::{config::storage::StorageConfig, services::storage::*},
 };
 
-const DEFAULT_ROOT: &str = "./storage";
-
 impl Storage {
-    pub fn from_env() -> Result<Storage, MeltDown> {
-        let root = match env::var("STORAGE_ROOT") {
-            Ok(val) => val,
-            Err(e) => {
-                cata_log!(Debug, format!("STORAGE_ROOT unset, using default: {}", e));
-                DEFAULT_ROOT.to_string()
-            }
-        };
-        let root = PathBuf::from(root);
-
+    pub fn new(cfg: &StorageConfig) -> Result<Storage, MeltDown> {
+        let root = PathBuf::from(&cfg.root);
         fs::create_dir_all(&root).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("storage root unusable: {}", root.display())).with_source(e))?;
-
         cata_log!(Info, format!("storage root: {}", root.display()));
-
         Ok(Storage { root })
     }
 

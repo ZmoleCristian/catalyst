@@ -9,16 +9,15 @@ use axum::{
 };
 use tokio::time::timeout;
 
-use crate::{cata_log, meltdown::MeltDown, Ctx};
-
-const POOL_TIMEOUT: Duration = Duration::from_millis(500);
+use crate::{cata_log, config::cfg, meltdown::MeltDown, Ctx};
 
 pub fn router() -> Router<Ctx> {
     Router::new().route("/healthz", get(handler))
 }
 
 async fn handler(Extension(ctx): Extension<Ctx>) -> Response {
-    match timeout(POOL_TIMEOUT, ctx.conn()).await {
+    let pool_timeout = Duration::from_millis(cfg().health.pool_timeout_ms);
+    match timeout(pool_timeout, ctx.conn()).await {
         Ok(Ok(conn)) => {
             drop(conn);
             (StatusCode::OK, "ok").into_response()
@@ -29,7 +28,7 @@ async fn handler(Extension(ctx): Extension<Ctx>) -> Response {
         }
         Err(elapsed) => {
             cata_log!(Warning, format!("healthz pool acquire timed out: {}", elapsed));
-            MeltDown::db_connection("pool acquire timed out after 500ms").into_response()
+            MeltDown::db_connection(format!("pool acquire timed out after {}ms", cfg().health.pool_timeout_ms)).into_response()
         }
     }
 }

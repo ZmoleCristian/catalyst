@@ -5,7 +5,7 @@ use axum::{
 };
 use catalyst::{
     ctx::{Ctx, CtxPool},
-    structs::vendored::config::{app::AppConfig, auth::AuthConfig, custom::UserConfig, database::DatabaseConfig},
+    structs::vendored::config::app::AppConfig,
     transport::ws::vendored::{registry::Registry, router::router},
 };
 use diesel_async::{
@@ -24,11 +24,7 @@ fn ensure_cfg() {
         std::env::set_var("SESSION_TTL_SECS", "604800");
         std::env::set_var("SESSION_COOKIE_NAME", "session");
         std::env::set_var("APP_DEMO_SETTING", "test");
-        let cfg = AppConfig {
-            database: DatabaseConfig::load().expect("db cfg"),
-            auth: AuthConfig::load().expect("auth cfg"),
-            custom: UserConfig::load().expect("custom cfg"),
-        };
+        let cfg = AppConfig::load().expect("load cfg");
         let _ = catalyst::config::install(cfg);
     });
 }

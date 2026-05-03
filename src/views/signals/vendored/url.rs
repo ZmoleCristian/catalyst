@@ -152,54 +152,56 @@ pub fn use_url_list_state() -> UrlListState {
     }
 }
 
-const DEFAULT_PAGE: u64 = 1;
-const DEFAULT_PAGE_SIZE: u64 = 25;
-const MAX_PAGE_SIZE: u64 = 200;
+use crate::structs::vendored::config::pagination::PaginationConfig;
 
 fn clamp_page(p: u64) -> u32 {
-    let n = if p == 0 { DEFAULT_PAGE } else { p };
+    let n = if p == 0 { PaginationConfig::DEFAULTS.default_page as u64 } else { p };
     n.min(u32::MAX as u64) as u32
 }
 
 fn clamp_page_size(ps: u64) -> u32 {
+    let max = PaginationConfig::DEFAULTS.max_page_size as u64;
     let n = match ps {
-        0 => DEFAULT_PAGE_SIZE,
-        n if n > MAX_PAGE_SIZE => MAX_PAGE_SIZE,
+        0 => PaginationConfig::DEFAULTS.default_page_size as u64,
+        n if n > max => max,
         n => n,
     };
     n as u32
 }
 
 fn read_page(map: &leptos_router::params::ParamsMap) -> u64 {
+    let default_page = PaginationConfig::DEFAULTS.default_page as u64;
     let Some(s) = map.get_str("page") else {
-        return DEFAULT_PAGE;
+        return default_page;
     };
     match s.parse::<u64>() {
         Ok(n) if n > 0 => n,
         Ok(n) => {
             cata_log!(Debug, format!("read_page: zero/invalid page value parsed as '{}', falling back", n));
-            DEFAULT_PAGE
+            default_page
         }
         Err(e) => {
             cata_log!(Debug, format!("read_page: parse failed for '{}': {}", s, e));
-            DEFAULT_PAGE
+            default_page
         }
     }
 }
 
 fn read_page_size(map: &leptos_router::params::ParamsMap) -> u64 {
+    let default_page_size = PaginationConfig::DEFAULTS.default_page_size as u64;
+    let max_page_size = PaginationConfig::DEFAULTS.max_page_size as u64;
     let Some(s) = map.get_str("page_size") else {
-        return DEFAULT_PAGE_SIZE;
+        return default_page_size;
     };
     match s.parse::<u64>() {
-        Ok(n) if n > 0 => n.min(MAX_PAGE_SIZE),
+        Ok(n) if n > 0 => n.min(max_page_size),
         Ok(n) => {
             cata_log!(Debug, format!("read_page_size: zero/invalid value parsed as '{}', falling back", n));
-            DEFAULT_PAGE_SIZE
+            default_page_size
         }
         Err(e) => {
             cata_log!(Debug, format!("read_page_size: parse failed for '{}': {}", s, e));
-            DEFAULT_PAGE_SIZE
+            default_page_size
         }
     }
 }
@@ -317,10 +319,10 @@ fn push_list_to_url(page: u64, page_size: u64, sort: Option<&str>, filter: &Hash
     }
 
     let mut emitted: Vec<(String, String)> = preserved;
-    if page != DEFAULT_PAGE {
+    if page != PaginationConfig::DEFAULTS.default_page as u64 {
         emitted.push(("page".to_string(), page.to_string()));
     }
-    if page_size != DEFAULT_PAGE_SIZE {
+    if page_size != PaginationConfig::DEFAULTS.default_page_size as u64 {
         emitted.push(("page_size".to_string(), page_size.to_string()));
     }
     match sort {

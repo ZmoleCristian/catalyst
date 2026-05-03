@@ -1,8 +1,9 @@
 use leptos::prelude::*;
 
+use crate::structs::vendored::config::ui::UiConfig;
 use crate::structs::vendored::leptos::Theme;
 
-const THEME_COOKIE: &str = "theme";
+const THEME_COOKIE: &str = UiConfig::DEFAULT_THEME_COOKIE_NAME;
 
 pub fn provide_theme_store() -> RwSignal<Theme> {
     let initial = boot_theme();
