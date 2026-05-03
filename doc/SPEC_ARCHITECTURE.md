@@ -11,8 +11,8 @@ services/      ← stateless adapters (no DB, no HTTP)
 models/        ← persistence (per-resource + cross-resource reads)
 routines/      ← atomic capabilities (compose models + services within ONE op)
 flows/         ← capability inventory: routine(s) under a Crank policy + auth boundary
-transport/     ← thin external entry points (http / ws / fuses)
-frontend/      ← Vue, typed from contracts
+views/         ← Leptos UI primitives (components, builders, signals) — pure presentation, no flow access
+transport/     ← thin external entry points (http / ws / fuses / leptos pages)
 ```
 
 ## Dependency Direction (Law)
@@ -25,8 +25,8 @@ frontend/      ← Vue, typed from contracts
 | `models/` | `structs`, `database` |
 | `routines/` | `structs`, `models`, `services` |
 | `flows/` | **`structs`, `routines`, `crank` ONLY** |
-| `transport/` | **`structs`, `flows` ONLY** |
-| `frontend/` | generated TS + custom Vue |
+| `views/` | **`structs` + leptos / web-sys ONLY** (no flows, no models, no transport) |
+| `transport/` | **`structs`, `flows`, `views` ONLY** (leptos pages compose views) |
 
 The strictness is enforced at compile time by `build.rs`, which scans every `use crate::*` import under `src/<layer>/` (single-line and multi-line `use crate::{...}` blocks) and panics the build on any forbidden cross-layer import. See `LAYER:11`–`LAYER:17` in `build.rs`. The lint reads each file's first path segment under `src/` to determine its layer, then checks every flattened import path against that layer's banned-prefix list. Aliases (`as`), glob (`*`), self-imports, and arbitrarily nested groups are all flattened before checking.
 

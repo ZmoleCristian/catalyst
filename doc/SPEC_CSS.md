@@ -29,7 +29,7 @@ style/
 Per-component scoped styles live alongside their `.rs` files:
 
 ```
-src/transport/leptos/components/
+src/views/components/vendored/
 ├── page_shell.rs
 ├── page_shell.module.scss   <-- stylance hashes the classnames
 ├── error_banner.module.scss
@@ -111,13 +111,13 @@ Root font scales 14px → 32px based on viewport width. Everything downstream in
 `PageShell`, `ErrorBanner`, and `ToastHost` ship using `import_crate_style!`. The macro reads the SCSS module at compile time and exposes one `&'static str` per CSS class as a module-level identifier (lowercase, snake_case to match the CSS class name).
 
 ```rust
-// src/transport/leptos/components/page_shell.rs
+// src/views/components/vendored/page_shell.rs
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
 use crate::structs::leptos::PageLayout;
 
-import_crate_style!(style, "src/transport/leptos/components/page_shell.module.scss");
+import_crate_style!(style, "src/views/components/vendored/page_shell.module.scss");
 
 #[component]
 pub fn PageShell(layout: PageLayout, children: Children) -> impl IntoView {
@@ -130,7 +130,7 @@ pub fn PageShell(layout: PageLayout, children: Children) -> impl IntoView {
 ```
 
 ```scss
-// src/transport/leptos/components/page_shell.module.scss
+// src/views/components/vendored/page_shell.module.scss
 .shell {
     display: flex;
     flex-direction: column;

@@ -68,7 +68,7 @@ The path identifies the resource being viewed: `/posts` is the post list, `/post
 
 ### Query = view state
 
-The query string carries everything else: pagination, sort, filters, open dialogs. Two helpers in `crate::transport::leptos::signals` keep components honest:
+The query string carries everything else: pagination, sort, filters, open dialogs. Two helpers in `crate::views::signals` keep components honest:
 
 - `use_url_list_state() -> UrlListState` — bidirectional sync between URL and `RwSignal`s for `page`, `page_size`, `sort`, `filter` per the wire schema (`?page=2&page_size=25&sort=-created_at&filter[col]=val`). `to_list_query()` snapshots the state into a `ListQuery` for data loaders. Codegen wires this into every list page automatically: the loader-Effect re-fires whenever any URL-state signal changes.
 - `use_query_dialog(name) -> QueryDialog` — modal/dialog state lives in the URL, not in component-local signals. `?dialog=<name>` toggles visibility; optional `?dialog_id=<n>` carries a row id (e.g. for edit/delete confirms). `QueryDialog::open(id)` and `QueryDialog::close()` mutate via `use_navigate` + replace. This makes dialogs bookmarkable and survives reload.
@@ -111,28 +111,44 @@ navigate.with_value(|nav| nav("/dashboard"));
 
 ## Layered architecture (binding)
 
-Leptos UI lives under `src/transport/leptos/`. Layer rule: pages call `flows::*` and `structs::*` only — same as any other transport handler. `build.rs` `LAYER:11` enforces this.
+Leptos surface is split across two layers:
 
-`TRANSPORT:23` (no `State<Ctx>`) is scoped to `src/transport/http/` — leptos pages use `expect_context::<Ctx>()` (Leptos context system) instead.
+- **`src/transport/leptos/`** — entry points and the flow bridge. Pages (route-mounted), the `<App>` root, the wasm hydrate entry, isomorphic data helpers (`load_*`/`do_*` calling flows on SSR / `/api` on wasm), the wasm `api_client`, and the cookie-only `auth_storage`.
+- **`src/views/`** — UI primitives. Components (cells + widgets), runtime SSR builders (TableBuilder/FormBuilder/...), and signals (reactivity primitives, session/theme/nav/url/toast/relay/hydration stores).
+
+Layer rules (`build.rs` enforces, panics on violation):
+- `views/` imports `structs/` + leptos/web-sys crates only. NO flows/models/services/database/transport.
+- `transport/leptos/` imports `views/`, `flows/`, `structs/`. Pages call flows via `data/` helpers; the `<App>` and pages compose UI primitives from `views/`.
+- `TRANSPORT:23` (no `State<Ctx>`) is scoped to `src/transport/http/` — leptos pages use `expect_context::<Ctx>()` (Leptos context system) instead.
 
 ```
 src/transport/leptos/
 ├── mod.rs                      barrel
-├── app.rs                      <App> root + <Routes> tree + shell()
-├── client.rs                   wasm hydrate entry (#[cfg(feature = "hydrate")])
-├── api_client.rs               wasm-only HTTP wrapper (emitted by leptos_data codegen pass)
-├── auth_storage.rs             cookie-only — no JS storage
+├── {custom,generated,vendored}/   two-tier ownership (vendored = user-owned)
+│
+└── vendored/
+    ├── app.rs                  <App> root + <Routes> tree + shell()
+    ├── client.rs               wasm hydrate entry (#[cfg(target_arch=wasm32)])
+    ├── api_client.rs           wasm-only HTTP wrapper
+    ├── auth_storage.rs         cookie-only — no JS storage
+    ├── pages/
+    │   └── welcome.rs / login.rs / register.rs / dashboard.rs / profile.rs / not_found.rs
+    ├── data/                   isomorphic load_*/do_* helpers (cfg-split bodies)
+    └── routes/                 RouteName enum entries
+
+src/views/
+├── mod.rs                      barrel
 ├── components/
-│   ├── auth_guard.rs           <AuthGuard mode=...> wraps page bodies
-│   ├── error_banner.rs         renders MeltDown.message
-│   └── page_shell.rs           <PageShell layout=...>
-├── pages/
-│   ├── welcome.rs / login.rs / register.rs / dashboard.rs / profile.rs / not_found.rs
-│   └── generated/              BLAST: per-resource CRUD pages (phase 4)
-└── data/                       BLAST + USER: isomorphic data helpers (phase 4)
+│   ├── vendored/               user-owned UI components (Button, AppShell, FilterBar, ...)
+│   │   └── cells/              typed value displayers (BadgeCell, DateCell, MoneyCell, ...)
+│   └── generated/              BLAST: per-resource forms / nav / etc.
+├── builders/                   TableBuilder / FormBuilder / ListBuilder / SelectBuilder / DetailBuilder / StatBuilder
+│   └── vendored/
+└── signals/                    reactivity primitives + signal stores
+    └── vendored/               use_resource_effect, use_polled_resource, use_live_resource, use_session, use_theme, use_url_list_state, use_toast, ...
 ```
 
-PageLayout + AuthGuardMode enums live in `src/structs/leptos/` per `STRUCTS:22` build-lint.
+PageLayout + AuthGuardMode + RouteName + cell-prop enums live in `src/structs/vendored/leptos/` per `STRUCTS:22` build-lint.
 
 ## Data fetching pattern (locked)
 
@@ -153,14 +169,14 @@ pub async fn load_posts_list(query: ListQuery) -> Result<ListResponse<PostPublic
 }
 ```
 
-The `RwSignal<Option<Result<T, MeltDown>>>` + wasm-only `Effect` pattern is now wrapped in three reactivity tiers in `src/transport/leptos/signals/reactivity.rs`. All three return the same signal cell shape — pages consume the value identically; only the lifecycle differs.
+The `RwSignal<Option<Result<T, MeltDown>>>` + wasm-only `Effect` pattern is now wrapped in three reactivity tiers in `src/views/signals/vendored/reactivity.rs`. All three return the same signal cell shape — pages consume the value identically; only the lifecycle differs.
 
 ### Tier 1 — Static (`use_resource_effect`)
 
 Fires once on wasm mount, never again. Use for pages whose data is stable for the visit (user profile, settings, dashboards that don't need to track external mutations).
 
 ```rust
-use crate::transport::leptos::signals::use_resource_effect;
+use crate::views::signals::use_resource_effect;
 
 #[component]
 pub fn PostListPage() -> impl IntoView {
@@ -190,7 +206,7 @@ Fires on mount, then re-fires every `interval_ms` while the document is visible.
 Use when external systems (other users, cron jobs) write to the resource and the page wants stale-after-N-seconds freshness without a WS budget.
 
 ```rust
-use crate::transport::leptos::signals::use_polled_resource;
+use crate::views::signals::use_polled_resource;
 
 #[component]
 pub fn FeedPage() -> impl IntoView {
@@ -211,7 +227,7 @@ Fires on mount, opens a single multiplexed Relay WebSocket (`/ws`, cookie-authed
 Use for resources where same-process writes drive the UI (chat threads, presence, live order status).
 
 ```rust
-use crate::transport::leptos::signals::use_live_resource;
+use crate::views::signals::use_live_resource;
 
 #[component]
 pub fn OrderDetailPage() -> impl IntoView {
@@ -244,7 +260,7 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 use crate::meltdown::MeltDown;
 use crate::structs::generated::posts::PostPublic;
-use crate::transport::leptos::components::{AuthGuard, AuthGuardMode, ErrorBanner, PageLayout, PageShell};
+use crate::views::components::{AuthGuard, AuthGuardMode, ErrorBanner, PageLayout, PageShell};
 // Loader is called only inside a wasm-cfg-gated Effect — keep its import wasm-only.
 #[cfg(target_arch = "wasm32")]
 use crate::transport::leptos::data::generated::posts::load_posts_one;
@@ -356,7 +372,7 @@ view! {
 
 ## Vendored components
 
-User-owned, hand-editable components shipped with every scaffold under `src/transport/leptos/components/`. Two-tier ownership applies — Blast never touches them after scaffold. Fork-by-default.
+User-owned, hand-editable components shipped with every scaffold under `src/views/components/vendored/`. Two-tier ownership applies — Blast never touches them after scaffold. Fork-by-default.
 
 ### Cells (display primitives) — `components/cells/`
 
@@ -424,11 +440,11 @@ Module-level fns: `toast::success(msg)`, `toast::error(msg)`, `toast::info(msg)`
 
 ### Cells vs render-service builders
 
-The cells/components above are **display primitives** consumed by hand-written pages and codegen. The **render-service builders** in `services/render/` (next section) are higher-order: they take a `Vec<T: Serialize>` or single `T` and produce a complete `<table>`/`<form>`/`<dl>` view. Builders dispatch to cells via formatter closures when fancy rendering is needed.
+The cells/components above are **display primitives** consumed by hand-written pages and codegen. The **render-service builders** in `views/builders/` (next section) are higher-order: they take a `Vec<T: Serialize>` or single `T` and produce a complete `<table>`/`<form>`/`<dl>` view. Builders dispatch to cells via formatter closures when fancy rendering is needed.
 
 ## Render service (canonical SSR builders)
 
-Runtime SSR component builders at `src/services/render/`. The Leptos port of the rocket-era `services/builders/{table,list,select}.rs` pattern. Drop a `Vec<T>` (or single `T`), get an `impl IntoView` back. Cross-target — compiles on host AND wasm32.
+Runtime SSR component builders at `src/views/builders/vendored/`. The Leptos port of the rocket-era `services/builders/{table,list,select}.rs` pattern. Drop a `Vec<T>` (or single `T`), get an `impl IntoView` back. Cross-target — compiles on host AND wasm32.
 
 Six builders ship in canonical:
 
@@ -446,7 +462,7 @@ Six builders ship in canonical:
 All six follow the same builder API. Generic over `T: Serialize + Clone + Send + Sync + 'static`. Runtime introspection via `serde_json::to_value` — column order = struct field order (serde preserves it). Native HTML output, no third-party table crate.
 
 ```rust
-use crate::services::render::TableBuilder;
+use crate::views::builders::TableBuilder;
 
 view! {
     <PageShell layout=PageLayout::Table>
@@ -485,7 +501,7 @@ All three coexist; pick the lightest path that does the job.
 ### File layout
 
 ```
-src/services/render/
+src/views/builders/vendored/
 ├── mod.rs
 ├── table.rs       (+ table.module.scss)
 ├── form.rs        (+ form.module.scss)
@@ -494,7 +510,7 @@ src/services/render/
 ├── detail.rs      (+ detail.module.scss)
 └── stat.rs        (+ stat.module.scss)
 
-src/structs/services/render/
+src/structs/vendored/views/builders/
 ├── mod.rs
 ├── table.rs       (TableBuilder, TableRenderClasses, Formatter)
 ├── form.rs        (FormBuilder, FieldMeta, FormPlanEntry, InputKind, ...)
@@ -504,7 +520,7 @@ src/structs/services/render/
 └── stat.rs        (StatBuilder, StatField, StatFormatter)
 ```
 
-`STRUCTS:22` forces struct/enum data definitions into `structs/`; the `services/render/` files carry only `impl` + private helpers.
+`STRUCTS:22` forces struct/enum data definitions into `structs/`; the `views/builders/vendored/` files carry only `impl` + private helpers.
 
 ## Tables (locked)
 
@@ -563,7 +579,7 @@ Empty state branches via `<Show when=has_rows fallback>` so the `<table>` elemen
 
 For hand-rolled components that call into `wasm-bindgen` statics (date pickers, color pickers, anything from `thaw` or `web-sys` that panics at SSR-render time with `js-sys-0.3.97 cannot access imported statics on non-wasm targets`), gate the mount on hydration completion via the global hydration signal.
 
-`src/transport/leptos/signals/hydration.rs` provides:
+`src/views/signals/vendored/hydration.rs` provides:
 
 ```rust
 pub fn provide_hydration_store() -> RwSignal<bool>;  // wired in <App> alongside session/toast stores
@@ -575,7 +591,7 @@ SSR seeds the signal at `false` and never flips it. Wasm hydrate seeds the signa
 Pattern for wasm-only widgets:
 
 ```rust
-use crate::transport::leptos::signals::hydration::use_hydration;
+use crate::views::signals::hydration::use_hydration;
 
 #[component]
 pub fn DatePickerIsland(/* props */) -> impl IntoView {
@@ -600,7 +616,7 @@ Optimistic updates are **banned** (carries forward governor rule). Pattern:
 3. On success: set the relevant signals (e.g. `session_store.set(...)`) → toast success → `navigate(...)` if applicable
 4. On error: `err.log()` → toast `MeltDown.message` byte-for-byte from server → optionally stash in a `last_error` signal for an inline `<ErrorBanner/>`
 
-Toast singleton signal in `src/transport/leptos/signals/toast.rs`, rendered by `<ToastHost/>` in `<App>`.
+Toast singleton signal in `src/views/signals/vendored/toast.rs`, rendered by `<ToastHost/>` in `<App>`.
 
 **Why not `Action::new_local`?** The combo `Action::new_local(...)` + `Effect::new(move |_| match action.value().get() { Some(Ok(out)) => navigate(...) })` deadlocks the wasm event loop on submit: navigate's reactive flush unmounts the page mid-Effect, leaving the runtime in a recursive state. We learned this the hard way (see WIP doc, "Hard lessons"). Plain `spawn_local` runs the future at microtask time, no flush re-entry.
 
@@ -680,7 +696,7 @@ Defined in `templates/canonical/build.rs`. Violations panic the compile. No `#[a
 
 ## WebSocket (Relay)
 
-Server-side `transport/ws/` unchanged from pre-leptos design. Client-side replaces TS `client.ts` with `gloo-net::websocket`. Subscription primitive: `use_topic<T>(topic: &str) -> ReadSignal<Option<T>>` lives in `src/transport/leptos/signals/relay.rs`.
+Server-side `transport/ws/` unchanged from pre-leptos design. Client-side replaces TS `client.ts` with `gloo-net::websocket`. Subscription primitive: `use_topic<T>(topic: &str) -> ReadSignal<Option<T>>` lives in `src/views/signals/vendored/relay.rs`.
 
 Auth handshake via cookie on WS upgrade (cookie sent automatically by browser on same-origin upgrade). Server reads cookie during upgrade handler, loads session, attaches to relay state.
 
@@ -699,7 +715,7 @@ Three states: `Light`, `Dark`, `System` (the default). System follows the browse
   - **Wasm hydrate**: `provide_theme_store()` reads `document.cookie` synchronously via `web_sys::HtmlDocument::cookie()` BEFORE the first conditional render. Same value SSR rendered with → no hydration mismatch.
 - Mirror Effect (wasm only, inside `provide_theme_store`): on every signal change → `document.documentElement.setAttribute("data-theme", value)` AND `document.cookie = "theme=<v>; SameSite=Lax; Path=/; Max-Age=31536000"`. No round-trip; the next SSR will read the freshly-written cookie.
 
-**Toggle component:** `<DarkModeToggle/>` at `src/transport/leptos/components/dark_mode_toggle.rs`. Cycles `Light → Dark → System → Light`. Mounted in the dashboard header by default — re-use anywhere via `use crate::transport::leptos::components::DarkModeToggle`.
+**Toggle component:** `<DarkModeToggle/>` at `src/views/components/vendored/dark_mode_toggle.rs`. Cycles `Light → Dark → System → Light`. Mounted in the dashboard header by default — re-use anywhere via `use crate::views::components::DarkModeToggle`.
 
 **CSS cascade (binding, in `style/tokens.scss`):**
 1. `:root { ... }` — light tokens (default, also the "system + OS=light" case).

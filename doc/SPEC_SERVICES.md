@@ -21,27 +21,17 @@ If your scale needs S3, Sidekiq-style queues, or Redis rate-limit — fork. Repl
 ## Module Layout
 
 ```
-src/services/
+src/services/vendored/
 ├── mod.rs
 ├── crypto.rs         (host-only — session token gen + sha256)
 ├── email.rs          (host-only — lettre SMTP transport)
 ├── external_http.rs  (host-only — reqwest helpers)
 ├── rate_limit.rs     (host-only — in-memory token bucket)
 ├── storage.rs        (host-only — local-disk file storage)
-├── time.rs           (host-only — wall-clock helpers)
-└── render/           (cross-target — SSR component builders)
-    ├── mod.rs
-    ├── table.rs / table.module.scss
-    ├── form.rs / form.module.scss
-    ├── list.rs / list.module.scss
-    ├── select.rs / select.module.scss
-    ├── detail.rs / detail.module.scss
-    └── stat.rs / stat.module.scss
+└── time.rs           (host-only — wall-clock helpers)
 ```
 
-Host-only modules are gated `#[cfg(not(target_arch = "wasm32"))]` in `services/mod.rs`. The `render/` family is cross-target and compiles on both host (SSR) and wasm32 (hydrate). Struct/enum data definitions for render builders live in `structs/services/render/` per `STRUCTS:22`.
-
-See `SPEC_LEPTOS.md` "Render service" section for the builder API surface — `TableBuilder`, `FormBuilder`, `ListBuilder`, `SelectBuilder`, `DetailBuilder`, `StatBuilder`.
+Host-only modules are gated `#[cfg(not(target_arch = "wasm32"))]` in `services/vendored/mod.rs`. Services are pure stateless adapters — no UI, no rendering. The runtime SSR component builders (`TableBuilder`/`FormBuilder`/etc.) used to live here; they moved to `views/builders/` since they emit `IntoView` and are display primitives, not adapters. See `SPEC_LEPTOS.md` "Render service" for the builder API surface.
 
 ## Conventions (All Services)
 
