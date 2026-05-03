@@ -5,13 +5,33 @@ use axum::{
 };
 use catalyst::{
     ctx::{Ctx, CtxPool},
-    transport::ws::{vendored::registry::Registry, router::router},
+    structs::vendored::config::{app::AppConfig, auth::AuthConfig, custom::UserConfig, database::DatabaseConfig},
+    transport::ws::vendored::{registry::Registry, router::router},
 };
 use diesel_async::{
     pooled_connection::{deadpool::Pool, AsyncDieselConnectionManager},
     AsyncPgConnection,
 };
+use std::sync::Once;
 use tower::ServiceExt;
+
+static CFG_ONCE: Once = Once::new();
+
+fn ensure_cfg() {
+    CFG_ONCE.call_once(|| unsafe {
+        std::env::set_var("DATABASE_URL", "postgres://localhost/__catablast_unused__");
+        std::env::set_var("DATABASE_MAX_POOL_SIZE", "4");
+        std::env::set_var("SESSION_TTL_SECS", "604800");
+        std::env::set_var("SESSION_COOKIE_NAME", "session");
+        std::env::set_var("APP_DEMO_SETTING", "test");
+        let cfg = AppConfig {
+            database: DatabaseConfig::load().expect("db cfg"),
+            auth: AuthConfig::load().expect("auth cfg"),
+            custom: UserConfig::load().expect("custom cfg"),
+        };
+        let _ = catalyst::config::install(cfg);
+    });
+}
 
 fn build_pool() -> CtxPool {
     let cfg = AsyncDieselConnectionManager::<AsyncPgConnection>::new("postgres://localhost/__catablast_unused__");
@@ -19,6 +39,7 @@ fn build_pool() -> CtxPool {
 }
 
 fn build_app() -> Router {
+    ensure_cfg();
     let ctx = Ctx::anonymous(build_pool());
     let registry = Registry::new();
     router(ctx, registry)

@@ -87,6 +87,9 @@ fn category_for(rule: &str) -> &'static str {
     if rule.starts_with("FLOW:") {
         return "FLOW";
     }
+    if rule.starts_with("TESTS:") {
+        return "TESTS";
+    }
     "OTHER"
 }
 
@@ -101,6 +104,7 @@ fn category_spirit(cat: &str) -> &'static str {
         "TRANSPORT" => "every http handler runs through `request_ctx_middleware`, which builds a per-request `Ctx` (with session loaded if a token was sent) and inserts it as `Extension<Ctx>`. handlers MUST extract `Extension<Ctx>` so `ctx.require_session()` sees the loaded session. `State<Ctx>` returns the global anonymous ctx — silently fails auth.",
         "LEPTOS" => "the leptos UI is the BE's dumb relayer. styling lives in tokens + module scss; pages wear PageShell. inline styles, hex colors, raw px, and naked page bodies are drift — caught here before they spread.",
         "FLOW" => "every flow declares its retry policy explicitly via a `Crank::*` invocation. convention without enforcement decays. the crank is the contract — written, not assumed.",
+        "TESTS" => "tests live under tests/ as integration tests. exercising the public API forces the code to expose seams that real callers need; reaching into private helpers via super::* lets implementations rot behind a green test suite.",
         _ => "",
     }
 }
@@ -256,11 +260,16 @@ fn rule_help(rule: &str) -> &'static str {
             "    SPEC_FLOWS: a flow's retry policy is part of its contract; `Crank::none()` means \"this op is non-idempotent or single-shot — don't retry\" and is just as much a declaration as `backoff(...)`.\n",
             "    fix: pick the right policy and wrap the routine call: `Crank::none().run(|| routines::<x>::run(ctx, args)).await`.",
         ),
+        "TESTS:1" => concat!(
+            "no inline `#[cfg(test)] mod tests` blocks under src/.\n",
+            "    every test lives under tests/ as an integration test — exercises the public API, no `super::*` reach into private helpers.\n",
+            "    if a helper is worth testing, promote it to `pub`. if it's not, the public surface that uses it is what the test should cover.",
+        ),
         _ => "",
     }
 }
 
-const CATEGORY_ORDER: &[&str] = &["DECOMPOSITION", "LAYER", "STRUCTS", "TRANSPORT", "LEPTOS", "FLOW", "ERROR", "TYPE", "DEAD"];
+const CATEGORY_ORDER: &[&str] = &["DECOMPOSITION", "LAYER", "STRUCTS", "TRANSPORT", "LEPTOS", "FLOW", "TESTS", "ERROR", "TYPE", "DEAD"];
 
 fn format_report(hits: &[Hit]) -> String {
     let mut by_rule: BTreeMap<&str, Vec<String>> = BTreeMap::new();
@@ -613,6 +622,20 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
     check_leptos_local_list_state(rel, &content, hits);
     check_leptos_local_dialog_state(rel, &content, hits);
     check_flow_crank_declaration(rel, &content, hits);
+    check_no_inline_tests(rel, &content, hits);
+}
+
+fn check_no_inline_tests(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    let mut in_block_comment = false;
+    for (idx, raw) in content.lines().enumerate() {
+        let trimmed = raw.trim();
+        if skip_line_for_leptos_scan(trimmed, &mut in_block_comment) {
+            continue;
+        }
+        if trimmed == "#[cfg(test)]" || trimmed.starts_with("#[cfg(test)]") {
+            hit(hits, "TESTS:1", rel, idx + 1);
+        }
+    }
 }
 
 fn check_flow_crank_declaration(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
