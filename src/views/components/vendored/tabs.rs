@@ -3,11 +3,11 @@ use leptos_router::hooks::{use_location, use_navigate, use_query_map};
 use leptos_router::NavigateOptions;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::TabItem;
+pub use crate::structs::vendored::leptos::TabItem;
 
 import_crate_style!(style, "src/views/components/vendored/tabs.module.scss");
 
-fn first_tab_key(items: &[TabItem]) -> String {
+pub fn first_tab_key(items: &[TabItem]) -> String {
     let mut out = String::new();
     for item in items.iter().take(1) {
         out.push_str(&item.key);
@@ -15,7 +15,7 @@ fn first_tab_key(items: &[TabItem]) -> String {
     out
 }
 
-fn read_tab_or_default(query_tab: Option<String>, default_key: &str) -> String {
+pub fn read_tab_or_default(query_tab: Option<String>, default_key: &str) -> String {
     let raw = match query_tab {
         Some(s) => s,
         None => return default_key.to_string(),
@@ -26,7 +26,7 @@ fn read_tab_or_default(query_tab: Option<String>, default_key: &str) -> String {
     }
 }
 
-fn build_tab_url(pathname: &str, query: &str, hash: &str, key: &str) -> String {
+pub fn build_tab_url(pathname: &str, query: &str, hash: &str, key: &str) -> String {
     let pairs = parse_query(query);
     let mut filtered: Vec<(String, String)> = Vec::new();
     for (k, v) in pairs {
@@ -146,42 +146,3 @@ fn navigate_to_tab(key: &str) {
     navigate(&new_url, opts);
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn first_tab_picks_first_key() {
-        let items = vec![TabItem::new("a", "A"), TabItem::new("b", "B")];
-        assert_eq!(first_tab_key(&items), "a");
-    }
-
-    #[test]
-    fn first_tab_empty_when_no_items() {
-        let items: Vec<TabItem> = Vec::new();
-        assert_eq!(first_tab_key(&items), "");
-    }
-
-    #[test]
-    fn read_tab_uses_default_when_missing() {
-        assert_eq!(read_tab_or_default(None, "x"), "x");
-    }
-
-    #[test]
-    fn read_tab_uses_default_when_empty() {
-        assert_eq!(read_tab_or_default(Some(String::new()), "x"), "x");
-    }
-
-    #[test]
-    fn read_tab_returns_value_when_present() {
-        assert_eq!(read_tab_or_default(Some("y".to_string()), "x"), "y");
-    }
-
-    #[test]
-    fn build_url_replaces_existing_tab() {
-        let url = build_tab_url("/p", "?tab=a&n=1", "", "b");
-        assert!(url.contains("tab=b"));
-        assert!(url.contains("n=1"));
-        assert!(!url.contains("tab=a"));
-    }
-}

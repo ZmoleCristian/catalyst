@@ -1,12 +1,12 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::SortDir;
+pub use crate::structs::vendored::leptos::SortDir;
 use crate::views::signals::vendored::use_url_list_state;
 
 import_crate_style!(style, "src/views/components/vendored/sort_header.module.scss");
 
-fn parse_first_sort(raw: Option<&str>) -> (Option<String>, SortDir) {
+pub fn parse_first_sort(raw: Option<&str>) -> (Option<String>, SortDir) {
     let s = match raw {
         Some(v) => v,
         None => return (Option::<String>::None, SortDir::None),
@@ -27,7 +27,7 @@ fn parse_first_sort(raw: Option<&str>) -> (Option<String>, SortDir) {
     }
 }
 
-fn next_sort_string(col: &str, current: SortDir) -> Option<String> {
+pub fn next_sort_string(col: &str, current: SortDir) -> Option<String> {
     match current {
         SortDir::None => Some(col.to_string()),
         SortDir::Asc => Some(format!("-{}", col)),
@@ -77,46 +77,3 @@ pub fn SortHeader(col: &'static str, label: &'static str) -> impl IntoView {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parse_asc() {
-        let (c, d) = parse_first_sort(Some("name"));
-        assert_eq!(c.as_deref(), Some("name"));
-        assert_eq!(d, SortDir::Asc);
-    }
-
-    #[test]
-    fn parse_desc() {
-        let (c, d) = parse_first_sort(Some("-name"));
-        assert_eq!(c.as_deref(), Some("name"));
-        assert_eq!(d, SortDir::Desc);
-    }
-
-    #[test]
-    fn parse_empty() {
-        let (c, d) = parse_first_sort(None);
-        assert!(c.is_none());
-        assert_eq!(d, SortDir::None);
-    }
-
-    #[test]
-    fn cycle_none_to_asc() {
-        let next = next_sort_string("col", SortDir::None);
-        assert_eq!(next.as_deref(), Some("col"));
-    }
-
-    #[test]
-    fn cycle_asc_to_desc() {
-        let next = next_sort_string("col", SortDir::Asc);
-        assert_eq!(next.as_deref(), Some("-col"));
-    }
-
-    #[test]
-    fn cycle_desc_to_none() {
-        let next = next_sort_string("col", SortDir::Desc);
-        assert!(next.is_none());
-    }
-}

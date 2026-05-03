@@ -10,10 +10,3 @@ pub fn EmptyCell() -> impl IntoView {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn empty_cell_exists() {
-        assert!(true);
-    }
-}

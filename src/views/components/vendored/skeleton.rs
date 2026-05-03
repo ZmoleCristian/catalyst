@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::SkeletonVariant;
+pub use crate::structs::vendored::leptos::SkeletonVariant;
 
 import_crate_style!(style, "src/views/components/vendored/skeleton.module.scss");
 
@@ -13,15 +13,3 @@ pub fn Skeleton(#[prop(default = SkeletonVariant::Line)] variant: SkeletonVarian
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn skeleton_variants() {
-        assert_eq!(SkeletonVariant::Line.as_str(), "line");
-        assert_eq!(SkeletonVariant::Card.as_str(), "card");
-        assert_eq!(SkeletonVariant::Avatar.as_str(), "avatar");
-        assert_eq!(SkeletonVariant::Button.as_str(), "button");
-    }
-}

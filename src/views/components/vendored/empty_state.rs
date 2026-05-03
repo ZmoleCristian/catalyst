@@ -18,10 +18,3 @@ pub fn EmptyState(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn empty_state_compiles() {
-        assert!(true);
-    }
-}

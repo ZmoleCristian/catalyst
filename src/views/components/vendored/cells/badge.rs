@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::BadgeColor;
+pub use crate::structs::vendored::leptos::BadgeColor;
 
 import_crate_style!(style, "src/views/components/vendored/cells/badge.module.scss");
 
@@ -22,15 +22,3 @@ pub fn BadgeCell(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn badge_colors_exist() {
-        use crate::structs::vendored::leptos::BadgeColor;
-        let _default = BadgeColor::Default;
-        let _success = BadgeColor::Success;
-        let _warning = BadgeColor::Warning;
-        let _danger = BadgeColor::Danger;
-        let _info = BadgeColor::Info;
-    }
-}

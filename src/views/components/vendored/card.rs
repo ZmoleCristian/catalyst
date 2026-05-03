@@ -20,10 +20,3 @@ pub fn Card(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn card_compiles() {
-        assert!(true);
-    }
-}

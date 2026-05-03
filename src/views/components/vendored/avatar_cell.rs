@@ -1,11 +1,11 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::AvatarSize;
+pub use crate::structs::vendored::leptos::AvatarSize;
 
 import_crate_style!(style, "src/views/components/vendored/avatar_cell.module.scss");
 
-fn initials_for(name: &str) -> String {
+pub fn initials_for(name: &str) -> String {
     let mut out = String::with_capacity(2);
     for word in name.split_whitespace().take(2) {
         match word.chars().next() {
@@ -60,27 +60,3 @@ pub fn AvatarCell(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn initials_two_words() {
-        assert_eq!(initials_for("Jane Doe"), "JD");
-    }
-
-    #[test]
-    fn initials_single_word() {
-        assert_eq!(initials_for("alice"), "A");
-    }
-
-    #[test]
-    fn initials_empty() {
-        assert_eq!(initials_for(""), "?");
-    }
-
-    #[test]
-    fn sizes_are_distinct() {
-        assert_ne!(AvatarSize::Sm.as_str(), AvatarSize::Lg.as_str());
-    }
-}

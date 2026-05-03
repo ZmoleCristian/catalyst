@@ -4,7 +4,7 @@ use stylance::import_crate_style;
 
 import_crate_style!(style, "src/views/components/vendored/cells/relative_date.module.scss");
 
-fn relative_label(value: &DateTime<Utc>, now: &DateTime<Utc>) -> String {
+pub fn relative_label(value: &DateTime<Utc>, now: &DateTime<Utc>) -> String {
     let diff = now.signed_duration_since(*value);
     let secs = diff.num_seconds();
     let future = secs < 0;
@@ -41,36 +41,3 @@ pub fn RelativeDateCell(value: DateTime<Utc>) -> impl IntoView {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use chrono::TimeZone;
-
-    fn now_fixed() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 6, 1, 12, 0, 0).unwrap()
-    }
-
-    #[test]
-    fn minutes_ago() {
-        let value = Utc.with_ymd_and_hms(2026, 6, 1, 11, 55, 0).unwrap();
-        assert_eq!(relative_label(&value, &now_fixed()), "5 minutes ago");
-    }
-
-    #[test]
-    fn in_future() {
-        let value = Utc.with_ymd_and_hms(2026, 6, 1, 13, 0, 0).unwrap();
-        assert_eq!(relative_label(&value, &now_fixed()), "in 1 hour");
-    }
-
-    #[test]
-    fn just_now() {
-        let value = now_fixed();
-        assert_eq!(relative_label(&value, &now_fixed()), "0 seconds ago");
-    }
-
-    #[test]
-    fn days_ago() {
-        let value = Utc.with_ymd_and_hms(2026, 5, 29, 12, 0, 0).unwrap();
-        assert_eq!(relative_label(&value, &now_fixed()), "3 days ago");
-    }
-}

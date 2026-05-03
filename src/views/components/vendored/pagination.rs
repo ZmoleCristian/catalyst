@@ -86,10 +86,3 @@ pub fn Pagination(total_pages: u64, current_page: u64) -> impl IntoView {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn pagination_compiles() {
-        assert!(true);
-    }
-}

@@ -26,10 +26,3 @@ where
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn enum_cell_exists() {
-        assert!(true);
-    }
-}

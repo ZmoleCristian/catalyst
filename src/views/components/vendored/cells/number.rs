@@ -10,7 +10,7 @@ fn split_sign(s: &str) -> (&str, &str) {
     }
 }
 
-fn format_number(value: f64, decimals: u8, thousands: bool) -> String {
+pub fn format_number(value: f64, decimals: u8, thousands: bool) -> String {
     let prec = decimals as usize;
     let raw = format!("{:.prec$}", value, prec = prec);
     if !thousands {
@@ -57,22 +57,3 @@ pub fn NumberCell(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn thousands_separator() {
-        assert_eq!(format_number(1234567.89, 2, true), "1,234,567.89");
-    }
-
-    #[test]
-    fn no_thousands_separator() {
-        assert_eq!(format_number(1234.5, 1, false), "1234.5");
-    }
-
-    #[test]
-    fn negative_value() {
-        assert_eq!(format_number(-9876.0, 0, true), "-9,876");
-    }
-}

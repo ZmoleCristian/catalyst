@@ -11,12 +11,3 @@ pub fn PercentCell(value: f64, #[prop(default = 1)] decimals: u8) -> impl IntoVi
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn percent_format() {
-        let val = 99.9_f64;
-        let s = format!("{:.1}%", val);
-        assert_eq!(s, "99.9%");
-    }
-}

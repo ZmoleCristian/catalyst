@@ -2,7 +2,7 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::RouteName;
+pub use crate::structs::vendored::leptos::RouteName;
 
 import_crate_style!(style, "src/views/components/vendored/link_cell.module.scss");
 
@@ -16,12 +16,3 @@ pub fn LinkCell(to: RouteName, text: String) -> impl IntoView {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn link_cell_compiles() {
-        let _ = RouteName::Dashboard;
-    }
-}

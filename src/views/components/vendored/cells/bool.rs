@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::BoolVariant;
+pub use crate::structs::vendored::leptos::BoolVariant;
 
 import_crate_style!(style, "src/views/components/vendored/cells/bool.module.scss");
 
@@ -50,13 +50,3 @@ pub fn BoolCell(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn bool_variants_exist() {
-        use crate::structs::vendored::leptos::BoolVariant;
-        let _check = BoolVariant::Check;
-        let _yesno = BoolVariant::YesNo;
-        let _badge = BoolVariant::Badge;
-    }
-}

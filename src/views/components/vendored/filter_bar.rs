@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::{FilterDef, FilterKind};
+pub use crate::structs::vendored::leptos::{FilterDef, FilterKind};
 use crate::views::signals::vendored::use_url_list_state;
 
 import_crate_style!(style, "src/views/components/vendored/filter_bar.module.scss");
@@ -182,24 +182,3 @@ fn render_bool_input(
     .into_any()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn filter_bar_text_kind() {
-        let f = FilterDef::text("name", "Name");
-        assert_eq!(f.column, "name");
-        assert_eq!(f.label, "Name");
-    }
-
-    #[test]
-    fn filter_bar_select_kind() {
-        let f = FilterDef::select("status", "Status", vec![("a".into(), "Alpha".into())]);
-        match f.kind {
-            FilterKind::Select(options) => assert_eq!(options.len(), 1),
-            FilterKind::Text => panic!("expected select"),
-            FilterKind::Bool => panic!("expected select"),
-        }
-    }
-}
