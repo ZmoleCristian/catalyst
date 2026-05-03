@@ -7,7 +7,7 @@ use diesel_async::{pooled_connection::deadpool::Pool, AsyncPgConnection, RunQuer
 
 use crate::{
     cata_log,
-    config::cfg,
+    bootstrap::cfg,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
     structs::vendored::fuses::{registry::{FuseFn, FuseRegistry}, running_guard::RunningGuard},

@@ -7,7 +7,7 @@ use lettre::{
 use crate::{
     cata_log,
     meltdown::{MeltDown, MeltType},
-    structs::vendored::{config::email::EmailConfig, services::email::*},
+    structs::vendored::{config::EmailConfig, services::email::*},
 };
 
 impl Email {

@@ -1,0 +1,48 @@
+# catalyst.toml — single source of truth for app config.
+# Secrets (DATABASE_URL, SMTP_*) live in .env; everything else lives here.
+# Required sections must be present. Optional sections are commented out below;
+# uncomment + populate to enable the corresponding feature.
+
+[features]
+email = false   # set true + uncomment [email] to enable smtp service
+
+[database]
+max_pool_size = 10
+
+[auth]
+session_ttl_secs = 604800
+session_cookie_name = "session"
+
+[storage]
+root = "./storage"
+
+[pagination]
+default_page = 1
+default_page_size = 25
+max_page_size = 200
+
+[rate_limit]
+auth_max = 5
+auth_window_secs = 60
+
+[ws]
+outbound_queue_depth = 64
+backoff_initial_ms = 250
+backoff_cap_ms = 8000
+
+[fuses]
+poll_interval_secs = 1
+
+[ui]
+filter_debounce_ms = 250
+theme_cookie_name = "theme"
+
+[health]
+pool_timeout_ms = 500
+
+[custom]
+demo_setting = "hello"
+
+# [email]
+# port = 587
+# tls = true

@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use crate::{
     cata_log,
-    config::cfg,
+    bootstrap::cfg,
     meltdown::MeltDown,
     structs::vendored::list_query::{ListQuery, ListQueryBuilder, ListResponse, ParseError, Sort, SortDirection},
 };

@@ -2,7 +2,6 @@ use std::net::SocketAddr;
 use std::sync::Once;
 
 use axum::{body::Body, extract::ConnectInfo, http::{Request, StatusCode}, routing::post, Router};
-use catalyst::structs::vendored::config::{app::AppConfig, rate_limit::RateLimitConfig};
 use catalyst::transport::http::vendored::middleware::rate_limit::with_auth_rate_limit;
 use tower::ServiceExt;
 
@@ -11,12 +10,8 @@ static CFG_ONCE: Once = Once::new();
 fn ensure_cfg() {
     CFG_ONCE.call_once(|| unsafe {
         std::env::set_var("DATABASE_URL", "postgres://localhost/__unused__");
-        std::env::set_var("DATABASE_MAX_POOL_SIZE", "4");
-        std::env::set_var("SESSION_TTL_SECS", "604800");
-        std::env::set_var("SESSION_COOKIE_NAME", "session");
-        std::env::set_var("APP_DEMO_SETTING", "test");
-        let cfg = AppConfig::load().expect("load cfg");
-        let _ = catalyst::config::install(cfg);
+        let cfg = catalyst::bootstrap::load_config(std::path::Path::new("catalyst.toml")).expect("load cfg");
+        let _ = catalyst::bootstrap::install(cfg);
     });
 }
 
@@ -40,7 +35,7 @@ fn req(path: &str, ip: &str) -> Request<Body> {
 #[tokio::test]
 async fn exhausts_bucket_then_429() {
     let app = build_app();
-    for _ in 0..RateLimitConfig::DEFAULTS.auth_max {
+    for _ in 0..catalyst::bootstrap::cfg().rate_limit.auth_max {
         let resp = app.clone().oneshot(req("/path/a", "10.0.0.1")).await.expect("oneshot ok");
         assert_eq!(resp.status(), StatusCode::OK);
     }
@@ -51,7 +46,7 @@ async fn exhausts_bucket_then_429() {
 #[tokio::test]
 async fn separate_paths_have_independent_buckets() {
     let app = build_app();
-    for _ in 0..RateLimitConfig::DEFAULTS.auth_max {
+    for _ in 0..catalyst::bootstrap::cfg().rate_limit.auth_max {
         let resp = app.clone().oneshot(req("/path/a", "10.0.0.2")).await.expect("oneshot ok");
         assert_eq!(resp.status(), StatusCode::OK);
     }
@@ -65,7 +60,7 @@ async fn separate_paths_have_independent_buckets() {
 #[tokio::test]
 async fn separate_ips_have_independent_buckets() {
     let app = build_app();
-    for _ in 0..RateLimitConfig::DEFAULTS.auth_max {
+    for _ in 0..catalyst::bootstrap::cfg().rate_limit.auth_max {
         let resp = app.clone().oneshot(req("/path/a", "10.0.0.3")).await.expect("oneshot ok");
         assert_eq!(resp.status(), StatusCode::OK);
     }

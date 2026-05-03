@@ -11,7 +11,6 @@ use tower_http::cors::CorsLayer;
 
 mod bootstrap;
 mod cata_log;
-mod config;
 mod crank;
 mod ctx;
 mod database;
@@ -24,11 +23,10 @@ mod structs;
 mod transport;
 mod views;
 
-use bootstrap::bootstrap;
-use config::{cfg, install};
+use bootstrap::{bootstrap, cfg, install, load_config};
 use ctx::Ctx;
 use leptos::context::{provide_context, use_context};
-use structs::vendored::config::app::AppConfig;
+use std::path::Path;
 use transport::http::vendored::middleware::*;
 use transport::leptos::vendored::app::{shell, App};
 
@@ -41,19 +39,19 @@ async fn main() {
     }
     cata_log::init_tracing();
 
-    let app_config = match AppConfig::load() {
+    let app_config = match load_config(Path::new("catalyst.toml")) {
         Ok(c) => c,
         Err(e) => {
-            cata_log!(Error, format!("AppConfig load failed: {}", e));
+            cata_log!(Error, format!("config load failed: {}", e));
             std::process::exit(1);
         }
     };
     if let Err(e) = install(app_config) {
-        cata_log!(Error, format!("AppConfig install failed: {}", e));
+        cata_log!(Error, format!("config install failed: {}", e));
         std::process::exit(1);
     }
 
-    bootstrap(cfg(), MIGRATIONS).await;
+    bootstrap(MIGRATIONS).await;
     cata_log!(Info, "Starting Axum server...");
 
     let leptos_conf = match leptos::prelude::get_configuration(None) {

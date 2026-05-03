@@ -1,6 +1,5 @@
 use catalyst::{
     meltdown::MeltType,
-    structs::vendored::config::pagination::PaginationConfig,
     structs::vendored::list_query::{ListQuery, ListResponse, Sort, SortDirection},
 };
 use std::sync::Once;
@@ -10,12 +9,8 @@ static CFG_ONCE: Once = Once::new();
 fn ensure_cfg() {
     CFG_ONCE.call_once(|| unsafe {
         std::env::set_var("DATABASE_URL", "postgres://localhost/__unused__");
-        std::env::set_var("DATABASE_MAX_POOL_SIZE", "4");
-        std::env::set_var("SESSION_TTL_SECS", "604800");
-        std::env::set_var("SESSION_COOKIE_NAME", "session");
-        std::env::set_var("APP_DEMO_SETTING", "test");
-        let cfg = catalyst::structs::vendored::config::app::AppConfig::load().expect("load cfg");
-        let _ = catalyst::config::install(cfg);
+        let cfg = catalyst::bootstrap::load_config(std::path::Path::new("catalyst.toml")).expect("load cfg");
+        let _ = catalyst::bootstrap::install(cfg);
     });
 }
 
@@ -23,8 +18,8 @@ fn ensure_cfg() {
 fn defaults_when_query_empty() {
     ensure_cfg();
     let q = ListQuery::from_query_str("").expect("empty query is valid");
-    assert_eq!(q.page, PaginationConfig::DEFAULTS.default_page);
-    assert_eq!(q.page_size, PaginationConfig::DEFAULTS.default_page_size);
+    assert_eq!(q.page, catalyst::bootstrap::cfg().pagination.default_page);
+    assert_eq!(q.page_size, catalyst::bootstrap::cfg().pagination.default_page_size);
     assert!(q.sort.is_empty());
     assert!(q.filter.is_empty());
 }
@@ -40,7 +35,7 @@ fn parses_page_and_page_size() {
 #[test]
 fn page_size_clamps_to_max() {
     ensure_cfg();
-    let max = PaginationConfig::DEFAULTS.max_page_size;
+    let max = catalyst::bootstrap::cfg().pagination.max_page_size;
     let q = ListQuery::from_query_str(&format!("page_size={}", max + 999)).unwrap();
     assert_eq!(q.page_size, max);
 }

@@ -5,7 +5,7 @@ use axum::{
 };
 use catalyst::{
     ctx::{Ctx, CtxPool},
-    structs::vendored::config::app::AppConfig,
+    structs::vendored::config::AppConfig,
     transport::ws::vendored::{registry::Registry, router::router},
 };
 use diesel_async::{
@@ -20,12 +20,8 @@ static CFG_ONCE: Once = Once::new();
 fn ensure_cfg() {
     CFG_ONCE.call_once(|| unsafe {
         std::env::set_var("DATABASE_URL", "postgres://localhost/__catablast_unused__");
-        std::env::set_var("DATABASE_MAX_POOL_SIZE", "4");
-        std::env::set_var("SESSION_TTL_SECS", "604800");
-        std::env::set_var("SESSION_COOKIE_NAME", "session");
-        std::env::set_var("APP_DEMO_SETTING", "test");
-        let cfg = AppConfig::load().expect("load cfg");
-        let _ = catalyst::config::install(cfg);
+        let cfg = catalyst::bootstrap::load_config(std::path::Path::new("catalyst.toml")).expect("load cfg");
+        let _ = catalyst::bootstrap::install(cfg);
     });
 }
 

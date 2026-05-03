@@ -1,9 +1,11 @@
 use leptos::prelude::*;
 
-use crate::structs::vendored::config::ui::UiConfig;
+use crate::cfg;
 use crate::structs::vendored::leptos::Theme;
 
-const THEME_COOKIE: &str = UiConfig::DEFAULT_THEME_COOKIE_NAME;
+fn theme_cookie() -> &'static str {
+    cfg().ui.theme_cookie_name.as_str()
+}
 
 pub fn provide_theme_store() -> RwSignal<Theme> {
     let initial = boot_theme();
@@ -62,7 +64,7 @@ pub fn ssr_resolve_theme() -> Theme {
             return Theme::System;
         }
     };
-    match cookie_value_from_header(raw, THEME_COOKIE) {
+    match cookie_value_from_header(raw, theme_cookie()) {
         Some(value) => Theme::from_cookie(&value),
         None => Theme::System,
     }
@@ -123,7 +125,7 @@ fn read_theme_from_document_cookie() -> Option<Theme> {
             Some(pair) => pair,
             None => continue,
         };
-        if name == THEME_COOKIE {
+        if name == theme_cookie() {
             let v = value.trim();
             if v.is_empty() {
                 return None;
@@ -173,7 +175,7 @@ fn write_theme_cookie(theme: Theme) {
             return;
         }
     };
-    let value = format!("{}={}; SameSite=Lax; Path=/; Max-Age=31536000", THEME_COOKIE, theme.as_str());
+    let value = format!("{}={}; SameSite=Lax; Path=/; Max-Age=31536000", theme_cookie(), theme.as_str());
     if let Err(err) = html_doc.set_cookie(&value) {
         MeltDown::new(MeltType::Unexpected("theme_cookie_write".to_string()), format!("document.cookie write failed: {:?}", err)).log();
     }

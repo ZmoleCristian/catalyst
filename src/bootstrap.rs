@@ -1,14 +1,65 @@
+use std::{path::Path, sync::OnceLock};
+
 use diesel::{Connection, PgConnection};
 use diesel_migrations::EmbeddedMigrations;
 
 use crate::{
     cata_log,
     database::{auto_migrate, db},
-    structs::vendored::{config::app::AppConfig, fuses::registry::FuseRegistry},
+    meltdown::*,
+    structs::vendored::{config::AppConfig, fuses::registry::FuseRegistry},
     transport::fuses,
 };
 
-pub async fn bootstrap(cfg: &AppConfig, migrations: EmbeddedMigrations) {
+static APP_CONFIG: OnceLock<AppConfig> = OnceLock::new();
+
+pub fn cfg() -> &'static AppConfig {
+    let Some(c) = APP_CONFIG.get() else {
+        cata_log!(Error, "AppConfig not installed — call bootstrap::load_config() first");
+        panic!("AppConfig not installed — call bootstrap::load_config() first");
+    };
+    c
+}
+
+pub fn install(cfg: AppConfig) -> Result<(), MeltDown> {
+    match APP_CONFIG.set(cfg) {
+        Ok(()) => Ok(()),
+        Err(returned) => {
+            drop(returned);
+            Err(MeltDown::new(MeltType::ConfigurationError, "AppConfig already installed"))
+        }
+    }
+}
+
+pub fn load_config(toml_path: &Path) -> Result<AppConfig, MeltDown> {
+    let raw = std::fs::read_to_string(toml_path).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("read {}: {}", toml_path.display(), e)).with_source(e))?;
+    let mut cfg: AppConfig = toml::from_str(&raw).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("parse {}: {}", toml_path.display(), e)).with_source(e))?;
+
+    cfg.database.url = required_env("DATABASE_URL")?;
+
+    if cfg.features.email {
+        let mut email = match cfg.email.take() {
+            Some(e) => e,
+            None => return Err(MeltDown::new(MeltType::ConfigurationError, "features.email=true but [email] section missing in catalyst.toml")),
+        };
+        email.host = required_env("SMTP_HOST")?;
+        email.user = required_env("SMTP_USER")?;
+        email.pass = required_env("SMTP_PASS")?;
+        email.from = required_env("SMTP_FROM")?;
+        cfg.email = Some(email);
+    } else {
+        cfg.email = None;
+    }
+
+    Ok(cfg)
+}
+
+fn required_env(key: &str) -> Result<String, MeltDown> {
+    std::env::var(key).map_err(|e| MeltDown::new(MeltType::EnvironmentError, format!("required env var {} not set: {}", key, e)))
+}
+
+pub async fn bootstrap(migrations: EmbeddedMigrations) {
+    let cfg = cfg();
     cata_log!(Info, "Starting Catalyst bootstrap...");
     cata_log!(Info, "Running pending migrations");
     let mut sync_conn = match PgConnection::establish(&cfg.database.url) {

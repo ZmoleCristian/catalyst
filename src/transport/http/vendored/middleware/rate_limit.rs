@@ -7,7 +7,7 @@ use axum::{
     Router,
 };
 
-use crate::{config::cfg, meltdown::MeltDown, structs::vendored::services::rate_limit::RateLimit};
+use crate::{bootstrap::cfg, meltdown::MeltDown, structs::vendored::services::rate_limit::RateLimit};
 
 pub fn with_auth_rate_limit<S: Clone + Send + Sync + 'static>(router: Router<S>) -> Router<S> {
     let limiter: Arc<RateLimit> = Arc::new(RateLimit::new());

@@ -4,14 +4,9 @@ use leptos::prelude::*;
 use stylance::import_crate_style;
 
 pub use crate::structs::vendored::leptos::{FilterDef, FilterKind};
-#[cfg(target_arch = "wasm32")]
-use crate::structs::vendored::config::ui::UiConfig;
 use crate::views::signals::vendored::use_url_list_state;
 
 import_crate_style!(style, "src/views/components/vendored/filter_bar.module.scss");
-
-#[cfg(target_arch = "wasm32")]
-const DEBOUNCE_MS: u32 = UiConfig::DEFAULT_FILTER_DEBOUNCE_MS;
 
 fn placeholder_or_empty(input: Option<&String>) -> String {
     let mut out = String::new();
@@ -125,7 +120,7 @@ fn setup_text_debounce(local: RwSignal<String>, column: String, filter_signal: R
         }
         let column_inner = column.clone();
         let timer_for_callback = timer_slot.clone();
-        let new_timeout = gloo_timers::callback::Timeout::new(DEBOUNCE_MS, move || {
+        let new_timeout = gloo_timers::callback::Timeout::new(crate::cfg().ui.filter_debounce_ms, move || {
             apply_filter_value(filter_signal, page_signal, column_inner.clone(), value.clone());
             timer_for_callback.borrow_mut().take();
         });

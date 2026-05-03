@@ -6,7 +6,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::{
     cata_log,
-    config::cfg,
+    bootstrap::cfg,
     meltdown::{MeltDown, MeltType},
     transport::ws::vendored::{
         auth,

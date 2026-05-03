@@ -9,7 +9,7 @@ use axum::{
 };
 use tokio::time::timeout;
 
-use crate::{cata_log, config::cfg, meltdown::MeltDown, Ctx};
+use crate::{cata_log, bootstrap::cfg, meltdown::MeltDown, Ctx};
 
 pub fn router() -> Router<Ctx> {
     Router::new().route("/healthz", get(handler))

@@ -6,7 +6,7 @@ use std::{
 use crate::{
     cata_log,
     meltdown::{MeltDown, MeltType},
-    structs::vendored::{config::storage::StorageConfig, services::storage::*},
+    structs::vendored::{config::StorageConfig, services::storage::*},
 };
 
 impl Storage {

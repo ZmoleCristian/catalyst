@@ -21,6 +21,7 @@ thiserror = "1.0"
 tracing = "0.1.41"
 icondata = "0.5"
 uuid = { version = "1.8.0", features = ["v4", "serde"] }
+toml = "0.8.20"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 leptos = { version = "0.7", features = ["ssr"] }
@@ -42,7 +43,6 @@ tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.5", features = ["fs", "cors", "trace"] }
 anyhow = "1.0"
 tokio = { version = "1.40.0", features = ["full"] }
-toml = "0.8.20"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 notify = "5.0.0"
 rand = "0.8.5"

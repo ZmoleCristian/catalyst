@@ -181,11 +181,14 @@ mod live {
     use leptos::prelude::*;
 
     use crate::meltdown::{MeltDown, MeltType};
-    use crate::structs::vendored::config::ws::WsConfig;
     use crate::structs::vendored::leptos::{ReactiveSignal, WasmCleanup};
 
-    const BACKOFF_INITIAL_MS: u32 = WsConfig::DEFAULTS.backoff_initial_ms;
-    const BACKOFF_CAP_MS: u32 = WsConfig::DEFAULTS.backoff_cap_ms;
+    fn backoff_initial_ms() -> u32 {
+        crate::cfg().ws.backoff_initial_ms
+    }
+    fn backoff_cap_ms() -> u32 {
+        crate::cfg().ws.backoff_cap_ms
+    }
 
     pub(super) fn wire<T, F, Fut>(loader: F, signal: ReactiveSignal<T>, topic: &'static str)
     where
@@ -207,19 +210,19 @@ mod live {
             let loader = loader.clone();
             let cancelled = Rc::clone(&cancelled);
             async move {
-                let mut backoff_ms = BACKOFF_INITIAL_MS;
+                let mut backoff_ms = backoff_initial_ms();
                 while !cancelled.get() {
                     match connect_and_pump(topic, loader.clone(), signal, Rc::clone(&cancelled)).await {
                         Ok(()) => {
                             if cancelled.get() {
                                 break;
                             }
-                            backoff_ms = BACKOFF_INITIAL_MS;
+                            backoff_ms = backoff_initial_ms();
                         }
                         Err(err) => {
                             err.log();
                             TimeoutFuture::new(backoff_ms).await;
-                            backoff_ms = (backoff_ms.saturating_mul(2)).min(BACKOFF_CAP_MS);
+                            backoff_ms = (backoff_ms.saturating_mul(2)).min(backoff_cap_ms());
                         }
                     }
                 }

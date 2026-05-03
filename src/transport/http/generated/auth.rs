@@ -8,7 +8,7 @@ use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 
 use crate::{
     cata_log,
-    config::cfg,
+    bootstrap::cfg,
     flows::generated::auth,
     meltdown::*,
     structs::{

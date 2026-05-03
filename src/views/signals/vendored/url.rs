@@ -152,17 +152,15 @@ pub fn use_url_list_state() -> UrlListState {
     }
 }
 
-use crate::structs::vendored::config::pagination::PaginationConfig;
-
 fn clamp_page(p: u64) -> u32 {
-    let n = if p == 0 { PaginationConfig::DEFAULTS.default_page as u64 } else { p };
+    let n = if p == 0 { crate::cfg().pagination.default_page as u64 } else { p };
     n.min(u32::MAX as u64) as u32
 }
 
 fn clamp_page_size(ps: u64) -> u32 {
-    let max = PaginationConfig::DEFAULTS.max_page_size as u64;
+    let max = crate::cfg().pagination.max_page_size as u64;
     let n = match ps {
-        0 => PaginationConfig::DEFAULTS.default_page_size as u64,
+        0 => crate::cfg().pagination.default_page_size as u64,
         n if n > max => max,
         n => n,
     };
@@ -170,7 +168,7 @@ fn clamp_page_size(ps: u64) -> u32 {
 }
 
 fn read_page(map: &leptos_router::params::ParamsMap) -> u64 {
-    let default_page = PaginationConfig::DEFAULTS.default_page as u64;
+    let default_page = crate::cfg().pagination.default_page as u64;
     let Some(s) = map.get_str("page") else {
         return default_page;
     };
@@ -188,8 +186,8 @@ fn read_page(map: &leptos_router::params::ParamsMap) -> u64 {
 }
 
 fn read_page_size(map: &leptos_router::params::ParamsMap) -> u64 {
-    let default_page_size = PaginationConfig::DEFAULTS.default_page_size as u64;
-    let max_page_size = PaginationConfig::DEFAULTS.max_page_size as u64;
+    let default_page_size = crate::cfg().pagination.default_page_size as u64;
+    let max_page_size = crate::cfg().pagination.max_page_size as u64;
     let Some(s) = map.get_str("page_size") else {
         return default_page_size;
     };
@@ -319,10 +317,10 @@ fn push_list_to_url(page: u64, page_size: u64, sort: Option<&str>, filter: &Hash
     }
 
     let mut emitted: Vec<(String, String)> = preserved;
-    if page != PaginationConfig::DEFAULTS.default_page as u64 {
+    if page != crate::cfg().pagination.default_page as u64 {
         emitted.push(("page".to_string(), page.to_string()));
     }
-    if page_size != PaginationConfig::DEFAULTS.default_page_size as u64 {
+    if page_size != crate::cfg().pagination.default_page_size as u64 {
         emitted.push(("page_size".to_string(), page_size.to_string()));
     }
     match sort {
