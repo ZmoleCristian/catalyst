@@ -1,8 +1,12 @@
+#[cfg(not(target_arch = "wasm32"))]
 use diesel::{prelude::*, Queryable};
 use serde::{Deserialize, Serialize};
 
-use crate::{database::schema::users, structs::generated::UserRole};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::database::schema::users;
+use crate::structs::generated::UserRole;
 
+#[cfg(not(target_arch = "wasm32"))]
 #[derive(Queryable, QueryableByName, Selectable, Debug, Clone, Identifiable, Serialize, Deserialize)]
 #[diesel(table_name = users)]
 pub struct User {
@@ -15,6 +19,7 @@ pub struct User {
     pub deleted_at: Option<i64>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[derive(Insertable, Debug, Clone)]
 #[diesel(table_name = users)]
 pub struct NewUser {
@@ -29,6 +34,7 @@ pub struct UserPublic {
     pub role: UserRole,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl From<&User> for UserPublic {
     fn from(u: &User) -> Self {
         Self {
@@ -39,6 +45,7 @@ impl From<&User> for UserPublic {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl From<User> for UserPublic {
     fn from(u: User) -> Self {
         Self { id: u.id, email: u.email, role: u.role }

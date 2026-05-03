@@ -3,7 +3,7 @@ pub mod generated;
 pub mod vendored;
 
 pub use vendored::auth::SessionContext;
-pub use generated::UserRole;
+pub use generated::{UserPublic, UserRole};
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use vendored::auth::{NewSession, Session};
@@ -11,7 +11,7 @@ pub use vendored::auth::{NewSession, Session};
 #[cfg(not(target_arch = "wasm32"))]
 pub use generated::{
     auth::{AuthResponse, LoginBody, LoginInput, LoginOutput, RegisterBody, RegisterInput, RegisterOutput},
-    users::{NewUser, User, UserPublic},
+    users::{NewUser, User},
 };
 
 pub use vendored::list_query::*;

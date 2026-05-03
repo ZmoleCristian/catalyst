@@ -1,21 +1,26 @@
-// AUTO-GENERATED from src/database/migrations/2026-04-26-000001_users_and_sessions/up.sql @ ed9086b614a858bbb4995100cbc1b7b39aa208f2f46ce2f10b82ea686eb46b5d
-//
-// Do not edit by hand. Run `blast gen all` after mutating state.
-
-use std::io::Write;
-
-use diesel::backend::Backend;
-use diesel::deserialize::{self, FromSql, FromSqlRow};
-use diesel::expression::AsExpression;
-use diesel::pg::Pg;
-use diesel::serialize::{self, IsNull, Output, ToSql};
 use serde::{Deserialize, Serialize};
 
+#[cfg(not(target_arch = "wasm32"))]
+use std::io::Write;
+
+#[cfg(not(target_arch = "wasm32"))]
+use diesel::backend::Backend;
+#[cfg(not(target_arch = "wasm32"))]
+use diesel::deserialize::{self, FromSql, FromSqlRow};
+#[cfg(not(target_arch = "wasm32"))]
+use diesel::expression::AsExpression;
+#[cfg(not(target_arch = "wasm32"))]
+use diesel::pg::Pg;
+#[cfg(not(target_arch = "wasm32"))]
+use diesel::serialize::{self, IsNull, Output, ToSql};
+
+#[cfg(not(target_arch = "wasm32"))]
 use crate::database::schema::sql_types::UserRole as UserRoleSqlType;
 use crate::meltdown::*;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, AsExpression, FromSqlRow, Serialize, Deserialize)]
-#[diesel(sql_type = UserRoleSqlType)]
+#[cfg_attr(not(target_arch = "wasm32"), derive(AsExpression, FromSqlRow))]
+#[cfg_attr(not(target_arch = "wasm32"), diesel(sql_type = UserRoleSqlType))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum UserRole {
     Admin,
     Member,
@@ -38,6 +43,7 @@ impl UserRole {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl FromSql<UserRoleSqlType, Pg> for UserRole {
     fn from_sql(bytes: <Pg as Backend>::RawValue<'_>) -> deserialize::Result<Self> {
         match bytes.as_bytes() {
@@ -48,6 +54,7 @@ impl FromSql<UserRoleSqlType, Pg> for UserRole {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl ToSql<UserRoleSqlType, Pg> for UserRole {
     fn to_sql<'b>(&'b self, out: &mut Output<'b, '_, Pg>) -> serialize::Result {
         out.write_all(self.as_str().as_bytes())?;
