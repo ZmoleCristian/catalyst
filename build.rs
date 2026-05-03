@@ -194,8 +194,7 @@ fn rule_help(rule: &str) -> &'static str {
         "DEAD:21" => concat!(
             "every form of comment (//, ///, //!, /* */, /** */, /*! */) is banned in src/.\n",
             "    names, types, and commit messages are the documentation. if a reader needs a comment to follow the code, refactor: smaller fns, better names, named constants.\n",
-            "    one exception: files under a `generated/` segment may have a leading comment header (auto-gen warning + hash marker) BEFORE any non-comment code. once code starts, the rest of the file is back under \
-             the total ban.",
+            "    rule applies uniformly under generated/ — codegen must emit comment-free files; stale-detection lives in the codegen manifest.",
         ),
         "STRUCTS:22" => concat!(
             "data definitions (`struct`, `enum`) live in src/structs/.\n",
@@ -399,7 +398,7 @@ fn verify_flow_crank_invariants() {
     assert!(run_check("flows/auth/mod.rs", mod_rs).is_empty(), "mod.rs under flows must skip");
 
     let generated = "pub async fn run(ctx: &Ctx) -> Result<(), MeltDown> {\n    Ok(())\n}\n";
-    assert!(run_check("flows/generated/users/list.rs", generated).is_empty(), "generated/ flows skipped");
+    assert!(!run_check("flows/generated/users/list.rs", generated).is_empty(), "FLOW:24 fires uniformly under generated/ — codegen must emit Crank::*");
 
     let no_run_fn = "pub fn helper() {}\n";
     assert!(run_check("flows/auth/probe.rs", no_run_fn).is_empty(), "no `pub async fn run` → no hit");
@@ -623,9 +622,6 @@ fn check_flow_crank_declaration(rel: &Path, content: &str, hits: &mut Vec<Hit>) 
     }
     let file_name = rel.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
     if file_name == "mod.rs" {
-        return;
-    }
-    if path_str.contains("/generated/") {
         return;
     }
     let Some(run_pos) = content.find("pub async fn run(") else {
@@ -1771,7 +1767,7 @@ fn check_no_comments(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     let mut in_raw_str = false;
     let mut raw_hashes = 0usize;
     let mut in_block = false;
-    let is_generated = is_generated_path(rel);
+    let allows_diesel_header = is_diesel_schema_file(rel);
     let mut seen_code = false;
 
     while i < bytes.len() {
@@ -1848,8 +1844,7 @@ fn check_no_comments(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
         if b == b'/' && i + 1 < bytes.len() {
             let next = bytes[i + 1];
             if next == b'/' {
-                let allow = is_generated && !seen_code;
-                if !allow {
+                if !(allows_diesel_header && !seen_code) {
                     hit(hits, "DEAD:21", rel, line);
                 }
                 while i < bytes.len() && bytes[i] != b'\n' {
@@ -1858,8 +1853,7 @@ fn check_no_comments(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
                 continue;
             }
             if next == b'*' {
-                let allow = is_generated && !seen_code;
-                if !allow {
+                if !(allows_diesel_header && !seen_code) {
                     hit(hits, "DEAD:21", rel, line);
                 }
                 in_block = true;
@@ -1874,12 +1868,9 @@ fn check_no_comments(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     }
 }
 
-fn is_generated_path(rel: &Path) -> bool {
-    let s = rel.to_string_lossy();
-    if s.contains("/generated/") || s.starts_with("generated/") || s.contains("\\generated\\") || s.starts_with("generated\\") {
-        return true;
-    }
-    matches!(s.as_ref(), "database/schema.rs")
+fn is_diesel_schema_file(rel: &Path) -> bool {
+    let s = rel.to_string_lossy().replace('\\', "/");
+    s == "database/schema.rs"
 }
 
 fn is_data_definition_allowed_file(rel: &Path) -> bool {
@@ -1934,20 +1925,6 @@ fn skip_line_for_leptos_scan(trimmed: &str, in_block_comment: &mut bool) -> bool
     }
     false
 }
-
-// LEPTOS:1-10 lint family — policy on `generated/` skip is INTENTIONALLY split:
-//
-// - Rules that target user-authoring discipline (LEPTOS:7 optimistic_update_in_custom,
-//   LEPTOS:8 local_list_state, LEPTOS:9 local_dialog_state) SKIP `/generated/` —
-//   codegen emits the canonical patterns; the rule only catches hand-written drift.
-// - Rules that encode always-true visual/architectural invariants (LEPTOS:1 inline
-//   style, LEPTOS:2 hex/rgb/hsl, LEPTOS:3 raw px, LEPTOS:4 PageShell-required,
-//   LEPTOS:5 hardcoded route paths, LEPTOS:6 loading spinner) apply EVERYWHERE.
-//   If generated code violates one, that's a codegen bug we want to surface.
-//
-// Don't "uniformize" by adding a generated/ skip to all of them — you'd hide
-// codegen-template bugs in the CSS/arch class. Don't strip the existing skips
-// either — you'd false-positive on intentional codegen patterns.
 
 fn check_leptos_inline_style(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
@@ -2275,9 +2252,6 @@ fn check_leptos_optimistic_update_in_custom(rel: &Path, content: &str, hits: &mu
     if !path_under(rel, "transport/leptos/pages/") && !path_under(rel, "views/components/") {
         return;
     }
-    if path_contains_segment(rel, "generated") {
-        return;
-    }
     let lines: Vec<&str> = content.lines().collect();
     let mut idx = 0usize;
     while idx < lines.len() {
@@ -2388,9 +2362,6 @@ fn check_leptos_local_list_state(rel: &Path, content: &str, hits: &mut Vec<Hit>)
     if path_str.ends_with("views/signals/vendored/url.rs") {
         return;
     }
-    if path_contains_segment(rel, "generated") {
-        return;
-    }
     let mut in_block_comment = false;
     for (line_no, raw) in content.lines().enumerate() {
         let trimmed = raw.trim();
@@ -2405,9 +2376,6 @@ fn check_leptos_local_list_state(rel: &Path, content: &str, hits: &mut Vec<Hit>)
 
 fn check_leptos_local_dialog_state(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     if !path_under(rel, "transport/leptos/pages/") && !path_under(rel, "views/components/") {
-        return;
-    }
-    if path_contains_segment(rel, "generated") {
         return;
     }
     let lines: Vec<&str> = content.lines().collect();
