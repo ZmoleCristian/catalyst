@@ -7,7 +7,7 @@ import_crate_style!(style, "src/views/components/vendored/cells/badge.module.scs
 
 #[component]
 pub fn BadgeCell(
-    text: String,
+    #[prop(into)] text: Signal<String>,
     #[prop(default = BadgeColor::Default)] color: BadgeColor,
 ) -> impl IntoView {
     let cls = match color {
@@ -18,7 +18,7 @@ pub fn BadgeCell(
         BadgeColor::Info => format!("{} {}", style::badge, style::info),
     };
     view! {
-        <span class=cls>{text}</span>
+        <span class=cls>{move || text.get()}</span>
     }
 }
 
