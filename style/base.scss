@@ -102,3 +102,204 @@ button:disabled {
     border-left-color: var(--app-color-brand);
     font-weight: 600;
 }
+
+// Codegen CRUD pages — shared chrome class names used by
+// `src/transport/leptos/pages/generated/<r>/{list,detail,create,edit}.rs`.
+// Codegen output never imports stylance; rules live globally here.
+.crud-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--app-space-md);
+    margin: var(--app-space-md) 0;
+    flex-wrap: wrap;
+}
+
+.crud-toolbar__title {
+    margin: 0;
+    font-size: var(--app-fs-2xl);
+    font-weight: 600;
+    color: var(--app-color-fg);
+}
+
+.crud-toolbar__subtitle {
+    margin: 0;
+    font-size: var(--app-fs-sm);
+    color: var(--app-color-fg-muted);
+}
+
+.crud-toolbar__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-sm);
+    flex-wrap: wrap;
+}
+
+.crud-row {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-md);
+    flex-wrap: wrap;
+}
+
+.crud-row--end {
+    justify-content: flex-end;
+}
+
+.crud-id-link {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+    color: var(--app-color-brand);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.crud-id-link:hover {
+    text-decoration: underline;
+}
+
+.crud-page__breadcrumb {
+    margin-bottom: var(--app-space-sm);
+}
+
+.crud-meta {
+    color: var(--app-color-fg-muted);
+    font-size: var(--app-fs-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+// AdminCrudMenu — emitted by leptos_admin codegen at
+// `src/views/components/generated/admin/admin_crud_menu.rs`.
+.admin-crud-menu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--app-space-md);
+}
+
+.admin-crud-menu__resource {
+    border: 0.0625rem solid var(--app-color-border);
+    border-radius: var(--app-radius-md);
+    padding: var(--app-space-md);
+    background: var(--app-color-surface);
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-sm);
+}
+
+.admin-crud-menu__title {
+    margin: 0;
+    font-size: var(--app-fs-md);
+    font-weight: 600;
+    color: var(--app-color-fg);
+}
+
+.admin-crud-menu__actions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-sm);
+}
+
+.admin-crud-menu__actions li {
+    margin: 0;
+}
+
+.admin-crud-menu__link {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--app-space-xs) var(--app-space-sm);
+    font-size: var(--app-fs-sm);
+    color: var(--app-color-fg-muted);
+    text-decoration: none;
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border);
+    background: var(--app-color-bg);
+}
+
+.admin-crud-menu__link:hover {
+    color: var(--app-color-brand);
+    border-color: var(--app-color-brand);
+    background: color-mix(in oklch, var(--app-color-brand) 6%, transparent);
+}
+
+.admin-crud-menu__link--hint {
+    color: var(--app-color-fg-muted);
+    border-style: dashed;
+    cursor: default;
+}
+
+.admin-crud-menu__link--hint:hover {
+    color: var(--app-color-fg-muted);
+    border-color: var(--app-color-border);
+    background: var(--app-color-bg);
+}
+
+.admin-crud-menu--empty {
+    color: var(--app-color-fg-muted);
+    font-size: var(--app-fs-sm);
+    padding: var(--app-space-lg);
+    text-align: center;
+    border: 0.0625rem dashed var(--app-color-border);
+    border-radius: var(--app-radius-md);
+}
+
+// Codegen forms — emitted by leptos_forms at
+// `src/views/components/generated/forms/<r>/{create,edit}_form.rs`.
+.crud-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-md);
+    max-width: 36rem;
+}
+
+.crud-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-xs);
+}
+
+.crud-form__label {
+    font-size: var(--app-fs-xs);
+    font-weight: 600;
+    color: var(--app-color-fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.crud-form__field input,
+.crud-form__field select,
+.crud-form__field textarea {
+    width: 100%;
+}
+
+.crud-form__field textarea {
+    min-height: 6rem;
+    resize: vertical;
+}
+
+.crud-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--app-space-sm);
+    margin-top: var(--app-space-sm);
+    padding-top: var(--app-space-md);
+    border-top: 0.0625rem solid var(--app-color-border);
+}
+
+.crud-form__submit {
+    background: var(--app-color-brand);
+    color: var(--app-color-surface);
+    border-color: var(--app-color-brand);
+    font-weight: 600;
+    padding: var(--app-space-sm) var(--app-space-lg);
+}
+
+.crud-form__submit:hover:not(:disabled) {
+    background: color-mix(in oklch, var(--app-color-brand) 88%, white 12%);
+    border-color: color-mix(in oklch, var(--app-color-brand) 88%, white 12%);
+}

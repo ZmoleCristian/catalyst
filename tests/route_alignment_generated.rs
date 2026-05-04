@@ -1,7 +1,3 @@
-// AUTO-GENERATED from storage/blast/state/app.ron @ c196c9b8f01e3089f6efceef8e0b434aa0652e9351ec4f2f7b42fca54207b6f1
-//
-// Do not edit by hand. Run `blast gen all` after mutating state.
-
 //! Asserts every generated `path!(...)` literal equals the canonical
 //! `RouteName::*` enum path for the same resource. Drift between the macro
 //! literal in `src/transport/leptos/routes/generated/table.rs` and the enum
@@ -11,6 +7,24 @@
 use catalyst::structs::vendored::leptos::RouteName;
 
 #[test]
-fn no_generated_routes() {
-    // Intentionally empty — no resources at gen_level >= Pages.
+fn postari_list_path_matches_enum() {
+    assert_eq!(RouteName::ResourceList("postari").path().as_ref(), "/postari");
 }
+
+#[test]
+fn postari_create_path_matches_enum() {
+    assert_eq!(RouteName::ResourceCreate("postari").path().as_ref(), "/postari/new");
+}
+
+#[test]
+fn postari_edit_path_matches_enum() {
+    // `path!("/postari/:id/edit")` is a leptos_router param literal; substitute :id with 42 to compare.
+    assert_eq!(RouteName::ResourceEdit("postari", 42).path().as_ref(), "/postari/42/edit");
+}
+
+#[test]
+fn postari_detail_path_matches_enum() {
+    // `path!("/postari/:id")` is a leptos_router param literal; substitute :id with 42 to compare.
+    assert_eq!(RouteName::ResourceDetail("postari", 42).path().as_ref(), "/postari/42");
+}
+

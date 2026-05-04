@@ -4,3 +4,10 @@ pub mod list;
 pub mod select;
 pub mod stat;
 pub mod table;
+
+pub use detail::DetailBuilder;
+pub use form::FormBuilder;
+pub use list::ListBuilder;
+pub use select::SelectBuilder;
+pub use stat::StatBuilder;
+pub use table::TableBuilder;

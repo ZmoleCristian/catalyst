@@ -1,0 +1,22 @@
+.permalink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-1);
+  padding: var(--app-space-1) var(--app-space-2);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-surface-2);
+  color: var(--app-text-muted);
+  font-size: var(--app-fs-sm);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--app-motion-fast);
+}
+
+.permalink:hover {
+  background: var(--app-surface-3);
+  color: var(--app-text);
+}
+
+.label {
+  white-space: nowrap;
+}

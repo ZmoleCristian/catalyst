@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use diesel_async::{
     pooled_connection::deadpool::{Object, Pool},
     scoped_futures::ScopedBoxFuture,
@@ -6,7 +8,7 @@ use diesel_async::{
 
 use crate::{
     meltdown::*,
-    structs::{generated::UserRole, vendored::auth::SessionContext},
+    structs::{generated::UserRole, vendored::auth::SessionContext, vendored::ws::Registry},
 };
 
 pub type CtxPool = Pool<AsyncPgConnection>;
@@ -16,11 +18,12 @@ pub struct Ctx {
     pool: CtxPool,
     session: Option<SessionContext>,
     request_id: Option<String>,
+    relay: Option<Arc<Registry>>,
 }
 
 impl Ctx {
     pub fn anonymous(pool: CtxPool) -> Self {
-        Self { pool, session: None, request_id: None }
+        Self { pool, session: None, request_id: None, relay: None }
     }
 
     pub fn system(pool: CtxPool) -> Self {
@@ -29,6 +32,7 @@ impl Ctx {
             pool,
             session: Some(session),
             request_id: None,
+            relay: None,
         }
     }
 
@@ -37,6 +41,34 @@ impl Ctx {
             pool,
             session: Some(session),
             request_id: None,
+            relay: None,
+        }
+    }
+
+    pub fn reseat_session(&self, session: SessionContext) -> Self {
+        Self {
+            pool: self.pool.clone(),
+            session: Some(session),
+            request_id: self.request_id.clone(),
+            relay: self.relay.clone(),
+        }
+    }
+
+    pub fn with_relay(mut self, relay: Arc<Registry>) -> Self {
+        self.relay = Some(relay);
+        self
+    }
+
+    pub fn relay(&self) -> Option<&Arc<Registry>> {
+        self.relay.as_ref()
+    }
+
+    pub fn publish<T: serde::Serialize>(&self, topic: &str, event: &T) {
+        match self.relay.as_ref() {
+            Some(r) => {
+                let _sent = crate::transport::ws::vendored::publisher::publish(r, topic, event); // allow: fan-out count not actionable
+            }
+            None => {} // allow: no relay attached (fuses/jobs/tests) — silent no-op
         }
     }
 

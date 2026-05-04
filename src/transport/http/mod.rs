@@ -1,5 +1,6 @@
 pub mod custom;
 pub mod generated;
+pub mod router;
 pub mod vendored;
 
-pub use vendored::router::router;
+pub use router::router;

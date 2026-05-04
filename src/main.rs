@@ -28,7 +28,7 @@ use ctx::Ctx;
 use leptos::context::{provide_context, use_context};
 use std::path::Path;
 use transport::http::vendored::middleware::*;
-use transport::leptos::vendored::app::{shell, App};
+use transport::leptos::app::{shell, App};
 
 const MIGRATIONS: EmbeddedMigrations = embed_migrations!("src/database/migrations");
 
@@ -85,8 +85,8 @@ async fn main() {
 }
 
 async fn create_app(leptos_options: LeptosOptions) -> Router {
-    let ctx = Ctx::anonymous(database::db::pool().clone());
     let registry = transport::ws::Registry::new();
+    let ctx = Ctx::anonymous(database::db::pool().clone()).with_relay(Arc::clone(&registry));
     let api_routes = transport::http::router(ctx.clone());
     let ws_routes = transport::ws::vendored::router::router(ctx.clone(), Arc::clone(&registry));
 
@@ -143,7 +143,7 @@ fn resolve_request_ctx(base: &Ctx) -> Ctx {
         })
     });
     match session_opt {
-        Some(session) => Ctx::with_session(pool, session),
+        Some(session) => base.reseat_session(session),
         None => base.clone(),
     }
 }

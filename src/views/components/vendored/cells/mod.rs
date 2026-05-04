@@ -1,5 +1,6 @@
 pub mod badge;
 pub mod bool;
+pub mod crud;
 pub mod date;
 pub mod duration;
 pub mod empty;

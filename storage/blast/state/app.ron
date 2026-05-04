@@ -23,6 +23,20 @@ AppState(
             ),
           ],
         ),
+        Section(
+          key: "resources",
+          label: "Resources",
+          icon: "folder",
+          roles: None,
+          entries: [
+            Entry(
+              route: "postari.list",
+              label: Some("Postari"),
+              icon: None,
+              roles: None,
+            ),
+          ],
+        ),
       ],
     )),
     "pages": Pages([

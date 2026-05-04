@@ -1,6 +1,4 @@
-pub mod app;
 pub mod data;
-pub mod pages;
 pub mod routes;
 
 #[cfg(target_arch = "wasm32")]

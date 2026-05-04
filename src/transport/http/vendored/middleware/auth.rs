@@ -66,7 +66,7 @@ pub async fn request_ctx_middleware(State(ctx): State<Ctx>, mut request: Request
                 span.record("session_id", session_ctx.session_id);
                 span.record("role", session_ctx.role.as_str());
                 request.extensions_mut().insert(session_ctx.clone());
-                Ctx::with_session(ctx.pool().clone(), session_ctx)
+                ctx.reseat_session(session_ctx)
             }
             Err(err) => {
                 if err.is_permanent() {

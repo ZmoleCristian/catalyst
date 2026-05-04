@@ -64,10 +64,11 @@ leptos_meta = "0.7"
 thaw = "0.4"
 console_error_panic_hook = "0.1"
 wasm-bindgen = "=0.2.120"
+wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 gloo-net = { version = "0.6", features = ["http", "websocket", "json"] }
 gloo-timers = { version = "0.3", features = ["futures"] }
-web-sys = { version = "0.3", features = ["Window", "Storage", "console", "Document", "HtmlDocument", "Element", "Event", "EventTarget", "VisibilityState"] }
+web-sys = { version = "0.3", features = ["Window", "Storage", "console", "Document", "HtmlDocument", "Element", "Event", "EventTarget", "VisibilityState", "Navigator", "Clipboard"] }
 futures-util = { version = "0.3", features = ["async-await-macro", "sink"] }
 
 [dev-dependencies]
@@ -82,13 +83,14 @@ site-root = "target/site"
 site-pkg-dir = "pkg"
 style-file = "style/main.scss"
 assets-dir = "public"
-site-addr = "127.0.0.1:8000"
+site-addr = "0.0.0.0:8000"
 reload-port = 3001
 browserquery = "defaults"
 env = "DEV"
 end2end-cmd = "cargo run --release"
 end2end-dir = "e2e"
 watch-additional-files = ["style/generated"]
+lib-profile-release = "wasm-release"
 
 [package.metadata.stylance]
 output_file = "./style/generated/stylance.scss"
@@ -116,4 +118,15 @@ opt-level = 3
 codegen-units = 1
 opt-level = 3
 lto = "fat"
+debug = false
+strip = true
+panic = "abort"
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
 debug = false

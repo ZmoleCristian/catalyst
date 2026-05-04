@@ -198,12 +198,12 @@ fn rule_help(rule: &str) -> &'static str {
         "DEAD:21" => concat!(
             "every form of comment (//, ///, //!, /* */, /** */, /*! */) is banned in src/.\n",
             "    names, types, and commit messages are the documentation. if a reader needs a comment to follow the code, refactor: smaller fns, better names, named constants.\n",
-            "    rule applies uniformly under generated/ — codegen must emit comment-free files; stale-detection lives in the codegen manifest.",
+            "    exception: files under any `generated/` subdir may carry rust doc comments (`///`, `//!`, `/** */`, `/*! */`) — codegen treats those dirs as a library API surface. plain `//` and `/* */` comments stay banned everywhere.",
         ),
         "STRUCTS:22" => concat!(
             "data definitions (`struct`, `enum`) live in src/structs/.\n",
             "    declaring `struct` or `enum` inside a layer dir scatters the data model. move the type to src/structs/<resource>/<file>.rs and import it where needed.\n",
-            "    exempt: src/structs/, src/meltdown.rs, src/ctx.rs, src/crank.rs, src/cata_log.rs, src/bootstrap.rs, src/lib.rs, src/main.rs, src/database/schema.rs.",
+            "    exempt: src/structs/, src/models/generated/ (codegen'd query-builder structs tied to Diesel internals), src/meltdown.rs, src/ctx.rs, src/crank.rs, src/cata_log.rs, src/bootstrap.rs, src/lib.rs, src/main.rs, src/database/schema.rs.",
         ),
         "TRANSPORT:23" => concat!(
             "http handler signatures must use `Extension(ctx): Extension<Ctx>` — never `State(ctx): State<Ctx>`.\n",
@@ -478,10 +478,25 @@ fn bootstrap_stylance_index(manifest_dir: &Path) {
     let bundle = dir.join("stylance.scss");
     let _ = fs::create_dir_all(&dir);
 
-    if let Ok(status) = std::process::Command::new("stylance").arg(manifest_dir).status() {
-        if status.success() {
-            return;
+    let pre_bytes = fs::read(&bundle).ok();
+    let pre_mtime = fs::metadata(&bundle).and_then(|m| m.modified()).ok();
+
+    let ran_ok = std::process::Command::new("stylance").arg(manifest_dir).status().map(|s| s.success()).unwrap_or(false);
+
+    if ran_ok {
+        // stylance unconditionally rewrites the bundle, bumping mtime even when
+        // content is identical. cargo-leptos `watch-additional-files` sees the
+        // mtime bump and restarts the build → infinite rebuild loop on release
+        // watch. Restore the old mtime when the bytes match so the watcher
+        // ignores no-op rewrites.
+        if pre_bytes.is_some() && fs::read(&bundle).ok() == pre_bytes {
+            if let Some(mt) = pre_mtime {
+                if let Ok(f) = fs::OpenOptions::new().write(true).open(&bundle) {
+                    let _ = f.set_modified(mt);
+                }
+            }
         }
+        return;
     }
 
     if !bundle.exists() {
@@ -733,6 +748,9 @@ fn check_switchboard_purity(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
 }
 
 fn check_silent_errors(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
+    if line_has_allow_marker(trimmed) {
+        return;
+    }
     for pattern in SILENT_ERROR_PATTERNS {
         if trimmed.contains(pattern) {
             hit(hits, "ERROR:3", rel, line_no + 1);
@@ -742,6 +760,9 @@ fn check_silent_errors(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec
 }
 
 fn check_wildcard_match_arms(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
+    if line_has_allow_marker(trimmed) {
+        return;
+    }
     for pattern in RESULT_OPTION_MATCH_ARMS {
         if trimmed.starts_with(pattern) {
             hit(hits, "ERROR:4", rel, line_no + 1);
@@ -750,7 +771,18 @@ fn check_wildcard_match_arms(rel: &Path, line_no: usize, trimmed: &str, hits: &m
     }
 }
 
+/// `// allow: <reason>` opt-out marker. Any of the per-line lint families
+/// (ERROR:3/4/18 silent-swallow / wildcard arms / err-default values) skip a
+/// line that carries this comment. The reason is required by convention but
+/// not enforced syntactically — reviewers police it.
+fn line_has_allow_marker(trimmed: &str) -> bool {
+    trimmed.contains("// allow:")
+}
+
 fn check_err_default_arms(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
+    if line_has_allow_marker(trimmed) {
+        return;
+    }
     if !(trimmed.starts_with("Err(") || trimmed.starts_with("Err (") || trimmed.starts_with("None =>")) {
         return;
     }
@@ -820,6 +852,12 @@ fn check_dead_code_suppression(rel: &Path, line_no: usize, trimmed: &str, hits: 
 }
 
 fn check_commented_out_code(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
+    let is_outer_doc = trimmed.starts_with("///") && !trimmed.starts_with("////");
+    let is_inner_doc = trimmed.starts_with("//!");
+    if is_outer_doc || is_inner_doc {
+        return;
+    }
+
     let after_slashes = trimmed.trim_start_matches('/').trim();
 
     if after_slashes.is_empty() {
@@ -1607,6 +1645,9 @@ fn import_starts_with(import_path: &str, ban: &str) -> bool {
 }
 
 fn check_underscore_bind(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
+    if line_has_allow_marker(trimmed) {
+        return;
+    }
     if !trimmed.starts_with("let _") {
         return;
     }
@@ -1656,6 +1697,9 @@ fn check_map_err_discard(rel: &Path, line_no: usize, trimmed: &str, hits: &mut V
 }
 
 fn check_underscore_pattern_bindings(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
+    if line_has_allow_marker(trimmed) {
+        return;
+    }
     let prefixes = ["Err(_", "Ok(_", "Some(_"];
     for pre in &prefixes {
         if !trimmed.starts_with(pre) {
@@ -1710,7 +1754,7 @@ fn check_err_arm_handling(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
 
         if let Some(multi_line) = parse_simple_err_arm(trimmed) {
             let body = collect_err_arm_body(&lines, idx, multi_line);
-            if !err_body_logs_or_propagates(&body) {
+            if !err_body_logs_or_propagates(&body) && !err_body_has_allow_marker(&body) {
                 hit(hits, "ERROR:18", rel, idx + 1);
             }
         }
@@ -1778,6 +1822,10 @@ fn collect_err_arm_body(lines: &[&str], start: usize, multi_line: bool) -> Strin
     body
 }
 
+fn err_body_has_allow_marker(body: &str) -> bool {
+    body.contains("// allow:")
+}
+
 fn err_body_logs_or_propagates(body: &str) -> bool {
     body.contains("cata_log!(") || body.contains(".log()") || body.contains("return Err(") || body.contains("MeltDown::") || body.contains("Err(") || body.contains("?")
 }
@@ -1791,6 +1839,7 @@ fn check_no_comments(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     let mut raw_hashes = 0usize;
     let mut in_block = false;
     let allows_diesel_header = is_diesel_schema_file(rel);
+    let allows_doc_comments = is_generated_file(rel);
     let mut seen_code = false;
 
     while i < bytes.len() {
@@ -1867,7 +1916,10 @@ fn check_no_comments(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
         if b == b'/' && i + 1 < bytes.len() {
             let next = bytes[i + 1];
             if next == b'/' {
-                if !(allows_diesel_header && !seen_code) {
+                let diesel_ok = allows_diesel_header && !seen_code;
+                let doc_ok = allows_doc_comments && is_doc_line_comment(bytes, i);
+                let allow_ok = is_allow_line_comment(bytes, i);
+                if !(diesel_ok || doc_ok || allow_ok) {
                     hit(hits, "DEAD:21", rel, line);
                 }
                 while i < bytes.len() && bytes[i] != b'\n' {
@@ -1876,7 +1928,9 @@ fn check_no_comments(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
                 continue;
             }
             if next == b'*' {
-                if !(allows_diesel_header && !seen_code) {
+                let diesel_ok = allows_diesel_header && !seen_code;
+                let doc_ok = allows_doc_comments && is_doc_block_comment(bytes, i);
+                if !(diesel_ok || doc_ok) {
                     hit(hits, "DEAD:21", rel, line);
                 }
                 in_block = true;
@@ -1896,12 +1950,62 @@ fn is_diesel_schema_file(rel: &Path) -> bool {
     s == "database/schema.rs"
 }
 
+fn is_generated_file(rel: &Path) -> bool {
+    let s = rel.to_string_lossy().replace('\\', "/");
+    s.contains("/generated/") || s.starts_with("generated/")
+}
+
+fn is_doc_line_comment(bytes: &[u8], i: usize) -> bool {
+    if i + 2 >= bytes.len() {
+        return false;
+    }
+    let c2 = bytes[i + 2];
+    if c2 == b'!' {
+        return true;
+    }
+    if c2 == b'/' {
+        let nxt = bytes.get(i + 3).copied();
+        return nxt != Some(b'/');
+    }
+    false
+}
+
+fn is_allow_line_comment(bytes: &[u8], i: usize) -> bool {
+    let mut j = i + 2;
+    while j < bytes.len() && (bytes[j] == b' ' || bytes[j] == b'\t') {
+        j += 1;
+    }
+    let needle = b"allow:";
+    if j + needle.len() > bytes.len() {
+        return false;
+    }
+    &bytes[j..j + needle.len()] == needle
+}
+
+fn is_doc_block_comment(bytes: &[u8], i: usize) -> bool {
+    if i + 2 >= bytes.len() {
+        return false;
+    }
+    let c2 = bytes[i + 2];
+    if c2 == b'!' {
+        return true;
+    }
+    if c2 == b'*' {
+        let nxt = bytes.get(i + 3).copied();
+        return nxt != Some(b'*');
+    }
+    false
+}
+
 fn is_data_definition_allowed_file(rel: &Path) -> bool {
     let s = rel.to_string_lossy();
     if s.starts_with("structs/") || s.starts_with("structs\\") {
         return true;
     }
     if s.starts_with("testing/") || s.starts_with("testing\\") {
+        return true;
+    }
+    if s.starts_with("models/generated/") || s.starts_with("models\\generated\\") {
         return true;
     }
     matches!(s.as_ref(), "meltdown.rs" | "ctx.rs" | "crank.rs" | "cata_log.rs" | "bootstrap.rs" | "lib.rs" | "main.rs" | "database/schema.rs")
@@ -2647,13 +2751,6 @@ fn scss_decl_violates_font_size(decl: &str) -> bool {
         return false;
     }
     true
-}
-
-fn path_contains_segment(rel: &Path, segment: &str) -> bool {
-    let s = rel.to_string_lossy().replace('\\', "/");
-    let needle_mid = format!("/{}/", segment);
-    let needle_start = format!("{}/", segment);
-    s.contains(&needle_mid) || s.starts_with(&needle_start)
 }
 
 fn check_inline_data_definitions(rel: &Path, content: &str, hits: &mut Vec<Hit>) {

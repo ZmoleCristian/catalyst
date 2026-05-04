@@ -32,7 +32,7 @@ layout {
 
     tab name="Fuses" {
         pane name="Fuses" command="blast" {
-            args "fuses" "live-table"
+            args "cli" "fuses"
         }
     }
 

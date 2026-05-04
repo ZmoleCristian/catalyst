@@ -1,9 +1,0 @@
-pub mod admin;
-pub mod dashboard;
-pub mod not_found;
-pub mod welcome;
-
-pub use admin::AdminPage;
-pub use dashboard::DashboardPage;
-pub use not_found::NotFoundPage;
-pub use welcome::WelcomePage;

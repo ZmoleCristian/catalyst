@@ -8,10 +8,12 @@ use crate::{
     cata_log,
     bootstrap::cfg,
     meltdown::{MeltDown, MeltType},
-    transport::ws::vendored::{
+    transport::ws::{
         auth,
-        protocol::{ClientMessage, ServerMessage},
-        registry::{OutboundFrame, Registry, SubscriberHandle},
+        vendored::{
+            protocol::{ClientMessage, ServerMessage},
+            registry::{OutboundFrame, Registry, SubscriberHandle},
+        },
     },
     Ctx,
 };
@@ -75,7 +77,7 @@ pub async fn handle_socket(socket: WebSocket, ctx: Ctx, registry: Arc<Registry>)
         match msg {
             Message::Text(text) => match serde_json::from_str::<ClientMessage>(&text) {
                 Ok(ClientMessage::Subscribe { topic }) => {
-                    if !auth::can_subscribe(&ctx, &topic) {
+                    if !auth::can_subscribe(&ctx, &topic).await {
                         if !log_send(send_frame(&tx, ServerMessage::error(&topic, "forbidden"))) {
                             break;
                         }

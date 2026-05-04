@@ -1,6 +1,6 @@
 use wasm_bindgen::prelude::wasm_bindgen;
 
-use crate::transport::leptos::vendored::app::App;
+use crate::transport::leptos::app::App;
 
 #[wasm_bindgen]
 pub fn hydrate() {

@@ -1,0 +1,108 @@
+ResourceState(
+  schema_version: 3,
+  name: "postari",
+  fields: {
+    "id": FieldState(
+      sql_type: "Int8",
+      variants: [
+        Db,
+        Public,
+        Admin,
+      ],
+      nullable: false,
+      primary_key: true,
+      validators: [],
+    ),
+    "title": FieldState(
+      sql_type: "Text",
+      variants: [
+        Db,
+        Insertable,
+        Patch,
+        Public,
+        Admin,
+      ],
+      nullable: false,
+      primary_key: false,
+      validators: [],
+    ),
+    "user_id": FieldState(
+      sql_type: "Int8",
+      variants: [
+        Db,
+        Insertable,
+        Patch,
+        Public,
+        Admin,
+      ],
+      nullable: false,
+      primary_key: false,
+      validators: [],
+    ),
+    "created_at": FieldState(
+      sql_type: "Int8",
+      variants: [
+        Db,
+        Public,
+        Admin,
+      ],
+      nullable: false,
+      primary_key: false,
+      validators: [],
+    ),
+    "updated_at": FieldState(
+      sql_type: "Int8",
+      variants: [
+        Db,
+        Public,
+        Admin,
+      ],
+      nullable: false,
+      primary_key: false,
+      validators: [],
+    ),
+  },
+  verbs: {
+    List: VerbState(
+      auth: AuthRequired,
+      list_options: Some(ListOptions(
+        paginated: true,
+        filterable_columns: {},
+        sortable_columns: [],
+        default_sort: None,
+        max_page_size: None,
+      )),
+      emit_rest_api: true,
+      emit_html_page: true,
+    ),
+    Get: VerbState(
+      auth: AuthRequired,
+      list_options: None,
+      emit_rest_api: true,
+      emit_html_page: true,
+    ),
+    Create: VerbState(
+      auth: AuthRequired,
+      list_options: None,
+      emit_rest_api: true,
+      emit_html_page: true,
+    ),
+    Update: VerbState(
+      auth: AuthRequired,
+      list_options: None,
+      emit_rest_api: true,
+      emit_html_page: true,
+    ),
+    Delete: VerbState(
+      auth: AuthRequired,
+      list_options: None,
+      emit_rest_api: true,
+      emit_html_page: true,
+    ),
+  },
+  ws_events: None,
+  singular_override: None,
+  soft_delete: None,
+  relations: {},
+  gen_level: Pages,
+)
