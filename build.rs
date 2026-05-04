@@ -256,9 +256,9 @@ fn rule_help(rule: &str) -> &'static str {
             "    fix: use `font-size: var(--app-fs-md)` (or any other `--app-fs-*` token) or `font-size: inherit`.",
         ),
         "LEPTOS:11" => concat!(
-            "`icondata::` or `leptos_icons::` outside src/views/components/icons/ bypasses the icon registry.\n",
-            "    every icon must come through the user-owned `IconKind` enum so usage is auditable + consistent. add a variant in src/structs/icons/icon_kind.rs and wire it in src/views/components/icons/registry.rs, then render via `<Icon kind=IconKind::Foo/>`.\n",
-            "    exempt: src/views/components/icons/, src/views/components/vendored/icon.rs (the trait declaration site).",
+            "`icondata::` or `leptos_icons::` outside src/views/components/custom/icons/ bypasses the icon registry.\n",
+            "    every icon must come through the user-owned `IconKind` enum so usage is auditable + consistent. add a variant in src/structs/custom/icons/icon_kind.rs and wire it in src/views/components/custom/icons/registry.rs, then render via `<Icon kind=IconKind::Foo/>`.\n",
+            "    exempt: src/views/components/custom/icons/, src/views/components/vendored/icon.rs (the trait declaration site).",
         ),
         "FLOW:24" => concat!(
             "every `pub async fn run(...)` under src/flows/ must invoke `Crank::*` somewhere in its body — `Crank::none()`, `Crank::backoff(...)`, `Crank::fixed(...)`, or `Crank::new(...)`.\n",
@@ -2270,7 +2270,7 @@ fn line_declares_page_component(trimmed: &str) -> bool {
 }
 
 fn check_leptos_icondata_outside_registry(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if path_under(rel, "views/components/icons/") {
+    if path_under(rel, "views/components/custom/icons/") {
         return;
     }
     if rel.ends_with("views/components/vendored/icon.rs") {
