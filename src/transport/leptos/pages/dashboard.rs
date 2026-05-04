@@ -1,9 +1,10 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::{AlertKind, BadgeColor, Currency, PageLayout, StatusKind};
+use crate::structs::custom::icons::IconKind;
+use crate::structs::vendored::leptos::{AlertKind, BadgeColor, Currency, IconSize, PageLayout, StatusKind};
 use crate::views::components::vendored::cells::{BadgeCell, MoneyCell, RelativeDateCell};
-use crate::views::components::vendored::{Alert, AppShell, AuthGuard, AuthGuardMode, Card, PageShell, StatusDot};
+use crate::views::components::vendored::{Alert, AppShell, AuthGuard, AuthGuardMode, Card, Icon, PageShell, StatusDot};
 
 import_crate_style!(style, "src/transport/leptos/pages/dashboard.module.scss");
 
@@ -21,13 +22,23 @@ pub fn DashboardPage() -> impl IntoView {
                 </Alert>
                 <div class=style::grid>
                     <Card title=Some("Members".to_string())>
-                        <strong class=style::stat>"42"</strong>
+                        <div class=style::stat_row>
+                            <span class=style::stat_icon>
+                                <Icon kind=IconKind::Users size=IconSize::Md/>
+                            </span>
+                            <strong class=style::stat>"42"</strong>
+                        </div>
                         <span class=style::stat_label>"active in the last 24h"</span>
                     </Card>
                     <Card title=Some("Revenue".to_string())>
-                        <strong class=style::stat>
-                            <MoneyCell amount=128_400 currency=Currency::Usd/>
-                        </strong>
+                        <div class=style::stat_row>
+                            <span class=style::stat_icon>
+                                <Icon kind=IconKind::Money size=IconSize::Md/>
+                            </span>
+                            <strong class=style::stat>
+                                <MoneyCell amount=128_400 currency=Currency::Usd/>
+                            </strong>
+                        </div>
                         <span class=style::stat_label>"this billing cycle"</span>
                     </Card>
                     <Card title=Some("Status".to_string())>
@@ -39,16 +50,25 @@ pub fn DashboardPage() -> impl IntoView {
                 <Card title=Some("Recent activity".to_string())>
                     <ul class=style::feed>
                         <li class=style::feed_item>
+                            <span class=style::feed_icon>
+                                <Icon kind=IconKind::User size=IconSize::Sm/>
+                            </span>
                             <BadgeCell text="signup".to_string() color=BadgeColor::Success/>
                             <span class=style::feed_text>"alex@catalyst.dev created an account"</span>
                             <span class=style::feed_time><RelativeDateCell value=now/></span>
                         </li>
                         <li class=style::feed_item>
+                            <span class=style::feed_icon>
+                                <Icon kind=IconKind::Money size=IconSize::Sm/>
+                            </span>
                             <BadgeCell text="invoice".to_string() color=BadgeColor::Info/>
                             <span class=style::feed_text>"Powerplant Inc. paid $1,200.00"</span>
                             <span class=style::feed_time><RelativeDateCell value=two_hr_ago/></span>
                         </li>
                         <li class=style::feed_item>
+                            <span class=style::feed_icon>
+                                <Icon kind=IconKind::AlertTriangle size=IconSize::Sm/>
+                            </span>
                             <BadgeCell text="warning".to_string() color=BadgeColor::Warning/>
                             <span class=style::feed_text>"Quota at 78% — consider scaling"</span>
                             <span class=style::feed_time><RelativeDateCell value=five_hr_ago/></span>

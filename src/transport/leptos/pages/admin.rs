@@ -1,9 +1,10 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::PageLayout;
+use crate::structs::custom::icons::IconKind;
+use crate::structs::vendored::leptos::{IconSize, PageLayout};
 use crate::views::components::generated::admin::AdminCrudMenu;
-use crate::views::components::vendored::{AppShell, AuthGuard, AuthGuardMode, Card, PageShell};
+use crate::views::components::vendored::{AppShell, AuthGuard, AuthGuardMode, Card, Icon, PageShell};
 
 import_crate_style!(style, "src/transport/leptos/pages/admin.module.scss");
 
@@ -16,6 +17,9 @@ pub fn AdminPage() -> impl IntoView {
                 <div class=style::kpis>
                     <Card>
                         <div class=style::kpi>
+                            <span class=style::kpi_icon>
+                                <Icon kind=IconKind::Users size=IconSize::Lg/>
+                            </span>
                             <span class=style::kpi_label>"Users"</span>
                             <strong class=style::kpi_value>"1,284"</strong>
                             <span class=style::kpi_delta>"+38 this week"</span>
@@ -23,6 +27,9 @@ pub fn AdminPage() -> impl IntoView {
                     </Card>
                     <Card>
                         <div class=style::kpi>
+                            <span class=style::kpi_icon>
+                                <Icon kind=IconKind::Activity size=IconSize::Lg/>
+                            </span>
                             <span class=style::kpi_label>"Active sessions"</span>
                             <strong class=style::kpi_value>"217"</strong>
                             <span class=style::kpi_delta>"+4.2%"</span>
@@ -30,6 +37,9 @@ pub fn AdminPage() -> impl IntoView {
                     </Card>
                     <Card>
                         <div class=style::kpi>
+                            <span class=style::kpi_icon>
+                                <Icon kind=IconKind::AlertTriangle size=IconSize::Lg/>
+                            </span>
                             <span class=style::kpi_label>"Failed logins (24h)"</span>
                             <strong class=style::kpi_value>"7"</strong>
                             <span class=style::kpi_delta data-trend="down">"-62%"</span>
@@ -37,6 +47,9 @@ pub fn AdminPage() -> impl IntoView {
                     </Card>
                     <Card>
                         <div class=style::kpi>
+                            <span class=style::kpi_icon>
+                                <Icon kind=IconKind::Server size=IconSize::Lg/>
+                            </span>
                             <span class=style::kpi_label>"Storage used"</span>
                             <strong class=style::kpi_value>"42.7 GB"</strong>
                             <span class=style::kpi_delta>"+1.1 GB"</span>

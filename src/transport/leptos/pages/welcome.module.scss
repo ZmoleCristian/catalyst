@@ -134,6 +134,18 @@
     }
 }
 
+.feature_icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--app-space-2xl);
+    height: var(--app-space-2xl);
+    border-radius: var(--app-radius-sm);
+    background: color-mix(in oklch, var(--app-color-brand) 14%, transparent);
+    color: var(--app-color-brand);
+    margin-bottom: var(--app-space-2xs, 0.125rem);
+}
+
 .feature_title {
     margin: 0;
     font-size: var(--app-fs-lg);

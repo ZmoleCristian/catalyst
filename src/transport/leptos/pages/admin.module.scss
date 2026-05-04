@@ -10,6 +10,18 @@
     gap: var(--app-space-2xs, 0.125rem);
 }
 
+.kpi_icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--app-space-xl);
+    height: var(--app-space-xl);
+    border-radius: var(--app-radius-sm);
+    background: color-mix(in oklch, var(--app-color-brand) 14%, transparent);
+    color: var(--app-color-brand);
+    margin-bottom: var(--app-space-xs);
+}
+
 .kpi_value {
     font-size: var(--app-fs-2xl);
     font-weight: 700;

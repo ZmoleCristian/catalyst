@@ -1,8 +1,9 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::vendored::leptos::{PageLayout, RouteName};
-use crate::views::components::vendored::{DocsShell, PageShell};
+use crate::structs::custom::icons::IconKind;
+use crate::structs::vendored::leptos::{IconSize, PageLayout, RouteName};
+use crate::views::components::vendored::{DocsShell, Icon, PageShell};
 
 import_crate_style!(style, "src/transport/leptos/pages/welcome.module.scss");
 
@@ -30,8 +31,14 @@ fn Hero() -> impl IntoView {
                 "Blast is the codegen tool that scaffolds resources, runs migrations, and drives the loop."
             </p>
             <div class=style::hero_cta>
-                <a class={format!("{} {}", style::btn, style::btn_primary)} href={RouteName::Register.path().to_string()}>"Get started"</a>
-                <a class={format!("{} {}", style::btn, style::btn_ghost)} href="/ui">"Browse UI kit"</a>
+                <a class={format!("{} {}", style::btn, style::btn_primary)} href={RouteName::Register.path().to_string()}>
+                    "Get started"
+                    <Icon kind=IconKind::ArrowRight size=IconSize::Sm/>
+                </a>
+                <a class={format!("{} {}", style::btn, style::btn_ghost)} href="/ui">
+                    <Icon kind=IconKind::Palette size=IconSize::Sm/>
+                    "Browse UI kit"
+                </a>
             </div>
         </section>
     }
@@ -39,28 +46,34 @@ fn Hero() -> impl IntoView {
 
 #[component]
 fn Features() -> impl IntoView {
-    let features = [
+    let features: [(IconKind, &'static str, &'static str); 6] = [
         (
+            IconKind::Layers,
             "Strict layered architecture",
             "structs / database / services / models / routines / flows / transport / views — each layer's imports are checked at compile time by build.rs. Cross-layer drift can't ship.",
         ),
         (
+            IconKind::Code,
             "Schema-driven codegen",
             "SQL is the source of truth. Blast reads schema.rs + per-resource RON Primer files and emits structs, models, routines, flows, HTTP routes, validators, and Leptos pages.",
         ),
         (
+            IconKind::Package,
             "One binary, one wasm bundle",
             "Same crate compiles native (SSR + axum) and to wasm (Leptos islands hydration). No separate frontend tree, no TS twin, no Tailwind.",
         ),
         (
+            IconKind::Wrench,
             "MeltDown errors, Crank retries",
             "Unified error type with per-variant HTTP status mapping. Retries are explicit per flow via the Crank combinator — no hidden middleware magic.",
         ),
         (
+            IconKind::Radio,
             "Relay WebSockets, Fuses jobs",
             "One multiplexed WebSocket per session for live updates. DB-backed flow-dispatched scheduler for background work. Both opinionated, no plugin system.",
         ),
         (
+            IconKind::Palette,
             "OKLCH tokens + stylance",
             "Monolithic token file, per-component scss modules, lint-enforced. No raw px or hex outside the token file. Edit tokens.scss — every component reflows.",
         ),
@@ -75,11 +88,17 @@ fn Features() -> impl IntoView {
                 </p>
             </header>
             <div class=style::features_grid>
-                {features.iter().map(|(title, body)| view! {
-                    <article class=style::feature_card>
-                        <h3 class=style::feature_title>{*title}</h3>
-                        <p class=style::feature_body>{*body}</p>
-                    </article>
+                {features.iter().map(|(icon, title, body)| {
+                    let icon = *icon;
+                    view! {
+                        <article class=style::feature_card>
+                            <span class=style::feature_icon>
+                                <Icon kind=icon size=IconSize::Lg/>
+                            </span>
+                            <h3 class=style::feature_title>{*title}</h3>
+                            <p class=style::feature_body>{*body}</p>
+                        </article>
+                    }
                 }).collect_view()}
             </div>
         </section>
