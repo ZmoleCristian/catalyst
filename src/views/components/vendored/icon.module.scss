@@ -1,0 +1,12 @@
+.icon {
+    display: inline-block;
+    flex-shrink: 0;
+    line-height: 1;
+    vertical-align: -0.125em;
+
+    &[data-size="xs"] { width: var(--app-fs-xs); height: var(--app-fs-xs); }
+    &[data-size="sm"] { width: var(--app-fs-sm); height: var(--app-fs-sm); }
+    &[data-size="md"] { width: var(--app-fs-md); height: var(--app-fs-md); }
+    &[data-size="lg"] { width: var(--app-fs-xl); height: var(--app-fs-xl); }
+    &[data-size="xl"] { width: var(--app-fs-3xl); height: var(--app-fs-3xl); }
+}
