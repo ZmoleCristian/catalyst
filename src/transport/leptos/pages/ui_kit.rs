@@ -4,12 +4,13 @@ use leptos_router::components::A;
 use serde_json::json;
 use stylance::import_crate_style;
 
+use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{
-    AlertKind, BadgeColor, BoolVariant, BreadcrumbItem, Currency, DateFormat, DrawerSide, FilterDef, PageLayout, RouteName, SkeletonVariant, StatusKind, StepItem, StepStatus, TabItem,
+    AlertKind, BadgeColor, BoolVariant, BreadcrumbItem, Currency, DateFormat, DrawerSide, FilterDef, IconSize, PageLayout, RouteName, SkeletonVariant, StatusKind, StepItem, StepStatus, TabItem,
 };
 use crate::views::components::vendored::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
 use crate::views::components::vendored::{
-    Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, DarkModeToggle, DocsShell, Drawer, EmptyState, FieldError, FilterBar, FormGroup, HelpText, InputGroup, LinkCell, PageShell, Pagination, Skeleton, SortHeader, StatusDot, Stepper, Tabs,
+    Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, DarkModeToggle, DocsShell, Drawer, EmptyState, FieldError, FilterBar, FormGroup, HelpText, Icon, InputGroup, LinkCell, PageShell, Pagination, Skeleton, SortHeader, StatusDot, Stepper, Tabs,
 };
 use crate::views::signals::vendored::toast::use_toast;
 
@@ -22,6 +23,7 @@ pub fn UiKitPage() -> impl IntoView {
             <DocsShell>
                 <Header/>
                 {TokensSection().into_any()}
+                {IconsSection().into_any()}
                 {ButtonsSection().into_any()}
                 {FormsSection().into_any()}
                 {FeedbackSection().into_any()}
@@ -122,6 +124,75 @@ fn TokensSection() -> impl IntoView {
                             <span class=style::scale_text data-fs=*label>"The quick brown fox"</span>
                         </div>
                     }).collect_view()}
+                </div>
+            </div>
+        </section>
+    }
+}
+
+#[component]
+fn IconsSection() -> impl IntoView {
+    view! {
+        <section id="icons" class=style::section>
+            <header class=style::section_head>
+                <h2 class=style::section_title>"Icons"</h2>
+                <p class=style::section_lede>
+                    "Inline SVG via "<span class=style::code>"icondata"</span>
+                    ". Single source of truth: "
+                    <span class=style::code>"src/structs/icons/icon_kind.rs"</span>
+                    " (enum) + "
+                    <span class=style::code>"src/views/components/icons/registry.rs"</span>
+                    " (paths). Build-time "<span class=style::code>"LEPTOS:11"</span>
+                    " bans raw icon-crate imports outside the registry — every consumer goes through "<span class=style::code>"IconKind"</span>"."
+                </p>
+            </header>
+
+            <div class=style::subsection>
+                <h3 class=style::subsection_title>"Sizes"</h3>
+                <div class=style::demo_panel>
+                    <div class=style::row>
+                        <Icon kind=IconKind::Bolt size=IconSize::Xs/>
+                        <Icon kind=IconKind::Bolt size=IconSize::Sm/>
+                        <Icon kind=IconKind::Bolt size=IconSize::Md/>
+                        <Icon kind=IconKind::Bolt size=IconSize::Lg/>
+                        <Icon kind=IconKind::Bolt size=IconSize::Xl/>
+                    </div>
+                    <p class=style::note>"Sizes scale to "<span class=style::code>"var(--app-fs-*)"</span>" tokens — fluid at 4K, no hardcoded px."</p>
+                </div>
+            </div>
+
+            <div class=style::subsection>
+                <h3 class=style::subsection_title>"Registry"</h3>
+                <div class=style::icon_grid>
+                    {IconKind::ALL.iter().map(|kind| {
+                        let k = *kind;
+                        view! {
+                            <div class=style::icon_cell>
+                                <Icon kind=k size=IconSize::Lg/>
+                                <span class=style::icon_label>{k.name()}</span>
+                            </div>
+                        }
+                    }).collect_view()}
+                </div>
+            </div>
+
+            <div class=style::subsection>
+                <h3 class=style::subsection_title>"Inline with text"</h3>
+                <div class=style::demo_panel>
+                    <p>
+                        <Icon kind=IconKind::Bell size=IconSize::Sm/>
+                        " Heads up — icons sit inline with text via "
+                        <span class=style::code>"vertical-align: -0.125em"</span>
+                        " in icon.module.scss."
+                    </p>
+                    <button type="button" class={format!("{} {}", style::btn, style::btn_primary)}>
+                        <Icon kind=IconKind::Plus size=IconSize::Sm/>
+                        " New thing"
+                    </button>
+                    <button type="button" class={format!("{} {}", style::btn, style::btn_danger)}>
+                        <Icon kind=IconKind::Trash size=IconSize::Sm/>
+                        " Delete"
+                    </button>
                 </div>
             </div>
         </section>
