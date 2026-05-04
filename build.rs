@@ -255,6 +255,11 @@ fn rule_help(rule: &str) -> &'static str {
             "    UA-default form-control fonts bypass the rem-scaled root and stay tiny at 4K. base.scss already pins these to `var(--app-fs-md)` + `font: inherit` — per-component overrides MUST keep that contract.\n",
             "    fix: use `font-size: var(--app-fs-md)` (or any other `--app-fs-*` token) or `font-size: inherit`.",
         ),
+        "LEPTOS:11" => concat!(
+            "`icondata::` or `leptos_icons::` outside src/views/components/icons/ bypasses the icon registry.\n",
+            "    every icon must come through the user-owned `IconKind` enum so usage is auditable + consistent. add a variant in src/structs/icons/icon_kind.rs and wire it in src/views/components/icons/registry.rs, then render via `<Icon kind=IconKind::Foo/>`.\n",
+            "    exempt: src/views/components/icons/, src/views/components/vendored/icon.rs (the trait declaration site).",
+        ),
         "FLOW:24" => concat!(
             "every `pub async fn run(...)` under src/flows/ must invoke `Crank::*` somewhere in its body — `Crank::none()`, `Crank::backoff(...)`, `Crank::fixed(...)`, or `Crank::new(...)`.\n",
             "    SPEC_FLOWS: a flow's retry policy is part of its contract; `Crank::none()` means \"this op is non-idempotent or single-shot — don't retry\" and is just as much a declaration as `backoff(...)`.\n",
@@ -632,6 +637,7 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
     check_leptos_px_units(rel, &content, hits);
     check_leptos_page_shell_required(rel, &content, hits);
     check_leptos_hardcoded_route_path(rel, &content, hits);
+    check_leptos_icondata_outside_registry(rel, &content, hits);
     check_leptos_optimistic_update_in_custom(rel, &content, hits);
     check_leptos_loading_spinner_after_first_load(rel, &content, hits);
     check_leptos_local_list_state(rel, &content, hits);
@@ -2261,6 +2267,25 @@ fn line_declares_page_component(trimmed: &str) -> bool {
     }
     let tail = &after_paren[close + 1..];
     tail.contains("-> impl IntoView") || tail.contains("->impl IntoView")
+}
+
+fn check_leptos_icondata_outside_registry(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    if path_under(rel, "views/components/icons/") {
+        return;
+    }
+    if rel.ends_with("views/components/vendored/icon.rs") {
+        return;
+    }
+    let mut in_block_comment = false;
+    for (line_no, raw) in content.lines().enumerate() {
+        let trimmed = raw.trim();
+        if skip_line_for_leptos_scan(trimmed, &mut in_block_comment) {
+            continue;
+        }
+        if trimmed.contains("icondata::") || trimmed.contains("leptos_icons::") || trimmed.contains("use icondata") || trimmed.contains("use leptos_icons") {
+            hit(hits, "LEPTOS:11", rel, line_no + 1);
+        }
+    }
 }
 
 fn check_leptos_hardcoded_route_path(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
