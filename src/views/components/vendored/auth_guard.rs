@@ -11,7 +11,7 @@ pub fn AuthGuard(mode: AuthGuardMode, children: ChildrenFn) -> impl IntoView {
     let children_stored = StoredValue::new(children);
 
     move || {
-        let snapshot = session_store.get();
+        let snapshot = session_store.read();
         let authed = snapshot.is_some();
         let is_admin = matches!(snapshot.as_ref().map(|s| s.role), Some(UserRole::Admin));
         match mode {

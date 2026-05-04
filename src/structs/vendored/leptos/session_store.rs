@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use crate::structs::{generated::UserRole, vendored::auth::SessionContext};
+use crate::structs::vendored::auth::SessionContext;
 
 #[derive(Clone, Copy)]
 pub struct SessionStore {
@@ -16,20 +16,16 @@ impl SessionStore {
         Self { inner: RwSignal::new(initial) }
     }
 
-    pub fn get(&self) -> Option<SessionContext> {
+    pub fn read(&self) -> Option<SessionContext> {
         self.inner.get()
+    }
+
+    pub fn peek(&self) -> Option<SessionContext> {
+        self.inner.get_untracked()
     }
 
     pub fn set(&self, value: Option<SessionContext>) {
         self.inner.set(value);
-    }
-
-    pub fn is_authed(&self) -> bool {
-        self.inner.get().is_some()
-    }
-
-    pub fn has_role(&self, role: UserRole) -> bool {
-        self.inner.get().is_some_and(|ctx| ctx.role == role)
     }
 }
 
