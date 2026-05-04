@@ -25,16 +25,6 @@ diesel::table! {
 }
 
 diesel::table! {
-    postari (id) {
-        id -> Int8,
-        title -> Text,
-        user_id -> Int8,
-        created_at -> Int8,
-        updated_at -> Int8,
-    }
-}
-
-diesel::table! {
     sessions (id) {
         id -> Int8,
         user_id -> Int8,
@@ -59,7 +49,6 @@ diesel::table! {
     }
 }
 
-diesel::joinable!(postari -> users (user_id));
 diesel::joinable!(sessions -> users (user_id));
 
-diesel::allow_tables_to_appear_in_same_query!(fuses, postari, sessions, users,);
+diesel::allow_tables_to_appear_in_same_query!(fuses, sessions, users,);

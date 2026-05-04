@@ -1,5 +1,3 @@
-pub mod postari;
-
 pub mod validators;
 pub mod auth;
 pub mod enums;

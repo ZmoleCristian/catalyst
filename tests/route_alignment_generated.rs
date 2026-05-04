@@ -7,24 +7,6 @@
 use catalyst::structs::vendored::leptos::RouteName;
 
 #[test]
-fn postari_list_path_matches_enum() {
-    assert_eq!(RouteName::ResourceList("postari").path().as_ref(), "/postari");
+fn no_generated_routes() {
+    // Intentionally empty — no resources at gen_level >= Pages.
 }
-
-#[test]
-fn postari_create_path_matches_enum() {
-    assert_eq!(RouteName::ResourceCreate("postari").path().as_ref(), "/postari/new");
-}
-
-#[test]
-fn postari_edit_path_matches_enum() {
-    // `path!("/postari/:id/edit")` is a leptos_router param literal; substitute :id with 42 to compare.
-    assert_eq!(RouteName::ResourceEdit("postari", 42).path().as_ref(), "/postari/42/edit");
-}
-
-#[test]
-fn postari_detail_path_matches_enum() {
-    // `path!("/postari/:id")` is a leptos_router param literal; substitute :id with 42 to compare.
-    assert_eq!(RouteName::ResourceDetail("postari", 42).path().as_ref(), "/postari/42");
-}
-
