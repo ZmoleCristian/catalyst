@@ -1,5 +1,6 @@
 use chrono::{Duration, Utc};
 use leptos::prelude::*;
+use leptos_router::components::A;
 use serde_json::json;
 use stylance::import_crate_style;
 
@@ -8,8 +9,9 @@ use crate::structs::vendored::leptos::{
 };
 use crate::views::components::vendored::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
 use crate::views::components::vendored::{
-    Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, DocsShell, Drawer, EmptyState, FieldError, FilterBar, FormGroup, HelpText, InputGroup, LinkCell, PageShell, Pagination, Skeleton, SortHeader, StatusDot, Stepper, Tabs,
+    Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, DarkModeToggle, DocsShell, Drawer, EmptyState, FieldError, FilterBar, FormGroup, HelpText, InputGroup, LinkCell, PageShell, Pagination, Skeleton, SortHeader, StatusDot, Stepper, Tabs,
 };
+use crate::views::signals::vendored::toast::use_toast;
 
 import_crate_style!(style, "src/transport/leptos/pages/ui_kit.module.scss");
 
@@ -23,6 +25,7 @@ pub fn UiKitPage() -> impl IntoView {
                 {ButtonsSection().into_any()}
                 {FormsSection().into_any()}
                 {FeedbackSection().into_any()}
+                {InteractiveSection().into_any()}
                 {LayoutSection().into_any()}
                 {CellsSection().into_any()}
                 {DialogsSection().into_any()}
@@ -471,10 +474,14 @@ fn DialogsSection() -> impl IntoView {
 
             <div class=style::demo_panel>
                 <div class=style::row>
-                    <a class={format!("{} {}", style::btn, style::btn_danger)} href="?dialog=demo_confirm">"Open confirm"</a>
-                    <a class={format!("{} {}", style::btn, style::btn_primary)} href="?dialog=demo_drawer">"Open drawer"</a>
+                    <A href="?dialog=demo_confirm" scroll=false>
+                        <span class={format!("{} {}", style::btn, style::btn_danger)}>"Open confirm"</span>
+                    </A>
+                    <A href="?dialog=demo_drawer" scroll=false>
+                        <span class={format!("{} {}", style::btn, style::btn_primary)}>"Open drawer"</span>
+                    </A>
                 </div>
-                <p class=style::note>"Try the links — the confirm dialog and drawer mount below this section, hidden until "<span class=style::code>"?dialog=…"</span>" is in the URL."</p>
+                <p class=style::note>"Confirm + drawer mount permanently below this section, hidden until "<span class=style::code>"?dialog=…"</span>" is in the URL. Close by removing the param or clicking the overlay."</p>
             </div>
 
             <ConfirmDialog
@@ -489,6 +496,47 @@ fn DialogsSection() -> impl IntoView {
                 <p>"Drawer body. Slide-in panel for inline detail / settings without a route change."</p>
                 <p class=style::note>"Close by removing "<span class=style::code>"?dialog"</span>" from URL or clicking the overlay."</p>
             </Drawer>
+        </section>
+    }
+}
+
+#[component]
+fn InteractiveSection() -> impl IntoView {
+    let toasts = use_toast();
+    let fire_success = move |_| toasts.success("Saved. Your changes are live.");
+    let fire_error = move |_| toasts.error("Boom. Could not reach upstream.");
+    let fire_info = move |_| toasts.info("Heads up — something happened.");
+    let fire_warning = move |_| toasts.warning("Careful, you're editing a published resource.");
+
+    view! {
+        <section id="interactive" class=style::section>
+            <header class=style::section_head>
+                <h2 class=style::section_title>"Interactive"</h2>
+                <p class=style::section_lede>"Toast store, dark-mode toggle, and other stateful primitives. Auto-dismiss is 4s; click × to clear early."</p>
+            </header>
+
+            <div class=style::subsection>
+                <h3 class=style::subsection_title>"Toasts"</h3>
+                <div class=style::demo_panel>
+                    <div class=style::row>
+                        <button type="button" class={format!("{} {}", style::btn, style::btn_primary)} on:click=fire_success>"Success"</button>
+                        <button type="button" class={format!("{} {}", style::btn, style::btn_danger)} on:click=fire_error>"Error"</button>
+                        <button type="button" class=style::btn on:click=fire_info>"Info"</button>
+                        <button type="button" class=style::btn on:click=fire_warning>"Warning"</button>
+                    </div>
+                    <p class=style::note>"Mounted globally via "<span class=style::code>"<ToastHost/>"</span>" in the app shell. Fire from any layer with "<span class=style::code>"use_toast().success(\"…\")"</span>"."</p>
+                </div>
+            </div>
+
+            <div class=style::subsection>
+                <h3 class=style::subsection_title>"Dark mode toggle"</h3>
+                <div class=style::demo_panel>
+                    <div class=style::row>
+                        <DarkModeToggle/>
+                    </div>
+                    <p class=style::note>"Persists to localStorage; SSR-safe via "<span class=style::code>"data-theme"</span>" attribute on "<span class=style::code>"<html>"</span>"."</p>
+                </div>
+            </div>
         </section>
     }
 }
