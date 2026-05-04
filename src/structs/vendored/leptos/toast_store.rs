@@ -30,6 +30,11 @@ impl ToastStore {
                 message: message.into(),
             })
         });
+        #[cfg(target_arch = "wasm32")]
+        {
+            let store = *self;
+            gloo_timers::callback::Timeout::new(4_000, move || store.dismiss(id)).forget();
+        }
     }
 
     pub fn success(&self, message: impl Into<String>) {
