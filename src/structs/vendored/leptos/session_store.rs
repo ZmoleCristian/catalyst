@@ -16,12 +16,13 @@ impl SessionStore {
         Self { inner: RwSignal::new(initial) }
     }
 
-    pub fn read(&self) -> Option<SessionContext> {
-        self.inner.get()
+    pub fn signal(&self) -> Signal<Option<SessionContext>> {
+        self.inner.into()
     }
 
-    pub fn peek(&self) -> Option<SessionContext> {
-        self.inner.get_untracked()
+    pub fn authed_signal(&self) -> Signal<bool> {
+        let inner = self.inner;
+        Signal::derive(move || inner.get().is_some())
     }
 
     pub fn set(&self, value: Option<SessionContext>) {

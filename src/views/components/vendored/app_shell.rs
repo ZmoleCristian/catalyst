@@ -12,8 +12,10 @@ import_crate_style!(style, "src/views/components/vendored/app_shell.module.scss"
 #[component]
 pub fn AppShell(title: String, children: Children) -> impl IntoView {
     let session = use_session();
-    let has_user = move || session.read().is_some();
-    let user_id = move || match session.read() {
+    let authed = session.authed_signal();
+    let session_signal = session.signal();
+    let has_user = move || authed.get();
+    let user_id = move || match session_signal.get() {
         Some(ctx) => ctx.user_id.to_string(),
         None => "—".to_string(),
     };
