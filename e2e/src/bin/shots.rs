@@ -76,12 +76,12 @@ async fn run() -> Result<()> {
     let suffix = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_millis();
-    let email = format!("shots+{suffix}@catablast.test");
+    let email = format!("shots+{suffix}@catalyst.test");
 
     fill_register(&client, &email).await?;
     shot_at(&client, "03_register_filled").await?;
 
-    let auth_email = format!("auth+{suffix}@catablast.test");
+    let auth_email = format!("auth+{suffix}@catalyst.test");
     register_via_api(&auth_email).await?;
     set_session_cookie(&client, &auth_email).await?;
     shot_tall(&client, "/dashboard", "30_dashboard_styled").await?;

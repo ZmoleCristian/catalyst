@@ -173,11 +173,11 @@ class=move || format!("{} {}", style::toast, style::success)
 
 ### `import_crate_style!` vs `import_style!`
 
-`import_style!` (relative path) requires a Rust nightly feature. `import_crate_style!` (path from crate root) works on stable. Catablast uses `import_crate_style!`.
+`import_style!` (relative path) requires a Rust nightly feature. `import_crate_style!` (path from crate root) works on stable. Catalyst uses `import_crate_style!`.
 
 ## Thaw integration
 
-Thaw provides `--thaw-*` CSS custom properties (e.g. `--thaw-color-brand-foreground-1`). Catablast's tokens map onto thaw's via the thaw `Theme` provider in `<App>`:
+Thaw provides `--thaw-*` CSS custom properties (e.g. `--thaw-color-brand-foreground-1`). Catalyst's tokens map onto thaw's via the thaw `Theme` provider in `<App>`:
 
 ```rust
 let theme = create_signal(Theme::dark());

@@ -1,6 +1,6 @@
 # SPEC_TESTING
 
-Testing strategy for Catablast apps. Real Postgres, transaction rollback, Blast-scaffolded baselines. No DB mocks.
+Testing strategy for Catalyst apps. Real Postgres, transaction rollback, Blast-scaffolded baselines. No DB mocks.
 
 ## Core Principle
 

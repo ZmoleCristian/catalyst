@@ -89,7 +89,7 @@ async fn run_suite() -> Result<()> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
-    let email = format!("e2e+{}@catablast.test", suffix);
+    let email = format!("e2e+{}@catalyst.test", suffix);
 
     timeout(STEP_TIMEOUT, smoke_welcome(&client))
         .await

@@ -8,7 +8,7 @@ Lives in `crate::services`. Layered above `models/` and below `routines/` (see `
 
 Trait-based service abstractions are how stack drift starts. The moment `Storage` is `Box<dyn StorageBackend>` someone adds an S3 driver, then a GCS driver, then config knobs to pick between them. The matrix of supported configurations explodes; nothing is opinionated anymore.
 
-Catablast targets one VPS-hosted monolith with ~10K users. For that target:
+Catalyst targets one VPS-hosted monolith with ~10K users. For that target:
 
 - **Storage:** local disk is fast, free, easy to back up with `tar`.
 - **Email:** SMTP is the lowest-common-denominator wire, supported by every provider (SES, Mailgun, Postmark, your own postfix).

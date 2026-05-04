@@ -8,7 +8,7 @@ use diesel_async::{
 };
 
 fn dummy_pool() -> CtxPool {
-    let cfg = AsyncDieselConnectionManager::<AsyncPgConnection>::new("postgres://localhost/__catablast_unused__");
+    let cfg = AsyncDieselConnectionManager::<AsyncPgConnection>::new("postgres://localhost/__catalyst_unused__");
     Pool::builder(cfg).max_size(1).build().expect("pool build")
 }
 

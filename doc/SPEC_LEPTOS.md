@@ -1,6 +1,6 @@
 # SPEC_LEPTOS
 
-Frontend stack for Catablast apps. Replaces the legacy Vue/TS/PrimeVue/Vite stack wholesale.
+Frontend stack for Catalyst apps. Replaces the legacy Vue/TS/PrimeVue/Vite stack wholesale.
 
 ## Stack
 

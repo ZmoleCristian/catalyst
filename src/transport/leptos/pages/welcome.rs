@@ -49,7 +49,7 @@ fn Sidebar() -> impl IntoView {
     view! {
         <aside class=style::sidebar>
             <div class=style::brand>
-                <span class=style::brand_kicker>"Catablast"</span>
+                <span class=style::brand_kicker>"Catalyst"</span>
                 <h1 class=style::brand_title>"UI kit"</h1>
             </div>
             <ul class=style::nav>
@@ -205,7 +205,7 @@ fn FormsSection() -> impl IntoView {
             <div class=style::grid>
                 <Card title=Some("Basic fields".to_string())>
                     <FormGroup label="Email".to_string() for_id="demo_email".to_string()>
-                        <input id="demo_email" type="email" placeholder="you@catablast.dev"/>
+                        <input id="demo_email" type="email" placeholder="you@catalyst.dev"/>
                         <HelpText>"We'll never spam you."</HelpText>
                     </FormGroup>
                     <FormGroup label="Password".to_string() for_id="demo_pw".to_string() error=Some("Must contain a number".to_string())>
@@ -225,7 +225,7 @@ fn FormsSection() -> impl IntoView {
 
                 <Card title=Some("Input group".to_string())>
                     <FormGroup label="Domain".to_string() for_id="demo_domain".to_string()>
-                        <InputGroup prefix=Some("https://".to_string()) suffix=Some(".catablast.dev".to_string())>
+                        <InputGroup prefix=Some("https://".to_string()) suffix=Some(".catalyst.dev".to_string())>
                             <input id="demo_domain" type="text" placeholder="myproject"/>
                         </InputGroup>
                     </FormGroup>
@@ -408,7 +408,7 @@ fn CellsSection() -> impl IntoView {
     let earlier = now - Duration::hours(3);
     let json_value = json!({
         "id": 42,
-        "name": "Catablast",
+        "name": "Catalyst",
         "tags": ["rust", "leptos"],
         "active": true
     });
@@ -487,7 +487,7 @@ fn CellsSection() -> impl IntoView {
                             </tr>
                         </thead>
                         <tbody>
-                            <tr><td>"Catablast"</td><td><DateCell value=now format=DateFormat::Short/></td><td><BadgeCell text="Active".to_string() color=BadgeColor::Success/></td></tr>
+                            <tr><td>"Catalyst"</td><td><DateCell value=now format=DateFormat::Short/></td><td><BadgeCell text="Active".to_string() color=BadgeColor::Success/></td></tr>
                             <tr><td>"Powerplant"</td><td><DateCell value=earlier format=DateFormat::Short/></td><td><BadgeCell text="Pending".to_string() color=BadgeColor::Warning/></td></tr>
                         </tbody>
                     </table>

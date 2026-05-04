@@ -1,4 +1,4 @@
-// Catablast dashboard zellij layout. Customize freely.
+// Catalyst dashboard zellij layout. Customize freely.
 // Each pane is a normal `blast` subprocess.
 layout {
     default_tab_template {

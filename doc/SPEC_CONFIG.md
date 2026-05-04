@@ -5,7 +5,7 @@ Zero-TOML config topology. Everything user-editable is RON state files (owned by
 ## File Layout (user's app)
 
 ```
-my-catablast-app/
+my-app/
 ├── Cargo.toml                  (main app)
 ├── build.rs                    (stale-codegen guard — fails if state hash ≠ generated header)
 ├── .env                        (runtime values + secrets, gitignored)
@@ -107,7 +107,7 @@ Anything the RUNTIME app reads: `.env`. Anything CODEGEN reads: RON state files.
 
 ```bash
 
-DATABASE_URL=postgres://catablast:hunter2@localhost/catablast_dev
+DATABASE_URL=postgres://catalyst:hunter2@localhost/catalyst_dev
 SESSION_SIGNING_KEY=<32+ random bytes>
 STRIPE_API_KEY=sk_test_abc123...
 
@@ -160,7 +160,7 @@ If a user needs a non-standard layout, they fork Blast.
 
 ## What's Deleted / Not Used
 
-Not present in Catablast's model:
+Not present in Catalyst's model:
 - `catalyst_primer` sub-crate — dead. State lives in `storage/blast/state/resources/`.
 - `catalyst_blueprint` sub-crate — dead. State lives in `storage/blast/state/app.ron`.
 - `target/primer/*.json` IR files — dead. RON files are the IR.

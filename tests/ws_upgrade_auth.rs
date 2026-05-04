@@ -19,14 +19,14 @@ static CFG_ONCE: Once = Once::new();
 
 fn ensure_cfg() {
     CFG_ONCE.call_once(|| unsafe {
-        std::env::set_var("DATABASE_URL", "postgres://localhost/__catablast_unused__");
+        std::env::set_var("DATABASE_URL", "postgres://localhost/__catalyst_unused__");
         let cfg = catalyst::bootstrap::load_config(std::path::Path::new("catalyst.toml")).expect("load cfg");
         let _ = catalyst::bootstrap::install(cfg);
     });
 }
 
 fn build_pool() -> CtxPool {
-    let cfg = AsyncDieselConnectionManager::<AsyncPgConnection>::new("postgres://localhost/__catablast_unused__");
+    let cfg = AsyncDieselConnectionManager::<AsyncPgConnection>::new("postgres://localhost/__catalyst_unused__");
     Pool::builder(cfg).max_size(1).build().expect("pool build")
 }
 

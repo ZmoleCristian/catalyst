@@ -40,7 +40,7 @@ pub fn DashboardPage() -> impl IntoView {
                     <ul class=style::feed>
                         <li class=style::feed_item>
                             <BadgeCell text="signup".to_string() color=BadgeColor::Success/>
-                            <span class=style::feed_text>"alex@catablast.dev created an account"</span>
+                            <span class=style::feed_text>"alex@catalyst.dev created an account"</span>
                             <span class=style::feed_time><RelativeDateCell value=now/></span>
                         </li>
                         <li class=style::feed_item>

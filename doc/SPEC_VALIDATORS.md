@@ -139,7 +139,7 @@ let email_re = regex::Regex::new(r"...").unwrap();
 Banned. Use the codegen'd validator.
 
 **External validation libs (validator, garde, anything Rust):**
-Banned. Catablast philosophy: opinionated, no extra deps, codegen owns the shape. Cross-field lives in routines + form `Memo`s.
+Banned. Catalyst philosophy: opinionated, no extra deps, codegen owns the shape. Cross-field lives in routines + form `Memo`s.
 
 ## Related specs
 

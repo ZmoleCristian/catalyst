@@ -46,7 +46,7 @@ pub fn App() -> impl IntoView {
     provide_hydration_store();
 
     view! {
-        <Title text="Catablast"/>
+        <Title text="Catalyst"/>
         <Router>
             <NavProgress/>
             <Routes fallback=NotFoundPage>

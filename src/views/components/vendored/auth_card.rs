@@ -13,7 +13,7 @@ pub fn AuthCard(
         <div class=style::wrap>
             <div class=style::card>
                 <div class=style::brand>
-                    <span class=style::brand_kicker>"Catablast"</span>
+                    <span class=style::brand_kicker>"Catalyst"</span>
                     <h1 class=style::title>{title}</h1>
                     {lede.map(|t| view! { <p class=style::lede>{t}</p> })}
                 </div>

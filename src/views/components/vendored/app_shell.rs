@@ -23,7 +23,7 @@ pub fn AppShell(title: String, children: Children) -> impl IntoView {
         <div class=style::shell>
             <aside class=style::sidebar>
                 <div class=style::brand>
-                    <span class=style::brand_kicker>"Catablast"</span>
+                    <span class=style::brand_kicker>"Catalyst"</span>
                     <h1 class=style::brand_title>"App"</h1>
                 </div>
                 <AppNav/>
