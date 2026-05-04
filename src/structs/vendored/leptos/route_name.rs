@@ -3,6 +3,7 @@ use std::borrow::Cow;
 #[derive(Debug, Clone)]
 pub enum RouteName {
     Welcome,
+    Ui,
     Login,
     Logout,
     Register,
@@ -20,6 +21,7 @@ impl RouteName {
     pub fn path(&self) -> Cow<'static, str> {
         match self {
             RouteName::Welcome => Cow::Borrowed("/"),
+            RouteName::Ui => Cow::Borrowed("/ui"),
             RouteName::Login => Cow::Borrowed("/login"),
             RouteName::Logout => Cow::Borrowed("/logout"),
             RouteName::Register => Cow::Borrowed("/register"),
