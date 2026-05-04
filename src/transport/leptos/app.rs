@@ -6,7 +6,7 @@ use leptos_router::path;
 use crate::transport::leptos::pages::generated::{LoginPage, LogoutPage, ProfilePage, RegisterPage};
 use crate::transport::leptos::routes::generated::GeneratedRoutes;
 use crate::views::components::vendored::{NavProgress, ToastHost};
-use crate::transport::leptos::pages::{AdminPage, DashboardPage, NotFoundPage, WelcomePage};
+use crate::transport::leptos::pages::{AdminPage, DashboardPage, NotFoundPage, UiKitPage, WelcomePage};
 use crate::views::signals::vendored::hydration::provide_hydration_store;
 use crate::views::signals::vendored::nav::provide_nav_store;
 use crate::views::signals::vendored::session::{provide_session_store, ssr_session_payload};
@@ -51,6 +51,7 @@ pub fn App() -> impl IntoView {
             <NavProgress/>
             <Routes fallback=NotFoundPage>
                 <Route path=path!("/") view=WelcomePage/>
+                <Route path=path!("/ui") view=UiKitPage/>
                 <Route path=path!("/login") view=LoginPage/>
                 <Route path=path!("/logout") view=LogoutPage/>
                 <Route path=path!("/register") view=RegisterPage/>
