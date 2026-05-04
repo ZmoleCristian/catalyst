@@ -1,0 +1,175 @@
+.shell {
+    display: grid;
+    grid-template-columns: minmax(14rem, 16rem) 1fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+        "topbar topbar"
+        "sidebar content";
+    width: min(100%, 90rem);
+    margin: 0 auto;
+    min-height: 100vh;
+    color: var(--app-color-fg);
+}
+
+.topbar {
+    grid-area: topbar;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--app-space-md) var(--app-space-xl);
+    border-bottom: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-bg);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+
+    a {
+        text-decoration: none;
+    }
+}
+
+.brand {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2xs, 0.125rem);
+    line-height: 1;
+}
+
+.brand_kicker {
+    font-size: var(--app-fs-2xs);
+    color: var(--app-color-fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.brand_name {
+    font-size: var(--app-fs-xl);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--app-color-fg);
+}
+
+.topbar_actions {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-sm);
+}
+
+.topbar_btn {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--app-space-sm) var(--app-space-lg);
+    font-size: var(--app-fs-sm);
+    font-weight: 500;
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-surface);
+    color: var(--app-color-fg);
+    text-decoration: none;
+    transition: background 120ms ease, border-color 120ms ease;
+
+    &:hover { border-color: var(--app-color-brand); }
+}
+
+.topbar_btn_ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--app-color-fg-muted);
+
+    &:hover {
+        color: var(--app-color-fg);
+        background: color-mix(in oklch, var(--app-color-brand) 8%, transparent);
+        border-color: transparent;
+    }
+}
+
+.topbar_btn_primary {
+    background: var(--app-color-brand);
+    color: var(--app-color-bg);
+    border-color: transparent;
+
+    &:hover {
+        background: color-mix(in oklch, var(--app-color-brand) 88%, var(--app-color-fg));
+        border-color: transparent;
+    }
+}
+
+.sidebar {
+    grid-area: sidebar;
+    position: sticky;
+    top: calc(var(--app-space-3xl) + var(--app-space-md));
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-lg);
+    padding: var(--app-space-lg);
+    border-right: 0.0625rem solid var(--app-color-border-subtle);
+    max-height: calc(100vh - var(--app-space-3xl) - var(--app-space-md));
+    overflow-y: auto;
+}
+
+.nav_section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-sm);
+}
+
+.nav_section_label {
+    margin: 0;
+    font-size: var(--app-fs-2xs);
+    font-weight: 600;
+    color: var(--app-color-fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.nav_list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-2xs, 0.125rem);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.nav_item {
+    margin: 0;
+
+    a {
+        display: block;
+        text-decoration: none;
+        border-radius: var(--app-radius-sm);
+
+        &[aria-current="page"] .nav_link {
+            color: var(--app-color-brand);
+            background: color-mix(in oklch, var(--app-color-brand) 10%, transparent);
+            border-left-color: var(--app-color-brand);
+            font-weight: 600;
+        }
+
+        &:hover .nav_link {
+            color: var(--app-color-fg);
+            background: color-mix(in oklch, var(--app-color-brand) 6%, transparent);
+            border-left-color: var(--app-color-brand);
+        }
+    }
+}
+
+.nav_link {
+    display: block;
+    padding: var(--app-space-xs) var(--app-space-sm);
+    font-size: var(--app-fs-sm);
+    color: var(--app-color-fg-muted);
+    border-left: 0.125rem solid transparent;
+    border-radius: var(--app-radius-sm);
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.content {
+    grid-area: content;
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-3xl);
+    padding: var(--app-space-2xl) var(--app-space-xl);
+    min-width: 0;
+}
