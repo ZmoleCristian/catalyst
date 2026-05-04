@@ -34,12 +34,12 @@ pub fn Button(
     #[prop(default = "button".to_string())] kind_attr: String,
     #[prop(default = false)] full: bool,
     #[prop(default = false)] compact: bool,
-    #[prop(default = false)] disabled: bool,
+    #[prop(into, optional)] disabled: Signal<bool>,
     children: Children,
 ) -> impl IntoView {
     let class = classes_for(kind, full, compact);
     view! {
-        <button class=class type=kind_attr disabled=disabled>
+        <button class=class type=kind_attr disabled=move || disabled.get()>
             {children()}
         </button>
     }
