@@ -51,25 +51,55 @@ where
     PolledResource { signal, refetch_trigger }
 }
 
-pub fn use_live_resource<T, F, Fut>(loader: F, topic: &'static str) -> LiveResource<T>
+pub fn use_live_resource<T, F, Fut>(loader: F, topic: impl Into<String>) -> LiveResource<T>
 where
     T: 'static + Send + Sync,
     F: Fn() -> Fut + 'static + Clone,
     Fut: Future<Output = Result<T, MeltDown>> + 'static,
 {
     let signal: ReactiveSignal<T> = RwSignal::new(None);
+    let topic_str: String = topic.into();
 
     #[cfg(target_arch = "wasm32")]
     {
-        live::wire(loader, signal, topic);
+        live::wire(loader, signal, topic_str);
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
         let _loader: F = loader;
-        let _topic: &'static str = topic;
+        let _topic: String = topic_str;
     }
 
     LiveResource { signal }
+}
+
+pub fn use_topic_refetch(topic: impl Into<String>, refetch: RwSignal<u32>) {
+    let topic_str: String = topic.into();
+    #[cfg(target_arch = "wasm32")]
+    {
+        live::wire_refetch(topic_str, refetch);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _topic: String = topic_str;
+        let _refetch: RwSignal<u32> = refetch;
+    }
+}
+
+pub fn use_topic_stream<F>(topic: impl Into<String>, on_event: F)
+where
+    F: Fn(&serde_json::Value) + 'static + Clone,
+{
+    let topic_str: String = topic.into();
+    #[cfg(target_arch = "wasm32")]
+    {
+        live::wire_stream(topic_str, on_event);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _topic: String = topic_str;
+        let _on_event: F = on_event;
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -190,7 +220,7 @@ mod live {
         crate::cfg().ws.backoff_cap_ms
     }
 
-    pub(super) fn wire<T, F, Fut>(loader: F, signal: ReactiveSignal<T>, topic: &'static str)
+    pub(super) fn wire<T, F, Fut>(loader: F, signal: ReactiveSignal<T>, topic: String)
     where
         T: 'static + Send + Sync,
         F: Fn() -> Fut + 'static + Clone,
@@ -204,15 +234,57 @@ mod live {
             });
         }
 
+        let on_frame = move |_payload: &str| {
+            let loader = loader.clone();
+            leptos::task::spawn_local(async move {
+                let result = loader().await;
+                signal.set(Some(result));
+            });
+        };
+        run_subscription(topic, on_frame);
+    }
+
+    pub(super) fn wire_refetch(topic: String, refetch: RwSignal<u32>) {
+        let on_frame = move |_payload: &str| {
+            refetch.update(|n| *n = n.wrapping_add(1));
+        };
+        run_subscription(topic, on_frame);
+    }
+
+    pub(super) fn wire_stream<F>(topic: String, on_event: F)
+    where
+        F: Fn(&serde_json::Value) + 'static + Clone,
+    {
+        let on_frame = move |payload: &str| {
+            let parsed: serde_json::Value = match serde_json::from_str(payload) {
+                Ok(v) => v,
+                Err(e) => {
+                    MeltDown::new(MeltType::Unexpected("ws_event_parse".to_string()), format!("ws frame parse: {}", e)).log();
+                    return;
+                }
+            };
+            let event = match parsed.get("event") {
+                Some(v) => v,
+                None => return, // allow: control frames (ack/pong/error) have no `event` key
+            };
+            on_event(event);
+        };
+        run_subscription(topic, on_frame);
+    }
+
+    fn run_subscription<F>(topic: String, on_frame: F)
+    where
+        F: Fn(&str) + 'static + Clone,
+    {
         let cancelled: Rc<Cell<bool>> = Rc::new(Cell::new(false));
 
         leptos::task::spawn_local({
-            let loader = loader.clone();
             let cancelled = Rc::clone(&cancelled);
+            let topic = topic.clone();
             async move {
                 let mut backoff_ms = backoff_initial_ms();
                 while !cancelled.get() {
-                    match connect_and_pump(topic, loader.clone(), signal, Rc::clone(&cancelled)).await {
+                    match connect_and_pump(&topic, on_frame.clone(), Rc::clone(&cancelled)).await {
                         Ok(()) => {
                             if cancelled.get() {
                                 break;
@@ -234,11 +306,9 @@ mod live {
         on_cleanup(move || drop_box.consume());
     }
 
-    async fn connect_and_pump<T, F, Fut>(topic: &'static str, loader: F, signal: ReactiveSignal<T>, cancelled: Rc<Cell<bool>>) -> Result<(), MeltDown>
+    async fn connect_and_pump<F>(topic: &str, on_frame: F, cancelled: Rc<Cell<bool>>) -> Result<(), MeltDown>
     where
-        T: 'static + Send + Sync,
-        F: Fn() -> Fut + 'static + Clone,
-        Fut: Future<Output = Result<T, MeltDown>> + 'static,
+        F: Fn(&str) + 'static + Clone,
     {
         let url = ws_url();
         let mut ws = match WebSocket::open(&url) {
@@ -265,20 +335,8 @@ mod live {
                 return Ok(());
             }
             match frame {
-                Ok(Message::Text(_)) => {
-                    let loader = loader.clone();
-                    leptos::task::spawn_local(async move {
-                        let result = loader().await;
-                        signal.set(Some(result));
-                    });
-                }
-                Ok(Message::Bytes(_)) => {
-                    let loader = loader.clone();
-                    leptos::task::spawn_local(async move {
-                        let result = loader().await;
-                        signal.set(Some(result));
-                    });
-                }
+                Ok(Message::Text(t)) => on_frame(&t),
+                Ok(Message::Bytes(_b)) => on_frame(""), // allow: bytes path treated as opaque trigger; codegen never publishes binary frames
                 Err(err) => {
                     return Err(MeltDown::new(MeltType::Unexpected("ws_frame".to_string()), format!("ws frame error: {}", err)));
                 }
