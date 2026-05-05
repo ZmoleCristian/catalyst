@@ -11,7 +11,7 @@ import_crate_style!(style, "src/transport/leptos/pages/admin.module.scss");
 #[component]
 pub fn AdminPage() -> impl IntoView {
     view! {
-        <AuthGuard mode=AuthGuardMode::Required>
+        <AuthGuard mode=AuthGuardMode::AdminOnly>
             <PageShell layout=PageLayout::Bleed>
             <AppShell title="Admin".to_string()>
                 <div class=style::kpis>
