@@ -12,7 +12,6 @@
     background: var(--app-color-surface);
     color: var(--app-color-fg);
     cursor: pointer;
-    text-transform: capitalize;
     transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 
     &:hover {

@@ -26,7 +26,7 @@ pub fn use_theme() -> RwSignal<Theme> {
     match use_context::<RwSignal<Theme>>() {
         Some(signal) => signal,
         None => {
-            let signal = RwSignal::new(Theme::System);
+            let signal = RwSignal::new(Theme::default());
             provide_context(signal);
             signal
         }
@@ -35,49 +35,44 @@ pub fn use_theme() -> RwSignal<Theme> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn boot_theme() -> Theme {
-    ssr_resolve_theme()
+    match ssr_resolve_theme() {
+        Some(t) => t,
+        None => Theme::default(),
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
 fn boot_theme() -> Theme {
     match read_theme_from_document_cookie() {
         Some(theme) => theme,
-        None => Theme::System,
+        None => detect_system_preference(),
     }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn ssr_resolve_theme() -> Theme {
+pub fn ssr_resolve_theme() -> Option<Theme> {
     use crate::cata_log;
-    let parts = match use_context::<axum::http::request::Parts>() {
-        Some(p) => p,
-        None => return Theme::System,
-    };
-    let raw_value = match parts.headers.get(axum::http::header::COOKIE) {
-        Some(v) => v,
-        None => return Theme::System,
-    };
+    let parts = use_context::<axum::http::request::Parts>()?;
+    let raw_value = parts.headers.get(axum::http::header::COOKIE)?;
     let raw = match raw_value.to_str() {
         Ok(s) => s,
         Err(err) => {
             cata_log!(Debug, format!("ssr non-utf8 cookie header: {}", err));
-            return Theme::System;
+            return None;
         }
     };
-    match cookie_value_from_header(raw, theme_cookie()) {
-        Some(value) => Theme::from_cookie(&value),
-        None => Theme::System,
-    }
+    let value = cookie_value_from_header(raw, theme_cookie())?;
+    Theme::from_cookie(&value)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn ssr_theme_str() -> &'static str {
-    ssr_resolve_theme().as_str()
+pub fn ssr_theme_attr() -> Option<&'static str> {
+    Some(ssr_resolve_theme()?.as_str())
 }
 
 #[cfg(target_arch = "wasm32")]
-pub fn ssr_theme_str() -> &'static str {
-    "system"
+pub fn ssr_theme_attr() -> Option<&'static str> {
+    None
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -130,10 +125,32 @@ fn read_theme_from_document_cookie() -> Option<Theme> {
             if v.is_empty() {
                 return None;
             }
-            return Some(Theme::from_cookie(v));
+            return Theme::from_cookie(v);
         }
     }
     None
+}
+
+#[cfg(target_arch = "wasm32")]
+fn detect_system_preference() -> Theme {
+    use crate::meltdown::{MeltDown, MeltType};
+    let window = match web_sys::window() {
+        Some(w) => w,
+        None => return Theme::default(),
+    };
+    let query = match window.match_media("(prefers-color-scheme: dark)") {
+        Ok(Some(m)) => m,
+        Ok(None) => return Theme::default(),
+        Err(err) => {
+            MeltDown::new(MeltType::Unexpected("theme_match_media".to_string()), format!("matchMedia failed: {:?}", err)).log();
+            return Theme::default();
+        }
+    };
+    if query.matches() {
+        Theme::Dark
+    } else {
+        Theme::Light
+    }
 }
 
 #[cfg(target_arch = "wasm32")]

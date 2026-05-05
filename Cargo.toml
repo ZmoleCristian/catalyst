@@ -68,7 +68,7 @@ wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 gloo-net = { version = "0.6", features = ["http", "websocket", "json"] }
 gloo-timers = { version = "0.3", features = ["futures"] }
-web-sys = { version = "0.3", features = ["Window", "Storage", "console", "Document", "HtmlDocument", "Element", "Event", "EventTarget", "VisibilityState", "Navigator", "Clipboard"] }
+web-sys = { version = "0.3", features = ["Window", "Storage", "console", "Document", "HtmlDocument", "Element", "Event", "EventTarget", "VisibilityState", "Navigator", "Clipboard", "MediaQueryList"] }
 futures-util = { version = "0.3", features = ["async-await-macro", "sink"] }
 
 [dev-dependencies]

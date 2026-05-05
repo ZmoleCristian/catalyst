@@ -10,13 +10,13 @@ use crate::transport::leptos::pages::{AdminPage, DashboardPage, NotFoundPage, Ui
 use crate::views::signals::vendored::hydration::provide_hydration_store;
 use crate::views::signals::vendored::nav::provide_nav_store;
 use crate::views::signals::vendored::session::{provide_session_store, ssr_session_payload};
-use crate::views::signals::vendored::theme::{provide_theme_store, ssr_theme_str};
+use crate::views::signals::vendored::theme::{provide_theme_store, ssr_theme_attr};
 use crate::views::signals::vendored::toast::provide_toast_store;
 
 pub fn shell(options: leptos::prelude::LeptosOptions) -> impl IntoView {
     let css_href = format!("/pkg/{}.css", options.output_name.as_ref());
     let session_payload = ssr_session_payload();
-    let theme_attr = ssr_theme_str();
+    let theme_attr = ssr_theme_attr();
     view! {
         <!DOCTYPE html>
         <html lang="en" data-theme=theme_attr>

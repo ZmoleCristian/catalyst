@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 pub enum Theme {
     Light,
     Dark,
-    System,
 }
 
 impl Theme {
@@ -12,32 +11,30 @@ impl Theme {
         match self {
             Theme::Light => "light",
             Theme::Dark => "dark",
-            Theme::System => "system",
         }
     }
 
-    pub fn from_cookie(s: &str) -> Self {
-        match Self::try_from_cookie(s) {
-            Some(theme) => theme,
-            None => Theme::System,
+    pub fn toggled(self) -> Self {
+        match self {
+            Theme::Light => Theme::Dark,
+            Theme::Dark => Theme::Light,
         }
     }
 
-    fn try_from_cookie(s: &str) -> Option<Self> {
-        match s.trim() {
-            "light" => Some(Theme::Light),
-            "dark" => Some(Theme::Dark),
-            "system" => Some(Theme::System),
-            other => {
-                tracing::debug!(theme_cookie_value = other, "unknown theme cookie variant; falling back to System");
-                None
-            }
+    pub fn from_cookie(s: &str) -> Option<Self> {
+        let trimmed = s.trim();
+        if trimmed == "light" {
+            Some(Theme::Light)
+        } else if trimmed == "dark" {
+            Some(Theme::Dark)
+        } else {
+            None
         }
     }
 }
 
 impl Default for Theme {
     fn default() -> Self {
-        Theme::System
+        Theme::Dark
     }
 }
