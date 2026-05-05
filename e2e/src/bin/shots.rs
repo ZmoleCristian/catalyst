@@ -59,13 +59,13 @@ async fn run() -> Result<()> {
         .context("resize window")?;
 
     shot_tall(&client, "/", "00_uikit_full").await?;
-    shot_section(&client, "/", "tokens", "10_uikit_tokens").await?;
-    shot_section(&client, "/", "buttons", "11_uikit_buttons").await?;
-    shot_section(&client, "/", "forms", "12_uikit_forms").await?;
-    shot_section(&client, "/", "feedback", "13_uikit_feedback").await?;
-    shot_section(&client, "/", "layout", "14_uikit_layout").await?;
-    shot_section(&client, "/", "cells", "15_uikit_cells").await?;
-    shot_section(&client, "/", "dialogs", "16_uikit_dialogs").await?;
+    shot_section(&client, "/ui", "tokens", "10_uikit_tokens").await?;
+    shot_section(&client, "/ui", "buttons", "11_uikit_buttons").await?;
+    shot_section(&client, "/ui", "forms", "12_uikit_forms").await?;
+    shot_section(&client, "/ui", "feedback", "13_uikit_feedback").await?;
+    shot_section(&client, "/ui", "layout", "14_uikit_layout").await?;
+    shot_section(&client, "/ui", "cells", "15_uikit_cells").await?;
+    shot_section(&client, "/ui", "dialogs", "16_uikit_dialogs").await?;
     shot(&client, "/?dialog=demo_confirm", "17_uikit_confirm").await?;
     shot(&client, "/?dialog=demo_drawer", "18_uikit_drawer").await?;
     shot(&client, "/", "01_welcome").await?;
@@ -173,11 +173,12 @@ async fn fill_register(client: &fantoccini::Client, email: &str) -> Result<()> {
     let pws = client
         .find_all(Locator::Css("input[type=password]"))
         .await?;
-    if pws.len() < 2 {
-        bail!("expected 2 password fields");
+    if pws.is_empty() {
+        bail!("expected at least 1 password field");
     }
-    pws[0].clone().send_keys(PASSWORD).await?;
-    pws[1].clone().send_keys(PASSWORD).await?;
+    for pw in &pws {
+        pw.clone().send_keys(PASSWORD).await?;
+    }
     Ok(())
 }
 
