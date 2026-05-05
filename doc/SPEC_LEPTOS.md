@@ -422,7 +422,9 @@ Enum types (`DateFormat`, `BoolVariant`, `BadgeColor`, `Currency`) live in `stru
 | `<FormGroup label error>{children}` | no | Label + input slot + error message below. |
 | `<FieldError message>` | no | Inline red error under an input. |
 | `<HelpText>{children}` | no | Muted hint text. |
-| `<InputGroup prefix suffix>{children}` | no | Wraps `<input>` with optional prefix/suffix. |
+| `<InputGroup prefix suffix>{children}` | no | Wraps `<input>` with optional prefix/suffix. Native number-input spinner is killed globally in `style/base.scss`. |
+| `<NumberInput id prefix suffix initial step min max>` | no | `<input type=number>` wrapped with custom Up/Down chevron stepper buttons (rem-scaled) — replaces the unstylable UA spinner. Uses `IconKind::ChevronUp/ChevronDown`. |
+| `<ValidatedInput label field rules value placeholder input_type>` | no | Live per-field validation widget. Takes `&'static [Rule]` (typically `MyForm::rules_for("field")`) and an `RwSignal<String>`. Blur marks touched, then every keystroke runs the rules and renders the first failing message. Pair with `form.check()?` in submit. |
 
 ### Buttons + page shells — `components/`
 
@@ -663,7 +665,7 @@ No `#[server]` macro use. Plain axum handlers + Leptos pages, both calling the f
 
 ## Validators
 
-Single Rust source (`src/structs/generated/validators/<r>.rs`). Compiles to both server binary and wasm because the whole crate compiles to both. Same fn called from REST handlers AND from form components.
+`Validate` trait at `crate::structs::vendored::validators::Validate` — `check(&self) -> Result<(), MeltDown>` + `rules_for(field: &str) -> &'static [Rule]`. Codegen-emitted `impl Validate for <R>Insertable/Patch` for primer-driven resources; hand-written structs use the `validate!` macro. Same trait, same call site (`form.check()?`) on REST handlers and Leptos forms (via `<ValidatedInput rules=Form::rules_for(...) ...>` for live per-field feedback). Single source compiled to both targets.
 
 See `SPEC_VALIDATORS.md`.
 
@@ -675,9 +677,9 @@ Per-component `.module.scss` files use `stylance` for hashed-classname scoping. 
 
 OKLCH color, semantic class names, no hex outside theme overrides, no inline styles. Lint rules carry forward into a `LEPTOS:N` build.rs lint family.
 
-## Lint family (LEPTOS:1–10)
+## Lint family (LEPTOS:1–11)
 
-Defined in `templates/canonical/build.rs`. Violations panic the compile. No `#[allow]` escape hatch.
+Defined in `build.rs`. Violations panic the compile. No `#[allow]` escape hatch.
 
 | Rule | What it bans |
 |------|--------------|
@@ -691,8 +693,13 @@ Defined in `templates/canonical/build.rs`. Violations panic the compile. No `#[a
 | `LEPTOS:8` | `ListQuery::default()` outside `signals/url.rs`. List page state lives in the URL via `use_url_list_state`. |
 | `LEPTOS:9` | `RwSignal::new(false)` adjacent to a `dialog`/`drawer`/`modal`/`popup`-named identifier. Use `use_query_dialog(name)` for URL-bound modal state. Heuristic — false positives possible. |
 | `LEPTOS:10` | `font-size:` declarations on form-control selectors (`input`/`select`/`textarea`/`button`) inside `.module.scss` that don't reference `var(--app-fs-*)` or `inherit`. UA-default control fonts bypass the rem-scaled root and stay tiny at 4K; base.scss pins them globally — per-component overrides must keep the contract. |
+| `LEPTOS:11` | `icondata::*` / `leptos_icons::*` / `use icondata` / `use leptos_icons` outside `views/components/custom/icons/` (the registry) and `views/components/vendored/icon.rs` (the `<Icon>` component). All consumers go through `IconKind` — the user-owned enum at `src/structs/custom/icons/icon_kind.rs`. |
 
 `LEPTOS:6` and `LEPTOS:9` are heuristic. If they false-positive on legitimate code, restructure (move the offending pattern to a dedicated function, rename the binding so it doesn't carry a dialog token) rather than disabling the rule.
+
+### Icon system
+
+Single source of truth: `IconKind` enum at `src/structs/custom/icons/icon_kind.rs` (user-owned). Pairing of `IconKind` → `icondata::*` const lives at `src/views/components/custom/icons/registry.rs`. Render via `<Icon kind=IconKind::Foo size=IconSize::Md/>`. `LEPTOS:11` enforces the boundary — every consumer goes through `IconKind`, no inline `icondata::*` references anywhere else. Adding a new icon = one variant + one registry arm.
 
 ## WebSocket (Relay)
 
@@ -706,26 +713,26 @@ Per-page `<Title text="..."/>` via `leptos_meta`. `<MetaTags/>` mounted in `<App
 
 ## Dark mode
 
-Three states: `Light`, `Dark`, `System` (the default). System follows the browser's `prefers-color-scheme` media query; `Light` and `Dark` force the palette regardless of OS preference. Defined as `Theme` enum at `src/structs/leptos/theme.rs`.
+Binary: `Light` or `Dark`. No "System" third option — first paint always follows the OS via `prefers-color-scheme`; the user's binary choice (once toggled) overrides via cookie. Defined as `Theme` enum at `src/structs/vendored/leptos/theme.rs`.
 
 **Wire shape (locked):**
-- Persistence: `theme=light|dark|system` cookie (`SameSite=Lax`, `Path=/`, `Max-Age=31536000`). NOT httpOnly — wasm needs read/write to mirror signal changes back.
+- Persistence: `theme=light|dark` cookie (`SameSite=Lax`, `Path=/`, `Max-Age=31536000`). NOT httpOnly — wasm needs read/write to mirror signal changes back.
 - Boot:
-  - **SSR**: `signals/theme.rs::ssr_resolve_theme()` reads `axum::http::request::Parts` from leptos context, parses the `theme` cookie. `app.rs::shell()` emits `<html lang="en" data-theme="light|dark|system">` directly in the served HTML — no flash. `provide_theme_store()` re-resolves from the same `Parts` and seeds `RwSignal<Theme>` in context.
-  - **Wasm hydrate**: `provide_theme_store()` reads `document.cookie` synchronously via `web_sys::HtmlDocument::cookie()` BEFORE the first conditional render. Same value SSR rendered with → no hydration mismatch.
-- Mirror Effect (wasm only, inside `provide_theme_store`): on every signal change → `document.documentElement.setAttribute("data-theme", value)` AND `document.cookie = "theme=<v>; SameSite=Lax; Path=/; Max-Age=31536000"`. No round-trip; the next SSR will read the freshly-written cookie.
+  - **SSR**: `signals/vendored/theme.rs::ssr_theme_attr()` reads the cookie. If present → returns `Some("light"|"dark")`; if absent → returns `None`. `app.rs::shell()` renders `<html lang="en" data-theme=...>` — Leptos's optional-attr handling omits the attribute entirely when `None`, so first paint falls through to the `@media (prefers-color-scheme: dark)` block. No flash.
+  - **Wasm hydrate**: `provide_theme_store()` reads `document.cookie` first; if absent, calls `window.matchMedia("(prefers-color-scheme: dark)")` to seed the signal from OS preference. After hydration, the signal owns the value.
+- Mirror Effect (wasm only): on every signal change → `document.documentElement.setAttribute("data-theme", value)` AND `document.cookie = "theme=<v>; ..."`. No round-trip; next SSR reads the freshly-written cookie.
 
-**Toggle component:** `<DarkModeToggle/>` at `src/views/components/vendored/dark_mode_toggle.rs`. Cycles `Light → Dark → System → Light`. Mounted in the dashboard header by default — re-use anywhere via `use crate::views::components::DarkModeToggle`.
+**Toggle component:** `<DarkModeToggle/>` at `src/views/components/vendored/dark_mode_toggle.rs`. Flips `Light ↔ Dark`. Renders the `Sun` icon when in dark mode (clicking goes light) and `Moon` when in light mode. Mounted in the dashboard header by default; re-use anywhere via `use crate::views::components::DarkModeToggle`.
 
 **CSS cascade (binding, in `style/tokens.scss`):**
-1. `:root { ... }` — light tokens (default, also the "system + OS=light" case).
-2. `@media (prefers-color-scheme: dark) { :root { ... } }` — dark tokens for "System + OS=dark".
+1. `:root { ... }` — light tokens (default, also the "no cookie + OS=light" case).
+2. `@media (prefers-color-scheme: dark) { :root { ... } }` — dark tokens for "no cookie + OS=dark".
 3. `:root[data-theme="light"] { ... }` — explicit Light wins over OS dark preference.
 4. `:root[data-theme="dark"] { ... }` — explicit Dark wins over OS light preference.
 
-Specificity: `:root[data-theme=...]` (0,1,1) beats `:root` and the `@media` `:root` (both 0,0,1). Manual toggle always wins; System falls through to the `@media` block when present.
+Specificity: `:root[data-theme=...]` (0,1,1) beats `:root` and the `@media` `:root` (both 0,0,1). User choice always wins; missing-cookie state falls through to the `@media` block.
 
-**No flash, no JS-required boot:** the SSR-emitted `<html data-theme>` is correct on first byte. Tokens are CSS-only — no JS needed to apply the theme. WASM hydration only takes over for live toggles after the user clicks.
+**No flash, no JS-required boot:** the SSR-emitted `<html data-theme>` (when set) is correct on first byte; without it, the media query is correct on first byte. Tokens are CSS-only — no JS needed to apply the theme. wasm hydration only takes over for live toggles after the user clicks.
 
 ## i18n
 

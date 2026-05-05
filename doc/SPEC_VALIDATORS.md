@@ -1,111 +1,180 @@
 # SPEC_VALIDATORS
 
-Single-source field validation. Rules declared once in Primer (`storage/blast/state/resources/<name>.ron`) → ONE Rust validator emitted. The validator runs on both the server (REST handler) and the client (Leptos form via WASM) because the whole crate compiles to both targets.
+Single-source field validation. One `Validate` trait, one `Rule` enum. Codegen-driven resources and hand-written structs both implement the same trait so call sites are identical (`form.check()?`). Both the BE handler and the FE form widget consume the same impl — the whole crate compiles to host (SSR binary) and wasm32 (Leptos bundle), so there is exactly one validator function per shape, never two.
 
-## Why single-source
+## Why one trait
 
-The pre-leptos design emitted paired Rust + TS validators with byte-identical regex strings. Drift was a constant threat. With Leptos compiling to WASM, the same Rust validator runs in both places. **One source. No drift. Impossible by construction.**
+The pre-Leptos design emitted paired Rust + TS validators with byte-identical regex strings. Drift was a constant threat. With Leptos compiling to wasm and a single `Validate` trait everyone implements, the FE form widget and the BE handler call the same Rust method through the same vtable. **Impossible to drift by construction.**
 
-## Rule set (LOCKED)
+## Surface
 
-`crate::state::resource::ValidatorRule` (defined in `blast/src/state/resource.rs`):
+`crate::structs::vendored::validators`:
 
-| Variant | RON syntax | Effect |
-|---------|-----------|--------|
-| `Required` | `Required` | `if value.is_empty() return ValidationFailed{ field, "required" }` |
-| `MinLen(n)` | `MinLen(8)` | `if v.len() < n return ValidationFailed{ field, "min_len" }` |
-| `MaxLen(n)` | `MaxLen(254)` | `if v.len() > n` |
-| `MinValue(n)` | `MinValue(0)` | `if v < n` (numeric) |
-| `MaxValue(n)` | `MaxValue(150)` | `if v > n` |
-| `Pattern(re)` | `Pattern("^[a-z]+$")` | `if !regex.is_match(v)` (lazy_static + `regex` crate) |
-| `OneOf([...])` | `OneOf(["a","b","c"])` | `if !["a","b","c"].contains(&v)` |
-| `Email` | `Email` | shorthand for `Pattern("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")` |
-| `Url` | `Url` | shorthand for a fixed http(s) URL regex |
+```rust
+pub trait Validate {
+    fn check(&self) -> Result<(), MeltDown>;
+    fn rules_for(field: &str) -> &'static [Rule];
+}
 
-Stable. New rules require schema_version bump + upgrader.
+pub enum Rule {
+    Required,
+    MinLen(usize),
+    MaxLen(usize),
+    MinValue(f64),
+    MaxValue(f64),
+    Pattern(&'static str),
+    OneOf(&'static [&'static str]),
+    Email,
+    Url,
+    Custom(fn(&str) -> Result<(), CheckFailure>),
+}
 
-## Where rules live
+pub struct CheckFailure(pub &'static str);
+```
+
+`Rule::check(field, value)` is the runtime checker. Each rule knows its own logic — string-length rules count `chars()`, numeric rules `parse::<f64>()`, regex rules compile via the `regex` crate (RE2). `Email` uses the HTML5 willfully-simple regex (matches `<input type="email">` exactly). `Url` accepts http(s) only. `Custom` is the escape hatch — any `fn(&str) -> Result<(), CheckFailure>` plugs in.
+
+## Authoring — codegen path
+
+Rules declared in the Primer:
 
 ```ron
 FieldState(
     sql_type: "Varchar",
     variants: [Db, Insertable, Patch, Public, Admin],
-    validators: [Email, MaxLen(254)],
+    validators: [Required, Email, MaxLen(254)],
 ),
 ```
 
-`validators` is `BTreeSet<ValidatorRule>` so order doesn't matter; codegen emits checks in stable order (enum-discriminant order).
+`validators` is `BTreeSet<ValidatorRule>` (in `blast/src/state/resource.rs`). Order doesn't matter at the source — codegen emits checks in stable enum-discriminant order.
 
-## Codegen output
-
-Single file per resource, **Rust only**:
+Codegen emits `src/structs/generated/validators/<r>.rs`:
 
 ```rust
-// src/structs/generated/validators/<r>.rs
 use crate::meltdown::MeltDown;
-use crate::structs::generated::<r>::{<R>Insertable, <R>Patch};
+use crate::structs::generated::posts::{PostInsertable, PostPatch};
+use crate::structs::vendored::validators::{Rule, Validate};
 
-pub fn validate_<r>_insertable(input: &<R>Insertable) -> Result<(), MeltDown> {
-    // Field: email
-    if !EMAIL_RE.is_match(&input.email) {
-        return Err(MeltDown::validation_failed_field("email", "must be a valid email"));
+const POSTS_INSERTABLE_TITLE_RULES: &[Rule] = &[Rule::Required, Rule::MaxLen(200)];
+const POSTS_INSERTABLE_BODY_RULES: &[Rule] = &[Rule::Required];
+
+impl Validate for PostInsertable {
+    fn check(&self) -> ::std::result::Result<(), MeltDown> {
+        for rule in POSTS_INSERTABLE_TITLE_RULES { rule.check("title", &self.title)?; }
+        for rule in POSTS_INSERTABLE_BODY_RULES { rule.check("body", &self.body)?; }
+        Ok(())
     }
-    if input.email.len() > 254 {
-        return Err(MeltDown::validation_failed_field("email", "must be at most 254 chars"));
+
+    fn rules_for(field: &str) -> &'static [Rule] {
+        if field == "title" { POSTS_INSERTABLE_TITLE_RULES }
+        else if field == "body" { POSTS_INSERTABLE_BODY_RULES }
+        else { &[] }
     }
-    Ok(())
 }
 
-pub fn validate_<r>_patch(input: &<R>Patch) -> Result<(), MeltDown> { ... }
+impl Validate for PostPatch {
+    fn check(&self) -> ::std::result::Result<(), MeltDown> {
+        match self.title.as_ref() {
+            Some(v) => { for rule in POSTS_PATCH_TITLE_RULES { rule.check("title", v)?; } }
+            None => {}
+        }
+        // ...
+        Ok(())
+    }
+    fn rules_for(field: &str) -> &'static [Rule] { /* ... */ }
+}
 ```
 
-Static regex via `once_cell::sync::Lazy<Regex>` at module top.
+No `Lazy<Regex>` statics — `Rule::check` owns regex compilation internally.
+
+Type filtering happens at emit time: `MinLen` / `MaxLen` / `Pattern` / `Email` / `Url` / `OneOf` / `Required` apply only to string SQL types (`Text`, `Varchar`, `Bpchar`, `Char`, `Citext`, `Uuid`); `MinValue` / `MaxValue` apply only to numeric SQL types (`Int2/4/8`, `Float4/8`, `Numeric`, `Decimal`). Mismatched rules are silently filtered — they never enter the const slice.
+
+## Authoring — hand-written path
+
+For structs that aren't primer-driven (custom forms, ad-hoc DTOs), use the `validate!` macro:
+
+```rust
+use crate::structs::vendored::validators::{CheckFailure, Rule};
+use crate::validate;
+
+pub struct ContactForm {
+    pub email: String,
+    pub username: String,
+    pub age: String,
+}
+
+fn no_admin_in_username(value: &str) -> Result<(), CheckFailure> {
+    if value.to_lowercase().contains("admin") {
+        Err(CheckFailure("cannot contain the word 'admin'"))
+    } else {
+        Ok(())
+    }
+}
+
+validate! {
+    ContactForm {
+        email:    [Rule::Required, Rule::Email, Rule::MaxLen(254)],
+        username: [Rule::Required, Rule::MinLen(3), Rule::MaxLen(20), Rule::Pattern("^[a-z0-9_]+$"), Rule::Custom(no_admin_in_username)],
+        age:      [Rule::Required, Rule::MinValue(13.0), Rule::MaxValue(120.0)],
+    }
+}
+```
+
+Macro expands to the same shape codegen emits. The struct gets `impl Validate` with `check()` and `rules_for()`. All field types must implement `Display` — the macro stringifies via `format!("{}", &self.field)` so any `String`, numeric primitive, or custom type with `Display` is fair game.
 
 ## Wire-in points
 
 ### Backend (REST handlers)
 
-Generated `transport/http/generated/api/<r>.rs` create/update calls validator BEFORE flow:
+Codegen-emitted `transport/http/generated/<r>.rs`:
 
 ```rust
-async fn create(Extension(ctx): Extension<Ctx>, Json(input): Json<<R>Insertable>) -> Result<...> {
-    validate_<r>_insertable(&input)?;
-    Ok(Json(flows::generated::<r>::create::run(&ctx, input).await?))
+use crate::structs::vendored::validators::Validate;
+
+pub async fn create(Extension(ctx): Extension<Ctx>, Json(input): Json<<R>Insertable>) -> ... {
+    input.check()?;
+    let result = flow::create::run(&ctx, input).await?;
+    Ok((StatusCode::CREATED, Json(result)))
 }
 ```
 
-The `?` propagates `MeltDown::ValidationFailed` which has `IntoResponse` → 400 + JSON envelope.
+`?` propagates `MeltDown::ValidationFailed` → 422 + JSON envelope. Hand-written handlers do exactly the same: `input.check()?`.
 
-### Frontend (Leptos forms + Action)
+### Frontend (Leptos forms — codegen)
 
-Generated `<R>CreateForm` runs the validator client-side BEFORE dispatching the Action:
+`<R>CreateForm` runs `parsed.check()?` synchronously before dispatching the `spawn_local` data call. Same fn, just on the wasm side. Cuts a server roundtrip on locally-detectable bad input.
+
+### Frontend (Leptos forms — hand-written, live per-field)
+
+`<ValidatedInput>` widget at `views::components::vendored::ValidatedInput`:
 
 ```rust
-let create_action = Action::new(|input: &<R>Insertable| {
-    let input = input.clone();
-    async move {
-        if let Err(e) = validate_<r>_insertable(&input) {
-            return Err(e);
-        }
-        crate::transport::leptos::data::generated::<r>::do_<r>_create(input).await
-    }
-});
+<ValidatedInput
+    label="Email"
+    field="email"
+    rules=ContactForm::rules_for("email")
+    value=email_signal/>
 ```
 
-Cuts a server roundtrip for any locally-detectable bad input. **Same Rust function**, no synthetic envelope, no separate FE validator. The error ends up in the `Action`'s `value()` signal and renders via `<ErrorBanner>` or per-field error binding.
+Behavior:
+- First touch (`blur`) marks the field as touched and runs `rules` against the current value.
+- After first touch, every `input` event re-runs the rules and renders the first failing message.
+- Pristine fields stay error-free until the user has at least blurred once — no error spam on focus-in.
+
+Submit handler still calls `form.check()?` once on the whole struct so any field the widget didn't drive (e.g. session-derived) gets validated too.
 
 ## Cross-field validation
 
-Out of scope for per-field rules. If a use case needs `password === confirm_password` or `start_date < end_date`, the check goes in:
+Per-rule covers single-field checks. For `password === confirm_password`, `start_date < end_date`, etc.:
 
-- **Frontend**: form's `<script>` body as a `Memo`. The codegen'd validator handles per-field; the form layers cross-field on top.
-- **Backend**: the corresponding routine (`routines/<resource>/<verb>.rs`) — routines own business invariants beyond field-level shape.
+- **Frontend**: form's submit closure adds the cross-field check after `form.check()?`. Or use a `Memo` reading both signals.
+- **Backend**: the routine (`routines/<resource>/<verb>.rs`). Routines own business invariants beyond field shape.
 
 Don't extend `ValidatorRule` with a `Cross(fn_name)` escape hatch.
 
 ## Regex compatibility
 
-Now that there's only one regex implementation (Rust's `regex` crate compiled to WASM), the JS RegExp compatibility constraint is gone. **You can use any RE2 feature** that the `regex` crate supports. Lookahead and backreferences still aren't supported by RE2, but the WASM regex behaves identically to the server-side regex.
+Rust's `regex` crate is RE2-based — linear time, no backtracking, no lookaround, no backreferences. Same regex on host and wasm — byte-identical behavior. `Rule::Email` uses the HTML5 willfully-simple regex (matches what `<input type="email">` validates against in browsers). `Rule::Url` matches `^https?://...`. For RFC 5322 strict email validation, reach for `Rule::Custom` + the `email_address` crate.
 
 ## Pipeline placement
 
@@ -114,36 +183,41 @@ schema → enums → structs → validators → models → routines → flows �
        → leptos_pages → leptos_forms → leptos_tables → app_routes → env_example
 ```
 
-`validators` runs after `structs` (which emits the projection types validators reference) and BEFORE the consumers (REST handlers in `http_routes`, form components in `leptos_forms`).
+`validators` runs after `structs` (which emits the projection types the trait impls reference) and BEFORE the consumers (REST handlers in `http_routes`, forms in `leptos_forms`).
 
-`gen_level` filter: `r.gen_level >= GenLevel::Types`. Validators are useful as soon as types exist.
+`gen_level` filter: `r.gen_level >= GenLevel::Types`. Validators land as soon as types exist.
 
 ## Hand-written code (auth)
 
-`auth` is hand-written canonical (not driven by a Primer), so it does NOT get codegen'd validators. The hand-written Login/Register pages perform their own minimal client-side checks (non-empty fields, password match) and rely on the BE auth flow for authoritative validation. The BE returns `MeltDown` envelope, the FE renders `error.message` byte-for-byte.
+`auth` is hand-written canonical (not Primer-driven) — no codegen'd validator. The Login/Register pages perform minimal client-side checks (non-empty, password match) and rely on the BE auth flow for authoritative validation. The BE returns the `MeltDown` envelope; the FE renders `error.message` byte-for-byte.
+
+If `auth` ever wants the full trait surface, write `impl Validate for LoginForm { ... }` by hand or use `validate! { ... }`.
 
 ## Anti-patterns
 
 **Trusting client validation alone:**
 ```rust
-async fn create(Json(input): Json<UserInsertable>) -> Result<...> {
-    flows::users::create::run(&ctx, input).await  // skipped validator
+pub async fn create(Json(input): Json<UserInsertable>) -> ... {
+    flow::create::run(&ctx, input).await  // skipped check()
 }
 ```
-Banned. curl bypasses the WASM; the BE handler MUST call the validator.
+Banned. `curl` bypasses the wasm; the BE handler MUST call `input.check()?`.
 
 **Hand-rolling regex in pages:**
 ```rust
 let email_re = regex::Regex::new(r"...").unwrap();
 ```
-Banned. Use the codegen'd validator.
+Banned. Use `Rule::Email` (or `Rule::Pattern("...")` for arbitrary patterns).
 
-**External validation libs (validator, garde, anything Rust):**
-Banned. Catalyst philosophy: opinionated, no extra deps, codegen owns the shape. Cross-field lives in routines + form `Memo`s.
+**External validation libs (validator, garde, anything similar):**
+Banned. Catalyst philosophy: opinionated, codegen owns the shape, one trait covers all cases. Cross-field lives in routines + form `Memo`s.
+
+**Two implementations of the same struct's validation:**
+Banned by the type system — `impl Validate for X` collides if you write it twice. Codegen-emitted `impl Validate for <R>Insertable` is the only impl for primer-driven types; hand-written types pick `validate!` xor manual `impl`.
 
 ## Related specs
 
 - `blast/doc/SPEC_STATE.md` — `FieldState.validators: BTreeSet<ValidatorRule>` schema location
 - `blast/doc/SPEC_CODEGEN.md` — pipeline order, hash markers
-- `SPEC_LEPTOS.md` — Leptos UI, where forms live
+- `SPEC_LEPTOS.md` — `<ValidatedInput>`, form components, signal model
 - `SPEC_MELTDOWN.md` — `MeltDown::ValidationFailed` variant shape + IntoResponse mapping
