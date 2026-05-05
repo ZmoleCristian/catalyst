@@ -33,6 +33,29 @@ button {
     color: var(--app-color-fg);
 }
 
+// Native number-input spinner buttons are UA-sized at fixed pixels and
+// position weirdly in flex/border-radius containers (clipped, tiny, off-baseline).
+// Kill them globally — arrow keys still increment.
+input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+}
+
+// Native textareas default to `resize: both`, letting users drag the SE
+// corner outside the parent and break the layout. Cap to vertical-only and
+// pin max-width so the box never escapes its container.
+textarea {
+    resize: vertical;
+    max-width: 100%;
+}
+
 button {
     cursor: pointer;
 }

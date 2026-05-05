@@ -4,6 +4,7 @@
     right: var(--app-space-xl);
     display: flex;
     flex-direction: column;
+    align-items: flex-end;
     gap: var(--app-space-sm);
     z-index: var(--app-z-toast);
     pointer-events: none;

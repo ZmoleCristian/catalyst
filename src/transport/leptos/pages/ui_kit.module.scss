@@ -26,7 +26,6 @@
     margin: 0;
     font-size: var(--app-fs-md);
     color: var(--app-color-fg-muted);
-    max-width: 65ch;
 }
 
 .section {
@@ -138,7 +137,7 @@
 
 .scale_row {
     display: grid;
-    grid-template-columns: 6rem 1fr;
+    grid-template-columns: minmax(14rem, max-content) 1fr;
     align-items: center;
     gap: var(--app-space-md);
     padding: var(--app-space-sm) var(--app-space-md);
@@ -151,6 +150,7 @@
     font-family: ui-monospace, "JetBrains Mono", "Fira Code", monospace;
     font-size: var(--app-fs-2xs);
     color: var(--app-color-fg-muted);
+    white-space: nowrap;
 }
 
 .scale_bar {
@@ -242,7 +242,6 @@
     font-size: var(--app-fs-sm);
     color: var(--app-color-fg-muted);
     line-height: var(--app-line-height-base);
-    max-width: 70ch;
 }
 
 .demo_panel {

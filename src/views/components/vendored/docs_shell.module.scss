@@ -5,8 +5,7 @@
     grid-template-areas:
         "topbar topbar"
         "sidebar content";
-    width: min(100%, 90rem);
-    margin: 0 auto;
+    width: 100%;
     min-height: 100vh;
     color: var(--app-color-fg);
 }
