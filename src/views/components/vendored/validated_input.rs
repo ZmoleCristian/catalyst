@@ -58,10 +58,7 @@ pub fn ValidatedInput(
         error.set(project_error(first_failure(rules, &field_for_blur, &value.get())));
     };
 
-    let label_view = match label {
-        Some(text) => Some(view! { <label class=style::label for=id_for_label>{text}</label> }),
-        None => None,
-    };
+    let label_view = label.map(|text| view! { <label class=style::label for=id_for_label>{text}</label> });
 
     view! {
         <div class=style::group>
