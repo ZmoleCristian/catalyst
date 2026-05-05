@@ -8,9 +8,11 @@ use crate::structs::custom::icons::IconKind;
 use crate::structs::vendored::leptos::{
     AlertKind, BadgeColor, BoolVariant, BreadcrumbItem, Currency, DateFormat, DrawerSide, FilterDef, IconSize, PageLayout, RouteName, SkeletonVariant, StatusKind, StepItem, StepStatus, TabItem,
 };
+use crate::structs::vendored::validators::Validate;
+use crate::structs::vendored::views::forms_demo::ContactFormDemo;
 use crate::views::components::vendored::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
 use crate::views::components::vendored::{
-    Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, DarkModeToggle, DocsShell, Drawer, EmptyState, FieldError, FilterBar, FormGroup, HelpText, Icon, InputGroup, LinkCell, PageShell, Pagination, Skeleton, SortHeader, StatusDot, Stepper, Tabs,
+    Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, DarkModeToggle, DocsShell, Drawer, EmptyState, FieldError, FilterBar, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, PageShell, Pagination, Skeleton, SortHeader, StatusDot, Stepper, Tabs, ValidatedInput,
 };
 use crate::views::signals::vendored::toast::use_toast;
 
@@ -266,9 +268,7 @@ fn FormsSection() -> impl IntoView {
                         </InputGroup>
                     </FormGroup>
                     <FormGroup label="Amount".to_string() for_id="demo_amt".to_string()>
-                        <InputGroup prefix=Some("$".to_string()) suffix=Some("USD".to_string())>
-                            <input id="demo_amt" type="number" value="42"/>
-                        </InputGroup>
+                        <NumberInput id="demo_amt".to_string() prefix=Some("$".to_string()) suffix=Some("USD".to_string()) initial=42.0 step=1.0/>
                     </FormGroup>
                     <FormGroup label="Search".to_string() for_id="demo_search".to_string()>
                         <input id="demo_search" type="search" placeholder="Search anything…"/>
@@ -280,8 +280,75 @@ fn FormsSection() -> impl IntoView {
                     <FieldError message="Field is required.".to_string()/>
                     <HelpText>"Use lowercase and dashes."</HelpText>
                 </Card>
+
+                <Card title=Some("Validated form".to_string())>
+                    <p class=style::note>"One "<span class=style::code>"validate!"</span>" macro on a struct = same rules on FE keystroke and BE handler. Fields blur to mark touched, then re-validate on every input."</p>
+                    <ValidatedFormDemo/>
+                </Card>
             </div>
         </section>
+    }
+}
+
+#[component]
+fn ValidatedFormDemo() -> impl IntoView {
+    let email = RwSignal::new(String::new());
+    let username = RwSignal::new(String::new());
+    let age = RwSignal::new(String::new());
+    let submit_error = RwSignal::new(None::<String>);
+    let submit_ok = RwSignal::new(false);
+
+    let on_submit = move |_| {
+        let form = ContactFormDemo {
+            email: email.get(),
+            username: username.get(),
+            age: age.get(),
+        };
+        match form.check() {
+            Ok(()) => {
+                submit_error.set(None);
+                submit_ok.set(true);
+            }
+            Err(meltdown) => {
+                meltdown.log();
+                submit_ok.set(false);
+                submit_error.set(Some(meltdown.user_message()));
+            }
+        }
+    };
+
+    view! {
+        <ValidatedInput
+            label="Email".to_string()
+            field="email".to_string()
+            rules=ContactFormDemo::rules_for("email")
+            value=email
+            placeholder="you@example.com".to_string()
+            input_type="email".to_string()/>
+        <ValidatedInput
+            label="Username".to_string()
+            field="username".to_string()
+            rules=ContactFormDemo::rules_for("username")
+            value=username
+            placeholder="lowercase, 3-20 chars".to_string()/>
+        <ValidatedInput
+            label="Age".to_string()
+            field="age".to_string()
+            rules=ContactFormDemo::rules_for("age")
+            value=age
+            placeholder="13 — 120".to_string()
+            input_type="number".to_string()/>
+        <button type="button" class={format!("{} {}", style::btn, style::btn_primary)} on:click=on_submit>
+            "Submit (BE-side check)"
+        </button>
+        {move || submit_error.get().map(|msg| view! {
+            <FieldError message=msg/>
+        })}
+        {move || if submit_ok.get() {
+            view! { <p class=style::note>"All fields valid. The same `check()` runs in the BE handler."</p> }.into_any()
+        } else {
+            view! { <span/> }.into_any()
+        }}
     }
 }
 
@@ -605,7 +672,7 @@ fn InteractiveSection() -> impl IntoView {
                     <div class=style::row>
                         <DarkModeToggle/>
                     </div>
-                    <p class=style::note>"Persists to localStorage; SSR-safe via "<span class=style::code>"data-theme"</span>" attribute on "<span class=style::code>"<html>"</span>"."</p>
+                    <p class=style::note>"Binary light/dark toggle. First load follows the OS via "<span class=style::code>"prefers-color-scheme"</span>"; choice then persists to a cookie and is applied to "<span class=style::code>"<html data-theme>"</span>" SSR-side."</p>
                 </div>
             </div>
         </section>
