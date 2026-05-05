@@ -77,3 +77,14 @@ pub fn bool_value_cell(value: &Value) -> AnyView {
     };
     view! { <BoolCell value=b/> }.into_any()
 }
+
+pub fn cents_cell(value: &Value) -> AnyView {
+    let n = match value.as_i64() {
+        Some(v) => v,
+        None => return view! { <EmptyCell/> }.into_any(),
+    };
+    let whole = n / 100;
+    let frac = (n % 100).abs();
+    let text = format!("{}.{:02}", whole, frac);
+    view! { <span class="crud-money">{text}</span> }.into_any()
+}
