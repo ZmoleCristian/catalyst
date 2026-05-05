@@ -72,6 +72,14 @@ impl Ctx {
         }
     }
 
+    pub fn touch_row(&self, table: &str, id: i64) {
+        self.publish(&format!("{}:row:{}", table, id), &::serde_json::Value::Null);
+    }
+
+    pub fn touch_list(&self, table: &str) {
+        self.publish(&format!("{}:list", table), &::serde_json::Value::Null);
+    }
+
     pub fn with_request_id(mut self, id: impl Into<String>) -> Self {
         self.request_id = Some(id.into());
         self
