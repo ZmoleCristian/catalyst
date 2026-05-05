@@ -15,10 +15,10 @@ fn first_failure(rules: &[Rule], field: &str, value: &str) -> Result<(), MeltDow
 
 #[component]
 pub fn ValidatedInput(
-    #[prop(into)] label: String,
     #[prop(into)] field: String,
     rules: &'static [Rule],
     value: RwSignal<String>,
+    #[prop(optional, into)] label: Option<String>,
     #[prop(optional, into)] placeholder: Option<String>,
     #[prop(optional, into)] input_type: Option<String>,
 ) -> impl IntoView {
@@ -58,9 +58,14 @@ pub fn ValidatedInput(
         error.set(project_error(first_failure(rules, &field_for_blur, &value.get())));
     };
 
+    let label_view = match label {
+        Some(text) => Some(view! { <label class=style::label for=id_for_label>{text}</label> }),
+        None => None,
+    };
+
     view! {
         <div class=style::group>
-            <label class=style::label for=id_for_label>{label}</label>
+            {label_view}
             <input
                 id=id_for_input
                 type=resolved_type
