@@ -18,21 +18,34 @@ pub trait Validate {
 
 pub enum Rule {
     Required,
-    MinLen(usize),
-    MaxLen(usize),
-    MinValue(f64),
-    MaxValue(f64),
+    MinLen(usize), MaxLen(usize), ExactLen(usize),
+    MinValue(f64), MaxValue(f64),
+    Positive, NonNegative, Negative, MultipleOf(f64),
     Pattern(&'static str),
     OneOf(&'static [&'static str]),
-    Email,
-    Url,
+    Email, Url, Uuid, Slug,
+    Alpha, AlphaNumeric, Numeric, Integer, Decimal,
+    Ipv4, Ipv6, IpAddr, Hostname, HexColor, PhoneE164,
+    Trimmed, NoWhitespace, Lowercase, Uppercase, Ascii,
     Custom(fn(&str) -> Result<(), CheckFailure>),
 }
 
 pub struct CheckFailure(pub &'static str);
 ```
 
-`Rule::check(field, value)` is the runtime checker. Each rule knows its own logic — string-length rules count `chars()`, numeric rules `parse::<f64>()`, regex rules compile via the `regex` crate (RE2). `Email` uses the HTML5 willfully-simple regex (matches `<input type="email">` exactly). `Url` accepts http(s) only. `Custom` is the escape hatch — any `fn(&str) -> Result<(), CheckFailure>` plugs in.
+`Rule::check(field, value)` is the runtime checker. Each rule knows its own logic — string-length rules count `chars()`, numeric rules `parse::<f64>()`, regex rules compile via the `regex` crate (RE2). `Custom` is the escape hatch — any `fn(&str) -> Result<(), CheckFailure>` plugs in.
+
+**Builtin rule families:**
+- **Required** — `value.trim().is_empty()` fails.
+- **Length** — `MinLen(n)`, `MaxLen(n)`, `ExactLen(n)` count `chars()`.
+- **Numeric range** — `MinValue(f64)`, `MaxValue(f64)`, `Positive` (>0), `NonNegative` (≥0), `Negative` (<0), `MultipleOf(n)` (modulo within `f64::EPSILON`).
+- **Regex (cached)** — `Email` (HTML5 willfully-simple), `Url` (http/https), `Slug` (kebab-case lowercase), `Hostname` (DNS labels, ≤253 chars), `HexColor` (3/4/6/8 hex digits, optional leading hash), `PhoneE164` (`+\d{7,15}`), `Pattern(&'static str)` (user-supplied).
+- **Parser-backed** — `Uuid` (uuid::Uuid::parse_str), `Integer` (i64), `Decimal` (f64), `Ipv4` / `Ipv6` / `IpAddr` (std::net parsers).
+- **Char-class** — `Alpha`, `AlphaNumeric`, `Numeric` (ASCII digits), `Ascii`.
+- **Shape** — `Trimmed` (no leading/trailing whitespace), `NoWhitespace`, `Lowercase`, `Uppercase`.
+- **Set** — `OneOf(&[…])`.
+
+**Regex caching:** all builtin patterns compile once via `OnceLock<Regex>`. User patterns supplied to `Rule::Pattern` go into a `Mutex<HashMap<&'static str, &'static Regex>>` cache (Box::leak on first compile — bounded by the number of unique pattern literals in the binary). One compile per pattern, ever.
 
 ## Authoring — codegen path
 
@@ -85,9 +98,13 @@ impl Validate for PostPatch {
 }
 ```
 
-No `Lazy<Regex>` statics — `Rule::check` owns regex compilation internally.
+No `Lazy<Regex>` statics in generated code — `Rule::check` owns the cache (OnceLock for builtins, Mutex<HashMap> for user `Pattern`s).
 
-Type filtering happens at emit time: `MinLen` / `MaxLen` / `Pattern` / `Email` / `Url` / `OneOf` / `Required` apply only to string SQL types (`Text`, `Varchar`, `Bpchar`, `Char`, `Citext`, `Uuid`); `MinValue` / `MaxValue` apply only to numeric SQL types (`Int2/4/8`, `Float4/8`, `Numeric`, `Decimal`). Mismatched rules are silently filtered — they never enter the const slice.
+**Type filtering at emit time:**
+- **String-only rules** (apply to `Text`, `Varchar`, `Bpchar`, `Char`, `Citext`, `Uuid`): `Required`, `MinLen`, `MaxLen`, `ExactLen`, `Pattern`, `OneOf`, `Email`, `Url`, `Uuid`, `Slug`, `Alpha`, `AlphaNumeric`, `Numeric`, `Integer`, `Decimal`, `Ipv4`, `Ipv6`, `IpAddr`, `Hostname`, `HexColor`, `PhoneE164`, `Trimmed`, `NoWhitespace`, `Lowercase`, `Uppercase`, `Ascii`.
+- **Numeric-only rules** (apply to `Int2/4/8`, `Float4/8`, `Numeric`, `Decimal`): `MinValue`, `MaxValue`, `Positive`, `NonNegative`, `Negative`, `MultipleOf`.
+
+Mismatched rules are silently dropped — they never enter the const slice.
 
 ## Authoring — hand-written path
 
