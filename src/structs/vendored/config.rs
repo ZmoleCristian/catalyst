@@ -4,6 +4,7 @@ use crate::structs::custom::config::UserConfig;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct AppConfig {
+    pub app: AppMeta,
     pub features: Features,
     pub database: DatabaseConfig,
     pub auth: AuthConfig,
@@ -16,6 +17,11 @@ pub struct AppConfig {
     pub health: HealthConfig,
     pub custom: UserConfig,
     pub email: Option<EmailConfig>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct AppMeta {
+    pub name: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]

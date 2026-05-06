@@ -45,8 +45,9 @@ pub fn App() -> impl IntoView {
     provide_nav_store();
     provide_hydration_store();
 
+    let app_name = crate::cfg().app.name.clone();
     view! {
-        <Title text="Catalyst"/>
+        <Title text=app_name/>
         <Router>
             <NavProgress/>
             <Routes fallback=NotFoundPage>

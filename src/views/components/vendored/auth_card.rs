@@ -14,11 +14,12 @@ pub fn AuthCard(
     } else {
         Some(view! { <p class=style::lede>{lede}</p> })
     };
+    let app_name = crate::cfg().app.name.clone();
     view! {
         <div class=style::wrap>
             <div class=style::card>
                 <div class=style::brand>
-                    <span class=style::brand_kicker>"Catalyst"</span>
+                    <span class=style::brand_kicker>{app_name}</span>
                     <h1 class=style::title>{title}</h1>
                     {lede_view}
                 </div>

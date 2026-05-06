@@ -3,6 +3,9 @@
 # Required sections must be present. Optional sections are commented out below;
 # uncomment + populate to enable the corresponding feature.
 
+[app]
+name = "Catalyst"   # branded everywhere on the FE: <Title>, AppShell/AuthCard kickers, docs brand
+
 [features]
 email = false   # set true + uncomment [email] to enable smtp service
 

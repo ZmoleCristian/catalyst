@@ -12,13 +12,14 @@ pub fn DocsShell(children: Children) -> impl IntoView {
         DocsNavEntry::new(RouteName::Welcome, "Home").exact(),
         DocsNavEntry::new(RouteName::Ui, "UI kit"),
     ];
+    let app_name = crate::cfg().app.name.clone();
     view! {
         <div class=style::shell>
             <header class=style::topbar>
                 <A href={RouteName::Welcome.path().to_string()} exact=true>
                     <span class=style::brand>
                         <span class=style::brand_kicker>"the rust framework"</span>
-                        <span class=style::brand_name>"Catalyst"</span>
+                        <span class=style::brand_name>{app_name}</span>
                     </span>
                 </A>
                 <nav class=style::topbar_actions>

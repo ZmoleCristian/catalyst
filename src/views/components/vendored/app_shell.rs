@@ -19,11 +19,12 @@ pub fn AppShell(title: String, children: Children) -> impl IntoView {
         Some(ctx) => ctx.user_id.to_string(),
         None => "—".to_string(),
     };
+    let app_name = crate::cfg().app.name.clone();
     view! {
         <div class=style::shell>
             <aside class=style::sidebar>
                 <div class=style::brand>
-                    <span class=style::brand_kicker>"Catalyst"</span>
+                    <span class=style::brand_kicker>{app_name}</span>
                     <h1 class=style::brand_title>"App"</h1>
                 </div>
                 <AppNav/>
