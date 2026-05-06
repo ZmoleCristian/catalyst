@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod config;
+pub mod enum_options;
 pub mod leptos;
 pub mod list_query;
 pub mod services;

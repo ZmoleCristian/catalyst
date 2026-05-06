@@ -1,0 +1,119 @@
+.wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-xs);
+    width: 100%;
+}
+
+.field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--app-space-2xs, 0.125rem);
+    padding: var(--app-space-2xs, 0.125rem) var(--app-space-sm);
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-surface);
+    min-height: var(--app-form-control-min-height, 2.25rem);
+
+    &:focus-within {
+        border-color: var(--app-color-brand);
+    }
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-2xs, 0.125rem);
+    padding: var(--app-space-2xs, 0.125rem) var(--app-space-sm);
+    margin: var(--app-space-2xs, 0.125rem);
+    font-size: var(--app-fs-sm);
+    border-radius: var(--app-radius-sm);
+    background: color-mix(in oklch, var(--app-color-brand) 14%, transparent);
+    color: var(--app-color-fg);
+    border: 0.0625rem solid color-mix(in oklch, var(--app-color-brand) 30%, transparent);
+}
+
+.chip_remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    margin-left: var(--app-space-2xs, 0.125rem);
+    font: inherit;
+    line-height: 1;
+
+    &:hover {
+        color: var(--app-color-brand);
+    }
+}
+
+.input {
+    flex: 1 1 auto;
+    min-width: 6rem;
+    padding: var(--app-space-2xs, 0.125rem) var(--app-space-sm);
+    font: inherit;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    outline: none;
+}
+
+.dropdown {
+    display: flex;
+    flex-direction: column;
+    max-height: 18rem;
+    overflow-y: auto;
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-bg);
+    box-shadow: 0 0.25rem 0.75rem color-mix(in oklch, var(--app-color-fg) 14%, transparent);
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--app-space-sm) var(--app-space-md);
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+
+    &:hover {
+        background: color-mix(in oklch, var(--app-color-brand) 10%, transparent);
+    }
+}
+
+.option_active {
+    background: color-mix(in oklch, var(--app-color-brand) 18%, transparent);
+}
+
+.empty {
+    padding: var(--app-space-sm) var(--app-space-md);
+    color: var(--app-color-fg-muted);
+    font-size: var(--app-fs-sm);
+}
+
+.group_head {
+    padding: var(--app-space-2xs, 0.125rem) var(--app-space-md);
+    font-size: var(--app-fs-2xs);
+    color: var(--app-color-fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: color-mix(in oklch, var(--app-color-fg) 4%, transparent);
+}
+
+.category_kicker {
+    margin-left: var(--app-space-sm);
+    font-size: var(--app-fs-2xs);
+    color: var(--app-color-fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}

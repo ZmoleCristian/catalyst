@@ -1,0 +1,16 @@
+.select {
+    display: inline-flex;
+    width: 100%;
+    padding: var(--app-space-sm) var(--app-space-md);
+    font: inherit;
+    font-size: inherit;
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-surface);
+    color: var(--app-color-fg);
+
+    &:focus {
+        outline: none;
+        border-color: var(--app-color-brand);
+    }
+}

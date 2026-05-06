@@ -61,3 +61,22 @@ impl ToSql<UserRoleSqlType, Pg> for UserRole {
         Ok(IsNull::No)
     }
 }
+
+impl UserRole {
+    pub const OPTIONS: &'static [(UserRole, &'static str, Option<&'static str>)] = &[
+        (UserRole::Admin, "Admin", None),
+        (UserRole::Member, "Member", None),
+    ];
+}
+
+impl crate::structs::vendored::enum_options::EnumOptions for UserRole {
+    fn options() -> &'static [(Self, &'static str, Option<&'static str>)] {
+        UserRole::OPTIONS
+    }
+    fn as_str(&self) -> &'static str {
+        UserRole::as_str(self)
+    }
+    fn parse(s: &str) -> Result<Self, crate::meltdown::MeltDown> {
+        UserRole::parse(s)
+    }
+}
