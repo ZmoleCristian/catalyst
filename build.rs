@@ -90,6 +90,9 @@ fn category_for(rule: &str) -> &'static str {
     if rule.starts_with("TESTS:") {
         return "TESTS";
     }
+    if rule.starts_with("LOG:") {
+        return "LOG";
+    }
     "OTHER"
 }
 
@@ -105,6 +108,7 @@ fn category_spirit(cat: &str) -> &'static str {
         "LEPTOS" => "the leptos UI is the BE's dumb relayer. styling lives in tokens + module scss; pages wear PageShell. inline styles, hex colors, raw px, and naked page bodies are drift — caught here before they spread.",
         "FLOW" => "every flow declares its retry policy explicitly via a `Crank::*` invocation. convention without enforcement decays. the crank is the contract — written, not assumed.",
         "TESTS" => "tests live under tests/ as integration tests. exercising the public API forces the code to expose seams that real callers need; reaching into private helpers via super::* lets implementations rot behind a green test suite.",
+        "LOG" => "views are display-only. errors render via signals or toasts; logging belongs at the surface (transport / fuses / explicit spawn site). a log call inside a view component runs on both SSR and wasm, double-counts, and leaks user-facing strings into ops dashboards.",
         _ => "",
     }
 }
@@ -270,11 +274,26 @@ fn rule_help(rule: &str) -> &'static str {
             "    every test lives under tests/ as an integration test — exercises the public API, no `super::*` reach into private helpers.\n",
             "    if a helper is worth testing, promote it to `pub`. if it's not, the public surface that uses it is what the test should cover.",
         ),
+        "TYPE:25" => concat!(
+            "every fallible `pub fn` / `pub(crate) fn` / `pub(super) fn` must surface failure via `Result<_, MeltDown>`.\n",
+            "    if your fn returns `Result<_, X>`, X MUST be `MeltDown` — no other error types in pub APIs.\n",
+            "    pure infallible fns can return concrete value types directly (no Result wrapper). the rule fires only when Result is used with the wrong error type.",
+        ),
+        "TYPE:26" => concat!(
+            "no `Option<T>` in `pub fn` / `pub async fn` argument or return positions.\n",
+            "    `Option` in pub APIs encourages silent skip / default-by-absence. force every 'may not exist' branch to either surface a real error (Result<T, MeltDown::not_found(...)>) or be a hard requirement.\n",
+            "    struct fields stay free to use Option (data shape ≠ API contract). private fns / pub(crate) fns are not scoped.",
+        ),
+        "LOG:27" => concat!(
+            "no logging calls inside src/views/.\n",
+            "    views are display-only — errors render via `<ErrorBanner>` / `toasts.error(err.user_message())` / a status badge. logging belongs at the surface (transport / fuses / spawn site).\n",
+            "    banned substrings: `cata_log!(`, `.log()`, `tracing::info!(`, `tracing::warn!(`, `tracing::error!(`, `tracing::debug!(`, `tracing::trace!(`.",
+        ),
         _ => "",
     }
 }
 
-const CATEGORY_ORDER: &[&str] = &["DECOMPOSITION", "LAYER", "STRUCTS", "TRANSPORT", "LEPTOS", "FLOW", "TESTS", "ERROR", "TYPE", "DEAD"];
+const CATEGORY_ORDER: &[&str] = &["DECOMPOSITION", "LAYER", "STRUCTS", "TRANSPORT", "LEPTOS", "FLOW", "TESTS", "LOG", "ERROR", "TYPE", "DEAD"];
 
 fn format_report(hits: &[Hit]) -> String {
     let mut by_rule: BTreeMap<&str, Vec<String>> = BTreeMap::new();
@@ -627,6 +646,8 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
 
     check_empty_err_arms(rel, &content, hits);
     check_result_types(rel, &content, hits);
+    check_pub_fn_signatures(rel, &content, hits);
+    check_views_no_log(rel, &content, hits);
     check_layer_imports(rel, &content, hits);
     check_err_arm_handling(rel, &content, hits);
     check_no_comments(rel, &content, hits);
@@ -754,9 +775,6 @@ fn check_switchboard_purity(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
 }
 
 fn check_silent_errors(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
-    if line_has_allow_marker(trimmed) {
-        return;
-    }
     for pattern in SILENT_ERROR_PATTERNS {
         if trimmed.contains(pattern) {
             hit(hits, "ERROR:3", rel, line_no + 1);
@@ -766,9 +784,6 @@ fn check_silent_errors(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec
 }
 
 fn check_wildcard_match_arms(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
-    if line_has_allow_marker(trimmed) {
-        return;
-    }
     for pattern in RESULT_OPTION_MATCH_ARMS {
         if trimmed.starts_with(pattern) {
             hit(hits, "ERROR:4", rel, line_no + 1);
@@ -777,19 +792,8 @@ fn check_wildcard_match_arms(rel: &Path, line_no: usize, trimmed: &str, hits: &m
     }
 }
 
-/// `// allow: <reason>` opt-out marker. Any of the per-line lint families
-/// (ERROR:3/4/18 silent-swallow / wildcard arms / err-default values) skip a
-/// line that carries this comment. The reason is required by convention but
-/// not enforced syntactically — reviewers police it.
-fn line_has_allow_marker(trimmed: &str) -> bool {
-    trimmed.contains("// allow:")
-}
-
 fn check_err_default_arms(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
-    if line_has_allow_marker(trimmed) {
-        return;
-    }
-    if !(trimmed.starts_with("Err(") || trimmed.starts_with("Err (") || trimmed.starts_with("None =>")) {
+    if !(trimmed.starts_with("Err(") || trimmed.starts_with("Err (")) {
         return;
     }
     if !trimmed.contains("=>") {
@@ -1071,6 +1075,235 @@ fn find_top_level_comma(inner: &str) -> Option<usize> {
     }
 
     None
+}
+
+fn is_pub_fn_start(trimmed: &str) -> bool {
+    trimmed.starts_with("pub fn ")
+        || trimmed.starts_with("pub async fn ")
+        || trimmed.starts_with("pub(crate) fn ")
+        || trimmed.starts_with("pub(crate) async fn ")
+        || trimmed.starts_with("pub(super) fn ")
+        || trimmed.starts_with("pub(super) async fn ")
+}
+
+fn check_pub_fn_signatures(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    let lines: Vec<&str> = content.lines().collect();
+    let test_mask = cfg_test_line_mask(content);
+    let mut in_block_comment = false;
+    let mut idx = 0usize;
+
+    while idx < lines.len() {
+        let trimmed = lines[idx].trim();
+
+        if trimmed.contains("/*") {
+            in_block_comment = true;
+        }
+        if trimmed.contains("*/") {
+            in_block_comment = false;
+            idx += 1;
+            continue;
+        }
+        if trimmed == "#[cfg(test)]" {
+            idx = line_after_cfg_test_item(&lines, idx);
+            continue;
+        }
+        if test_mask[idx] || in_block_comment || trimmed.starts_with("//") {
+            idx += 1;
+            continue;
+        }
+
+        if !is_pub_fn_start(trimmed) {
+            idx += 1;
+            continue;
+        }
+
+        let start_line = idx + 1;
+        let mut sig = trimmed.to_string();
+        let mut j = idx + 1;
+        while j < lines.len() && !sig.contains('{') && !sig.trim_end().ends_with(';') && sig.len() < 1600 {
+            let next = lines[j].trim();
+            if !next.starts_with("//") {
+                sig.push(' ');
+                sig.push_str(next);
+            }
+            j += 1;
+        }
+
+        if !sig.contains("fn main(") {
+            check_pub_fn_return_shape(rel, start_line, &sig, hits);
+            check_pub_fn_no_option(rel, start_line, &sig, hits);
+        }
+
+        idx = j.max(idx + 1);
+    }
+}
+
+fn check_pub_fn_return_shape(rel: &Path, line_no: usize, sig: &str, hits: &mut Vec<Hit>) {
+    let arrow_idx = match sig.find("->") {
+        Some(i) => i,
+        None => return,
+    };
+
+    let mut ret = sig[arrow_idx + 2..].trim();
+    if let Some(w) = ret.find(" where ") {
+        ret = ret[..w].trim();
+    }
+    if let Some(b) = ret.find('{') {
+        ret = ret[..b].trim();
+    }
+    ret = ret.trim_end_matches(';').trim();
+
+    let stripped = ret.strip_prefix("::").unwrap_or(ret);
+    if stripped.starts_with("Result<") || stripped.starts_with("std::result::Result<") {
+        if !is_result_meltdown(ret) {
+            hit(hits, "TYPE:25", rel, line_no);
+        }
+    }
+}
+
+fn is_result_meltdown(ret: &str) -> bool {
+    let ret = ret.strip_prefix("::").unwrap_or(ret);
+    let prefix_len = if ret.starts_with("std::result::Result<") {
+        "std::result::Result<".len()
+    } else if ret.starts_with("Result<") {
+        "Result<".len()
+    } else {
+        return false;
+    };
+    let close_idx = match ret.rfind('>') {
+        Some(i) => i,
+        None => return false,
+    };
+    if close_idx <= prefix_len {
+        return false;
+    }
+    let inner = &ret[prefix_len..close_idx];
+    let comma_idx = match find_top_level_comma(inner) {
+        Some(i) => i,
+        None => return false,
+    };
+    let err_ty = inner[comma_idx + 1..].trim().trim_end_matches(',').trim();
+    err_ty == "MeltDown" || err_ty.ends_with("::MeltDown")
+}
+
+fn check_pub_fn_no_option(rel: &Path, line_no: usize, sig: &str, hits: &mut Vec<Hit>) {
+    let body_idx = sig.find('{').unwrap_or(sig.len());
+    let head = &sig[..body_idx];
+
+    let arrow_idx = head.find("->");
+    let args_end = arrow_idx.unwrap_or(head.len());
+    let paren_open = match head.find('(') {
+        Some(i) => i,
+        None => return,
+    };
+    let paren_close = match find_matching_paren(head, paren_open) {
+        Some(i) => i,
+        None => return,
+    };
+    if paren_close > args_end {
+        return;
+    }
+    let args_str = &head[paren_open + 1..paren_close];
+    if arg_list_has_top_level_option(args_str) {
+        hit(hits, "TYPE:26", rel, line_no);
+        return;
+    }
+
+    let Some(idx) = arrow_idx else {
+        return;
+    };
+    let mut ret = head[idx + 2..].trim();
+    if let Some(w) = ret.find(" where ") {
+        ret = ret[..w].trim();
+    }
+    ret = ret.trim_end_matches(';').trim();
+    if ret.starts_with("Option<") || ret.starts_with("Option <") {
+        hit(hits, "TYPE:26", rel, line_no);
+    }
+}
+
+fn find_matching_paren(s: &str, open_idx: usize) -> Option<usize> {
+    let bytes = s.as_bytes();
+    let mut depth = 0i32;
+    for (i, b) in bytes.iter().enumerate().skip(open_idx) {
+        match b {
+            b'(' => depth += 1,
+            b')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn arg_list_has_top_level_option(args: &str) -> bool {
+    let mut angle = 0i32;
+    let mut paren = 0i32;
+    let mut bracket = 0i32;
+    let mut current_start = 0usize;
+    for (i, ch) in args.char_indices() {
+        match ch {
+            '<' => angle += 1,
+            '>' => angle -= 1,
+            '(' => paren += 1,
+            ')' => paren -= 1,
+            '[' => bracket += 1,
+            ']' => bracket -= 1,
+            ',' if angle == 0 && paren == 0 && bracket == 0 => {
+                if arg_segment_is_top_level_option(&args[current_start..i]) {
+                    return true;
+                }
+                current_start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    arg_segment_is_top_level_option(&args[current_start..])
+}
+
+fn arg_segment_is_top_level_option(seg: &str) -> bool {
+    let trimmed = seg.trim();
+    let after_colon = match trimmed.find(':') {
+        Some(c) => trimmed[c + 1..].trim(),
+        None => return false,
+    };
+    after_colon.starts_with("Option<") || after_colon.starts_with("Option <")
+}
+
+fn check_views_no_log(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    let path_str = rel.to_string_lossy().replace('\\', "/");
+    if !path_str.starts_with("views/") {
+        return;
+    }
+    let mut in_block_comment = false;
+    for (idx, raw) in content.lines().enumerate() {
+        let trimmed = raw.trim();
+        if trimmed.contains("/*") {
+            in_block_comment = true;
+        }
+        if trimmed.contains("*/") {
+            in_block_comment = false;
+            continue;
+        }
+        if in_block_comment || trimmed.starts_with("//") {
+            continue;
+        }
+        let is_log = trimmed.contains("cata_log!(")
+            || trimmed.contains("crate::cata_log!(")
+            || trimmed.contains(".log()")
+            || trimmed.contains("tracing::info!(")
+            || trimmed.contains("tracing::warn!(")
+            || trimmed.contains("tracing::error!(")
+            || trimmed.contains("tracing::debug!(")
+            || trimmed.contains("tracing::trace!(");
+        if is_log {
+            hit(hits, "LOG:27", rel, idx + 1);
+        }
+    }
 }
 
 fn layer_for_path(rel: &Path) -> Option<&'static str> {
@@ -1600,7 +1833,7 @@ fn resolve_to_crate_path(path: &str, mod_path: &[String]) -> Option<String> {
             }
             return Some(out);
         }
-        None => {} // allow: not a self-relative path; fall through to super:: handling
+        None => {}
     }
     if !path.starts_with("super::") && path != "super" {
         return None; // external import (`std::`, `serde::`, even `supersize::` — not a super-relative path)
@@ -1618,7 +1851,7 @@ fn resolve_to_crate_path(path: &str, mod_path: &[String]) -> Option<String> {
                 remaining = rest;
                 continue;
             }
-            None => {} // allow: no more `super::` prefix; check the trailing `super` form
+            None => {}
         }
         if remaining == "super" {
             if current.len() <= 1 {
@@ -1651,9 +1884,6 @@ fn import_starts_with(import_path: &str, ban: &str) -> bool {
 }
 
 fn check_underscore_bind(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
-    if line_has_allow_marker(trimmed) {
-        return;
-    }
     if !trimmed.starts_with("let _") {
         return;
     }
@@ -1703,9 +1933,6 @@ fn check_map_err_discard(rel: &Path, line_no: usize, trimmed: &str, hits: &mut V
 }
 
 fn check_underscore_pattern_bindings(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
-    if line_has_allow_marker(trimmed) {
-        return;
-    }
     let prefixes = ["Err(_", "Ok(_", "Some(_"];
     for pre in &prefixes {
         if !trimmed.starts_with(pre) {
@@ -1760,7 +1987,7 @@ fn check_err_arm_handling(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
 
         if let Some(multi_line) = parse_simple_err_arm(trimmed) {
             let body = collect_err_arm_body(&lines, idx, multi_line);
-            if !err_body_logs_or_propagates(&body) && !err_body_has_allow_marker(&body) {
+            if !err_body_logs_or_propagates(&body) {
                 hit(hits, "ERROR:18", rel, idx + 1);
             }
         }
@@ -1828,12 +2055,17 @@ fn collect_err_arm_body(lines: &[&str], start: usize, multi_line: bool) -> Strin
     body
 }
 
-fn err_body_has_allow_marker(body: &str) -> bool {
-    body.contains("// allow:")
-}
-
 fn err_body_logs_or_propagates(body: &str) -> bool {
-    body.contains("cata_log!(") || body.contains(".log()") || body.contains("return Err(") || body.contains("MeltDown::") || body.contains("Err(") || body.contains("?")
+    body.contains("cata_log!(")
+        || body.contains(".log()")
+        || body.contains("return ")
+        || body.contains("MeltDown::")
+        || body.contains("Err(")
+        || body.contains("?")
+        || body.contains("toast::error(")
+        || body.contains("toast::warning(")
+        || body.contains("toast::info(")
+        || body.contains("toast::success(")
 }
 
 fn check_no_comments(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
