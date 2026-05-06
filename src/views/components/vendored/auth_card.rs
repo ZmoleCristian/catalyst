@@ -6,16 +6,21 @@ import_crate_style!(style, "src/views/components/vendored/auth_card.module.scss"
 #[component]
 pub fn AuthCard(
     title: String,
-    #[prop(default = None)] lede: Option<String>,
+    #[prop(into, default = String::new())] lede: String,
     children: Children,
 ) -> impl IntoView {
+    let lede_view = if lede.is_empty() {
+        None
+    } else {
+        Some(view! { <p class=style::lede>{lede}</p> })
+    };
     view! {
         <div class=style::wrap>
             <div class=style::card>
                 <div class=style::brand>
                     <span class=style::brand_kicker>"Catalyst"</span>
                     <h1 class=style::title>{title}</h1>
-                    {lede.map(|t| view! { <p class=style::lede>{t}</p> })}
+                    {lede_view}
                 </div>
                 {children()}
             </div>

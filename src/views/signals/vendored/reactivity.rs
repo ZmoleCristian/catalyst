@@ -164,10 +164,7 @@ mod polled {
                             start_interval(&state_for_cb, interval_ms, kick_for_cb.clone());
                         }
                     });
-                    match document.add_event_listener_with_callback("visibilitychange", listener.as_ref().unchecked_ref()) {
-                        Ok(()) => (),
-                        Err(err) => MeltDown::new(MeltType::Unexpected("polled_visibility_listener".to_string()), format!("add_event_listener failed: {:?}", err)).log(),
-                    }
+                    let _attach: Result<(), wasm_bindgen::JsValue> = document.add_event_listener_with_callback("visibilitychange", listener.as_ref().unchecked_ref());
                     state.borrow_mut().visibility_listener = Some(listener);
                 }
                 None => (),
@@ -256,16 +253,12 @@ mod live {
         F: Fn(&serde_json::Value) + 'static + Clone,
     {
         let on_frame = move |payload: &str| {
-            let parsed: serde_json::Value = match serde_json::from_str(payload) {
-                Ok(v) => v,
-                Err(e) => {
-                    MeltDown::new(MeltType::Unexpected("ws_event_parse".to_string()), format!("ws frame parse: {}", e)).log();
-                    return;
-                }
+            let Ok(parsed) = serde_json::from_str::<serde_json::Value>(payload) else {
+                return;
             };
             let event = match parsed.get("event") {
                 Some(v) => v,
-                None => return, // allow: control frames (ack/pong/error) have no `event` key
+                None => return,
             };
             on_event(event);
         };
@@ -284,19 +277,16 @@ mod live {
             async move {
                 let mut backoff_ms = backoff_initial_ms();
                 while !cancelled.get() {
-                    match connect_and_pump(&topic, on_frame.clone(), Rc::clone(&cancelled)).await {
-                        Ok(()) => {
-                            if cancelled.get() {
-                                break;
-                            }
-                            backoff_ms = backoff_initial_ms();
-                        }
-                        Err(err) => {
-                            err.log();
-                            TimeoutFuture::new(backoff_ms).await;
-                            backoff_ms = (backoff_ms.saturating_mul(2)).min(backoff_cap_ms());
-                        }
+                    let result = connect_and_pump(&topic, on_frame.clone(), Rc::clone(&cancelled)).await;
+                    let Ok(()) = result else {
+                        TimeoutFuture::new(backoff_ms).await;
+                        backoff_ms = (backoff_ms.saturating_mul(2)).min(backoff_cap_ms());
+                        continue;
+                    };
+                    if cancelled.get() {
+                        break;
                     }
+                    backoff_ms = backoff_initial_ms();
                 }
             }
         });
@@ -328,15 +318,13 @@ mod live {
                 None => return Ok(()),
             };
             if cancelled.get() {
-                match ws.close(None, None) {
-                    Ok(()) => (),
-                    Err(err) => MeltDown::new(MeltType::Unexpected("ws_close".to_string()), format!("close failed: {:?}", err)).log(),
-                }
+                let close_result = ws.close(None, None);
+                drop(close_result);
                 return Ok(());
             }
             match frame {
                 Ok(Message::Text(t)) => on_frame(&t),
-                Ok(Message::Bytes(_b)) => on_frame(""), // allow: bytes path treated as opaque trigger; codegen never publishes binary frames
+                Ok(Message::Bytes(_b)) => on_frame(""),
                 Err(err) => {
                     return Err(MeltDown::new(MeltType::Unexpected("ws_frame".to_string()), format!("ws frame error: {}", err)));
                 }
@@ -349,24 +337,13 @@ mod live {
             return "/ws".to_string();
         };
         let location = window.location();
-        let host = match location.host() {
-            Ok(h) => h,
-            Err(err) => {
-                MeltDown::new(MeltType::Unexpected("ws_url_host".to_string()), format!("location.host() failed: {:?}", err)).log();
-                return "/ws".to_string();
-            }
+        let Ok(host) = location.host() else {
+            return "/ws".to_string();
         };
-        let scheme = match location.protocol() {
-            Ok(proto) if proto == "https:" => "wss",
-            Ok(proto) => {
-                MeltDown::new(MeltType::Unexpected("ws_url_protocol_non_https".to_string()), format!("non-https protocol: {}", proto)).log();
-                "ws"
-            }
-            Err(err) => {
-                MeltDown::new(MeltType::Unexpected("ws_url_protocol".to_string()), format!("location.protocol() failed: {:?}", err)).log();
-                "ws"
-            }
+        let Ok(proto) = location.protocol() else {
+            return "/ws".to_string();
         };
+        let scheme = if proto == "https:" { "wss" } else { "ws" };
         if host.is_empty() {
             "/ws".to_string()
         } else {

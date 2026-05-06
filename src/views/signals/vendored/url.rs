@@ -5,23 +5,23 @@ use leptos::prelude::*;
 use leptos_router::hooks::{use_location, use_navigate, use_query_map};
 use leptos_router::NavigateOptions;
 
-use crate::cata_log;
 use crate::structs::vendored::leptos::{QueryDialog, UrlListState};
 use crate::structs::vendored::list_query::{ListQuery, Sort, SortDirection};
 
 impl QueryDialog {
-    pub fn open(&self, id: Option<i64>) {
+    pub fn open(&self) {
         let name = self.name;
         replace_query(move |params| {
             params.upsert("dialog".to_string(), name.to_string());
-            match id {
-                Some(n) => {
-                    params.upsert("dialog_id".to_string(), n.to_string());
-                }
-                None => {
-                    params.drop_key("dialog_id");
-                }
-            }
+            params.drop_key("dialog_id");
+        });
+    }
+
+    pub fn open_with_id(&self, id: i64) {
+        let name = self.name;
+        replace_query(move |params| {
+            params.upsert("dialog".to_string(), name.to_string());
+            params.upsert("dialog_id".to_string(), id.to_string());
         });
     }
 
@@ -43,13 +43,10 @@ pub fn use_query_dialog(name: &'static str) -> QueryDialog {
 
 fn parse_dialog_id(raw: Option<&str>) -> Option<i64> {
     let s = raw?;
-    match s.parse::<i64>() {
-        Ok(n) => Some(n),
-        Err(e) => {
-            cata_log!(Debug, format!("dialog_id parse failed for '{}': {}", s, e));
-            None
-        }
-    }
+    let Ok(n) = s.parse::<i64>() else {
+        return None;
+    };
+    Some(n)
 }
 
 impl UrlListState {
@@ -172,16 +169,13 @@ fn read_page(map: &leptos_router::params::ParamsMap) -> u64 {
     let Some(s) = map.get_str("page") else {
         return default_page;
     };
-    match s.parse::<u64>() {
-        Ok(n) if n > 0 => n,
-        Ok(n) => {
-            cata_log!(Debug, format!("read_page: zero/invalid page value parsed as '{}', falling back", n));
-            default_page
-        }
-        Err(e) => {
-            cata_log!(Debug, format!("read_page: parse failed for '{}': {}", s, e));
-            default_page
-        }
+    let Ok(n) = s.parse::<u64>() else {
+        return default_page;
+    };
+    if n > 0 {
+        n
+    } else {
+        default_page
     }
 }
 
@@ -191,16 +185,13 @@ fn read_page_size(map: &leptos_router::params::ParamsMap) -> u64 {
     let Some(s) = map.get_str("page_size") else {
         return default_page_size;
     };
-    match s.parse::<u64>() {
-        Ok(n) if n > 0 => n.min(max_page_size),
-        Ok(n) => {
-            cata_log!(Debug, format!("read_page_size: zero/invalid value parsed as '{}', falling back", n));
-            default_page_size
-        }
-        Err(e) => {
-            cata_log!(Debug, format!("read_page_size: parse failed for '{}': {}", s, e));
-            default_page_size
-        }
+    let Ok(n) = s.parse::<u64>() else {
+        return default_page_size;
+    };
+    if n > 0 {
+        n.min(max_page_size)
+    } else {
+        default_page_size
     }
 }
 
@@ -268,17 +259,13 @@ fn decode(s: &str) -> String {
             }
             b'%' if i + 2 < bytes.len() => {
                 let hex = &s[i + 1..i + 3];
-                match u8::from_str_radix(hex, 16) {
-                    Ok(b) => {
-                        out.push(b as char);
-                        i += 3;
-                    }
-                    Err(e) => {
-                        cata_log!(Debug, format!("decode: malformed %-escape '{}': {}", hex, e));
-                        out.push('%');
-                        i += 1;
-                    }
-                }
+                let Ok(b) = u8::from_str_radix(hex, 16) else {
+                    out.push('%');
+                    i += 1;
+                    continue;
+                };
+                out.push(b as char);
+                i += 3;
             }
             b => {
                 out.push(b as char);

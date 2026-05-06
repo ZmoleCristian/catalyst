@@ -28,7 +28,7 @@ pub fn MediaGallery(
                     let i = active_idx.get();
                     let url = stored.with_value(|p| match p.get(i) {
                         Some(s) => s.clone(),
-                        None => String::new(), // allow: idx out of bounds → empty src degrades cleanly
+                        None => String::new(),
                     });
                     let alt = alt_main.get_value();
                     view! { <img class=style::main src=url alt=alt/> }

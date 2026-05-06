@@ -9,18 +9,19 @@ import_crate_style!(style, "src/views/components/vendored/public_shell.module.sc
 #[component]
 pub fn PublicShell(
     #[prop(into)] brand: String,
-    #[prop(optional, into)] kicker: Option<String>,
+    #[prop(into, default = String::new())] kicker: String,
     children: Children,
 ) -> impl IntoView {
+    let kicker_view = match kicker.is_empty() {
+        true => ().into_any(),
+        false => view! { <span class=style::brand_kicker>{kicker}</span> }.into_any(),
+    };
     view! {
         <div class=style::shell>
             <header class=style::topbar>
                 <A href={RouteName::Welcome.path().to_string()} exact=true>
                     <span class=style::brand>
-                        {match kicker {
-                            Some(k) => view! { <span class=style::brand_kicker>{k}</span> }.into_any(),
-                            None => ().into_any(),
-                        }}
+                        {kicker_view}
                         <span class=style::brand_name>{brand}</span>
                     </span>
                 </A>

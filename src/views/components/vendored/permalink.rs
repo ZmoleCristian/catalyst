@@ -1,29 +1,23 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
+#[cfg(target_arch = "wasm32")]
 use crate::views::signals::toast;
 
 import_crate_style!(style, "src/views/components/vendored/permalink.module.scss");
 
 #[component]
-pub fn Permalink(#[prop(into)] to: String, #[prop(optional, into)] label: Option<String>) -> impl IntoView {
-    let label_text = match label {
-        Some(s) => s,
-        None => "Copy link".to_string(), // allow: default label
+pub fn Permalink(#[prop(into)] to: String, #[prop(into, default = "Copy link".to_string())] label: String) -> impl IntoView {
+    #[cfg(target_arch = "wasm32")]
+    let on_click = {
+        let to = to.clone();
+        move |_ev: leptos::ev::MouseEvent| copy_to_clipboard_wasm(to.clone())
     };
-    let to_for_anchor = to.clone();
-    let to_for_click = StoredValue::new(to);
-    let on_click = move |_ev: leptos::ev::MouseEvent| {
-        #[cfg(target_arch = "wasm32")]
-        copy_to_clipboard_wasm(to_for_click.get_value());
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let _ = to_for_click; // allow: SSR has no clipboard, anchor href falls through
-        }
-    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let on_click = |_ev: leptos::ev::MouseEvent| {};
     view! {
-        <a class=style::permalink href=to_for_anchor on:click=on_click>
-            <span class=style::label>{label_text}</span>
+        <a class=style::permalink href=to on:click=on_click>
+            <span class=style::label>{label}</span>
         </a>
     }
 }
@@ -38,9 +32,9 @@ fn copy_to_clipboard_wasm(text: String) {
     let clipboard = nav.clipboard();
     let promise = clipboard.write_text(&text);
     spawn_local(async move {
-        match wasm_bindgen_futures::JsFuture::from(promise).await {
-            Ok(_v) => toast::success("Link copied"), // allow: success path, value unused
-            Err(_e) => toast::error("Copy failed"), // allow: clipboard rejected (permission/secure-context)
+        match wasm_bindgen_futures::JsFuture::from(promise).await.is_ok() {
+            true => toast::success("Link copied"),
+            false => toast::error("Copy failed"),
         }
     });
 }

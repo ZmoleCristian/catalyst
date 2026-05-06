@@ -6,7 +6,7 @@ use crate::views::signals::vendored::use_url_list_state;
 
 import_crate_style!(style, "src/views/components/vendored/sort_header.module.scss");
 
-pub fn parse_first_sort(raw: Option<&str>) -> (Option<String>, SortDir) {
+fn parse_first_sort(raw: Option<&str>) -> (Option<String>, SortDir) {
     let s = match raw {
         Some(v) => v,
         None => return (Option::<String>::None, SortDir::None),
@@ -27,7 +27,7 @@ pub fn parse_first_sort(raw: Option<&str>) -> (Option<String>, SortDir) {
     }
 }
 
-pub fn next_sort_string(col: &str, current: SortDir) -> Option<String> {
+fn next_sort_string(col: &str, current: SortDir) -> Option<String> {
     match current {
         SortDir::None => Some(col.to_string()),
         SortDir::Asc => Some(format!("-{}", col)),

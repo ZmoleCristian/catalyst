@@ -7,7 +7,7 @@ pub use crate::structs::vendored::leptos::TabItem;
 
 import_crate_style!(style, "src/views/components/vendored/tabs.module.scss");
 
-pub fn first_tab_key(items: &[TabItem]) -> String {
+fn first_tab_key(items: &[TabItem]) -> String {
     let mut out = String::new();
     for item in items.iter().take(1) {
         out.push_str(&item.key);
@@ -15,7 +15,7 @@ pub fn first_tab_key(items: &[TabItem]) -> String {
     out
 }
 
-pub fn read_tab_or_default(query_tab: Option<String>, default_key: &str) -> String {
+fn read_tab_or_default(query_tab: Option<String>, default_key: &str) -> String {
     let raw = match query_tab {
         Some(s) => s,
         None => return default_key.to_string(),
@@ -26,7 +26,7 @@ pub fn read_tab_or_default(query_tab: Option<String>, default_key: &str) -> Stri
     }
 }
 
-pub fn build_tab_url(pathname: &str, query: &str, hash: &str, key: &str) -> String {
+fn build_tab_url(pathname: &str, query: &str, hash: &str, key: &str) -> String {
     let pairs = parse_query(query);
     let mut filtered: Vec<(String, String)> = Vec::new();
     for (k, v) in pairs {

@@ -6,7 +6,6 @@ use serde::Serialize;
 use serde_json::{to_value, Value};
 use stylance::import_crate_style;
 
-use crate::cata_log;
 pub use crate::structs::vendored::views::builders::{DetailBuilder, DetailFormatter};
 
 import_crate_style!(style, "src/views/builders/vendored/detail.module.scss");
@@ -75,18 +74,12 @@ where
     pub fn into_view(self) -> AnyView {
         let serialized = match to_value(&self.item) {
             Ok(v) => v,
-            Err(err) => {
-                cata_log!(Error, format!("DetailBuilder serialize failure: {}", err));
-                return render_empty(&format!("render error: {}", err));
-            }
+            Err(err) => return render_empty(&format!("render error: {}", err)),
         };
 
         let map = match serialized {
             Value::Object(m) => m,
-            other => {
-                cata_log!(Error, format!("DetailBuilder<T>: T must serialize to JSON object, got {:?}", other));
-                return render_empty(&self.empty_text);
-            }
+            _other => return render_empty(&self.empty_text),
         };
 
         let entries: Vec<(String, Value)> = map.into_iter().filter(|(k, _)| !self.ignore.iter().any(|i| i == k)).collect();

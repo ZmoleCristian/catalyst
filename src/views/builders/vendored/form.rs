@@ -93,19 +93,11 @@ where
         };
         let initial_json = match serde_json::to_value(&initial_t) {
             Ok(v) => v,
-            Err(e) => {
-                let msg = format!("FormBuilder: serialize initial: {}", e);
-                crate::cata_log!(Error, msg.clone());
-                return error_view(msg);
-            }
+            Err(e) => return error_view(format!("FormBuilder: serialize initial: {}", e)),
         };
         let initial_obj = match initial_json {
             Value::Object(map) => map,
-            other => {
-                let msg = format!("FormBuilder<T>: T must serialize to a JSON object, got {:?}", other);
-                crate::cata_log!(Error, msg.clone());
-                return error_view(msg);
-            }
+            other => return error_view(format!("FormBuilder<T>: T must serialize to a JSON object, got {:?}", other)),
         };
 
         let plan = build_plan(&initial_obj, &self.fields);
@@ -155,7 +147,11 @@ where
             let mut values: Map<String, Value> = Map::new();
             for entry in plan_for_submit.iter() {
                 let raw = read_signal_value(entry, &text_signals_for_submit, &bool_signals_for_submit);
-                let coerced = coerce_to_value(&raw, &entry.kind, initial_obj_for_submit.get(&entry.name));
+                let original = match initial_obj_for_submit.get(&entry.name) {
+                    Some(v) => v,
+                    None => &Value::Null,
+                };
+                let coerced = coerce_to_value(&raw, &entry.kind, original);
                 values.insert(entry.name.clone(), coerced);
             }
             let parsed = fields_to_t::<T>(&values);
@@ -169,9 +165,7 @@ where
                     }
                     None => {}
                 },
-                Err(err) => {
-                    crate::cata_log!(Error, format!("FormBuilder: deserialize submitted form: {}", err));
-                }
+                Err(err) => crate::views::signals::toast::error(format!("Form submit failed: {}", err)),
             }
         };
 
@@ -304,20 +298,12 @@ fn stringify_initial(value: &Value) -> String {
         Value::Bool(b) => b.to_string(),
         Value::Number(n) => n.to_string(),
         Value::String(s) => s.clone(),
-        Value::Array(_) => match serde_json::to_string(value) {
-            Ok(s) => s,
-            Err(e) => {
-                crate::cata_log!(Error, format!("FormBuilder: stringify nested initial: {}", e));
-                String::new()
-            }
-        },
-        Value::Object(_) => match serde_json::to_string(value) {
-            Ok(s) => s,
-            Err(e) => {
-                crate::cata_log!(Error, format!("FormBuilder: stringify nested initial: {}", e));
-                String::new()
-            }
-        },
+        Value::Array(_) | Value::Object(_) => {
+            let Ok(s) = serde_json::to_string(value) else {
+                return String::new();
+            };
+            s
+        }
     }
 }
 
@@ -342,7 +328,11 @@ fn read_signal_value(entry: &FormPlanEntry, text: &BTreeMap<String, RwSignal<Str
     }
 }
 
-pub fn coerce_to_value(raw: &str, kind: &InputKind, original: Option<&Value>) -> Value {
+pub fn coerce_to_value(raw: &str, kind: &InputKind, original: &Value) -> Value {
+    let original_opt = match original {
+        Value::Null => None,
+        v => Some(v),
+    };
     match kind {
         InputKind::Checkbox => match raw {
             "true" => Value::Bool(true),
@@ -350,15 +340,15 @@ pub fn coerce_to_value(raw: &str, kind: &InputKind, original: Option<&Value>) ->
             "" => Value::Bool(false),
             other => Value::Bool(!other.is_empty() && other != "0"),
         },
-        InputKind::Number => coerce_number(raw, original),
-        InputKind::Hidden => coerce_hidden(raw, original),
+        InputKind::Number => coerce_number(raw, original_opt),
+        InputKind::Hidden => coerce_hidden(raw, original_opt),
         InputKind::Text
         | InputKind::TextArea
         | InputKind::Date
         | InputKind::DateTime
         | InputKind::Email
         | InputKind::Password
-        | InputKind::Select(_) => coerce_string(raw, original),
+        | InputKind::Select(_) => coerce_string(raw, original_opt),
     }
 }
 
@@ -405,38 +395,30 @@ fn coerce_number(raw: &str, original: Option<&Value>) -> Value {
         Value::Null | Value::Bool(_) | Value::String(_) | Value::Array(_) | Value::Object(_) => false,
     });
     if was_float {
-        match raw.parse::<f64>() {
-            Ok(f) => match Number::from_f64(f) {
-                Some(num) => Value::Number(num),
-                None => Value::Null,
-            },
-            Err(e) => {
-                crate::cata_log!(Debug, format!("FormBuilder: parse f64 failed: {}", e));
-                Value::Null
-            }
+        let Ok(f) = raw.parse::<f64>() else {
+            return Value::Null;
+        };
+        match Number::from_f64(f) {
+            Some(num) => Value::Number(num),
+            None => Value::Null,
         }
     } else {
-        match raw.parse::<i64>() {
-            Ok(i) => Value::Number(Number::from(i)),
-            Err(e_i) => {
-                crate::cata_log!(Debug, format!("FormBuilder: parse i64 failed (will fall back to f64): {}", e_i));
-                match raw.parse::<f64>() {
-                    Ok(f) => match Number::from_f64(f) {
-                        Some(num) => Value::Number(num),
-                        None => Value::Null,
-                    },
-                    Err(e_f) => {
-                        crate::cata_log!(Debug, format!("FormBuilder: parse f64 failed: {}", e_f));
-                        Value::Null
-                    }
-                }
-            }
-        }
+        let Ok(i) = raw.parse::<i64>() else {
+            let Ok(f) = raw.parse::<f64>() else {
+                return Value::Null;
+            };
+            return match Number::from_f64(f) {
+                Some(num) => Value::Number(num),
+                None => Value::Null,
+            };
+        };
+        Value::Number(Number::from(i))
     }
 }
 
-pub fn fields_to_t<T: DeserializeOwned>(values: &Map<String, Value>) -> Result<T, serde_json::Error> {
+pub fn fields_to_t<T: DeserializeOwned>(values: &Map<String, Value>) -> Result<T, crate::meltdown::MeltDown> {
     serde_json::from_value::<T>(Value::Object(values.clone()))
+        .map_err(|e| crate::meltdown::MeltDown::new(crate::meltdown::MeltType::DeserializationFailed, format!("FormBuilder: deserialize submitted form: {}", e)))
 }
 
 fn compose_class(base: &str, extra: &str) -> String {
@@ -448,7 +430,6 @@ fn compose_class(base: &str, extra: &str) -> String {
 }
 
 fn error_view(msg: String) -> AnyView {
-    crate::cata_log!(Error, msg.clone());
     view! { <p>{msg}</p> }.into_any()
 }
 

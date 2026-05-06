@@ -18,9 +18,9 @@ pub fn ValidatedInput(
     #[prop(into)] field: String,
     rules: &'static [Rule],
     value: RwSignal<String>,
-    #[prop(optional, into)] label: Option<String>,
-    #[prop(optional, into)] placeholder: Option<String>,
-    #[prop(optional, into)] input_type: Option<String>,
+    #[prop(into, default = String::new())] label: String,
+    #[prop(into, default = String::new())] placeholder: String,
+    #[prop(into, default = "text".to_string())] input_type: String,
 ) -> impl IntoView {
     let id = format!("vi-{}", field);
     let id_for_input = id.clone();
@@ -29,19 +29,12 @@ pub fn ValidatedInput(
     let touched = RwSignal::new(false);
     let field_for_input = field.clone();
     let field_for_blur = field.clone();
-    let resolved_type = match input_type {
-        Some(t) => t,
-        None => "text".to_string(),
-    };
 
     let project_error = |result: Result<(), MeltDown>| -> Option<String> {
-        match result {
-            Ok(()) => None,
-            Err(meltdown) => {
-                meltdown.log();
-                Some(meltdown.user_message())
-            }
-        }
+        let Err(meltdown) = result else {
+            return None;
+        };
+        Some(meltdown.user_message())
     };
 
     let on_input = move |ev: leptos::ev::Event| {
@@ -58,14 +51,17 @@ pub fn ValidatedInput(
         error.set(project_error(first_failure(rules, &field_for_blur, &value.get())));
     };
 
-    let label_view = label.map(|text| view! { <label class=style::label for=id_for_label>{text}</label> });
+    let label_view = match label.is_empty() {
+        true => ().into_any(),
+        false => view! { <label class=style::label for=id_for_label>{label}</label> }.into_any(),
+    };
 
     view! {
         <div class=style::group>
             {label_view}
             <input
                 id=id_for_input
-                type=resolved_type
+                type=input_type
                 class=style::input
                 class:invalid=move || error.get().is_some()
                 placeholder=placeholder

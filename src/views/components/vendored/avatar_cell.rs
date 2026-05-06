@@ -23,39 +23,23 @@ pub fn initials_for(name: &str) -> String {
     out
 }
 
-fn non_empty_url(url: Option<String>) -> Option<String> {
-    let raw = match url {
-        Some(s) => s,
-        None => return Option::<String>::None,
-    };
-    match raw.is_empty() {
-        true => Option::<String>::None,
-        false => Some(raw),
-    }
-}
-
 #[component]
 pub fn AvatarCell(
     name: String,
-    #[prop(default = None)] url: Option<String>,
+    #[prop(into, default = String::new())] url: String,
     #[prop(default = AvatarSize::Md)] size: AvatarSize,
 ) -> impl IntoView {
     let initials = initials_for(&name);
     let alt = name.clone();
     let size_attr = size.as_str();
-    let url_clean = non_empty_url(url);
+    let body = if url.is_empty() {
+        view! { <span class=style::initials>{initials}</span> }.into_any()
+    } else {
+        view! { <img class=style::img src=url alt=alt/> }.into_any()
+    };
     view! {
         <span class=style::avatar data-size=size_attr>
-            {match url_clean {
-                Some(src) => view! {
-                    <img class=style::img src=src alt=alt/>
-                }
-                .into_any(),
-                None => view! {
-                    <span class=style::initials>{initials}</span>
-                }
-                .into_any(),
-            }}
+            {body}
         </span>
     }
 }

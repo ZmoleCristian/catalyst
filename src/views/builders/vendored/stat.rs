@@ -6,7 +6,6 @@ use serde::Serialize;
 use serde_json::{to_value, Value};
 use stylance::import_crate_style;
 
-use crate::cata_log;
 pub use crate::structs::vendored::views::builders::{StatBuilder, StatField, StatFormatter};
 
 import_crate_style!(style, "src/views/builders/vendored/stat.module.scss");
@@ -78,18 +77,12 @@ where
 
         let serialized = match to_value(&self.item) {
             Ok(v) => v,
-            Err(err) => {
-                cata_log!(Error, format!("StatBuilder serialize failure: {}", err));
-                return render_empty(&format!("render error: {}", err));
-            }
+            Err(err) => return render_empty(&format!("render error: {}", err)),
         };
 
         let map = match serialized {
             Value::Object(m) => m,
-            other => {
-                cata_log!(Error, format!("StatBuilder<T>: T must serialize to JSON object, got {:?}", other));
-                return render_empty(&self.empty_text);
-            }
+            _other => return render_empty(&self.empty_text),
         };
 
         let grid_class = merge_class(style::grid, self.class_grid.as_deref());

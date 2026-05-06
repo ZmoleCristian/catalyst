@@ -5,7 +5,6 @@ use serde::Serialize;
 use serde_json::{to_value, Value};
 use stylance::import_crate_style;
 
-use crate::cata_log;
 pub use crate::structs::vendored::views::builders::{ListBuilder, ListItemTemplate, ListType};
 
 import_crate_style!(style, "src/views/builders/vendored/list.module.scss");
@@ -68,10 +67,7 @@ where
         let serialized: Result<Vec<Value>, serde_json::Error> = self.items.iter().map(to_value).collect();
         let rows = match serialized {
             Ok(rs) => rs,
-            Err(err) => {
-                cata_log!(Error, format!("ListBuilder serialize failure: {}", err));
-                return render_empty(&format!("render error: {}", err), merge_class(style::empty, None));
-            }
+            Err(err) => return render_empty(&format!("render error: {}", err), merge_class(style::empty, None)),
         };
 
         let list_class = merge_class(style::list, self.class_list.as_deref());

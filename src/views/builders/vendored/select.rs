@@ -3,7 +3,6 @@ use serde::Serialize;
 use serde_json::{to_value, Value};
 use stylance::import_crate_style;
 
-use crate::cata_log;
 pub use crate::structs::vendored::views::builders::SelectBuilder;
 
 import_crate_style!(style, "src/views/builders/vendored/select.module.scss");
@@ -70,10 +69,7 @@ where
         let serialized: Result<Vec<Value>, serde_json::Error> = self.items.iter().map(to_value).collect();
         let rows = match serialized {
             Ok(rs) => rs,
-            Err(err) => {
-                cata_log!(Error, format!("SelectBuilder serialize failure: {}", err));
-                return render_empty(&format!("render error: {}", err));
-            }
+            Err(err) => return render_empty(&format!("render error: {}", err)),
         };
 
         let select_class = merge_class(style::select, self.class_select.as_deref());

@@ -10,44 +10,42 @@ import_crate_style!(style, "src/views/components/vendored/number_input.module.sc
 #[component]
 pub fn NumberInput(
     #[prop(into, default = String::new())] id: String,
-    #[prop(into, default = None)] prefix: Option<String>,
-    #[prop(into, default = None)] suffix: Option<String>,
+    #[prop(into, default = String::new())] prefix: String,
+    #[prop(into, default = String::new())] suffix: String,
     #[prop(default = 0.0)] initial: f64,
     #[prop(default = 1.0)] step: f64,
-    #[prop(default = None)] min: Option<f64>,
-    #[prop(default = None)] max: Option<f64>,
+    #[prop(default = f64::NEG_INFINITY)] min: f64,
+    #[prop(default = f64::INFINITY)] max: f64,
 ) -> impl IntoView {
     let value = RwSignal::new(initial);
 
-    let clamp = move |v: f64| -> f64 {
-        let lo = match min {
-            Some(m) => v.max(m),
-            None => v,
-        };
-        match max {
-            Some(m) => lo.min(m),
-            None => lo,
-        }
-    };
+    let clamp = move |v: f64| -> f64 { v.max(min).min(max) };
 
     let inc = move |_| value.set(clamp(value.get() + step));
     let dec = move |_| value.set(clamp(value.get() - step));
 
     let on_input = move |ev: leptos::ev::Event| {
         let raw = event_target_value(&ev);
-        match raw.parse::<f64>() {
-            Ok(n) => value.set(clamp(n)),
-            Err(err) => {
-                crate::cata_log!(Trace, format!("number_input: parse skipped ({})", err));
-            }
-        }
+        let Ok(n) = raw.parse::<f64>() else {
+            return;
+        };
+        value.set(clamp(n));
+    };
+
+    let prefix_view = if prefix.is_empty() {
+        None
+    } else {
+        Some(view! { <span class=style::affix data-position="prefix">{prefix}</span> })
+    };
+    let suffix_view = if suffix.is_empty() {
+        None
+    } else {
+        Some(view! { <span class=style::affix data-position="suffix">{suffix}</span> })
     };
 
     view! {
         <div class=style::group>
-            {prefix.map(|text| view! {
-                <span class=style::affix data-position="prefix">{text}</span>
-            })}
+            {prefix_view}
             <input
                 id=id
                 type="number"
@@ -64,9 +62,7 @@ pub fn NumberInput(
                     <Icon kind=IconKind::ChevronDown size=IconSize::Xs/>
                 </button>
             </div>
-            {suffix.map(|text| view! {
-                <span class=style::affix data-position="suffix">{text}</span>
-            })}
+            {suffix_view}
         </div>
     }
 }

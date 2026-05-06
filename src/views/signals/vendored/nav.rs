@@ -37,15 +37,11 @@ pub fn use_blocking_navigate() -> impl Fn(&str) + Copy {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn now_ms() -> f64 {
-    use crate::cata_log;
     use std::time::{SystemTime, UNIX_EPOCH};
-    match SystemTime::now().duration_since(UNIX_EPOCH) {
-        Ok(d) => d.as_millis() as f64,
-        Err(err) => {
-            cata_log!(Warning, format!("now_ms: system clock before unix epoch: {}", err));
-            f64::NAN
-        }
-    }
+    let Ok(d) = SystemTime::now().duration_since(UNIX_EPOCH) else {
+        return f64::NAN;
+    };
+    d.as_millis() as f64
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -55,7 +51,6 @@ pub fn now_ms() -> f64 {
 
 #[cfg(target_arch = "wasm32")]
 pub fn schedule_idle(store: NavStore, delay_ms: i32) {
-    use crate::meltdown::{MeltDown, MeltType};
     use wasm_bindgen::closure::Closure;
     use wasm_bindgen::JsCast;
 
@@ -69,9 +64,9 @@ pub fn schedule_idle(store: NavStore, delay_ms: i32) {
             store.target.set(None);
         }
     });
-    if let Err(err) = window.set_timeout_with_callback_and_timeout_and_arguments_0(callback.as_ref().unchecked_ref(), delay_ms) {
-        MeltDown::new(MeltType::Unexpected("nav_schedule_idle".to_string()), format!("setTimeout failed: {:?}", err)).log();
-    }
+    let Ok(_handle) = window.set_timeout_with_callback_and_timeout_and_arguments_0(callback.as_ref().unchecked_ref(), delay_ms) else {
+        return;
+    };
 }
 
 #[cfg(not(target_arch = "wasm32"))]

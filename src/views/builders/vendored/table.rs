@@ -5,7 +5,6 @@ use serde::Serialize;
 use serde_json::{to_value, Value};
 use stylance::import_crate_style;
 
-use crate::cata_log;
 pub use crate::structs::vendored::views::builders::{Formatter, TableBuilder, TableRenderClasses};
 
 import_crate_style!(style, "src/views/builders/vendored/table.module.scss");
@@ -79,10 +78,7 @@ where
         let serialized: Result<Vec<Value>, serde_json::Error> = self.items.iter().map(to_value).collect();
         let rows = match serialized {
             Ok(rs) => rs,
-            Err(err) => {
-                cata_log!(Error, format!("TableBuilder serialize failure: {}", err));
-                return render_empty(&format!("render error: {}", err), merge_class(style::empty, None));
-            }
+            Err(err) => return render_empty(&format!("render error: {}", err), merge_class(style::empty, None)),
         };
 
         let columns = extract_columns(&rows[0], &self.ignore);

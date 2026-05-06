@@ -2,7 +2,6 @@ use chrono::{DateTime, Utc};
 use leptos::prelude::*;
 use serde_json::Value;
 
-use crate::cata_log;
 use crate::structs::vendored::leptos::{DateFormat, RouteName};
 use crate::views::components::vendored::cells::{BoolCell, DateCell, EmptyCell, RelativeDateCell};
 
@@ -45,13 +44,10 @@ pub fn timestamp_cell(value: &Value) -> AnyView {
             return view! { <EmptyCell/> }.into_any();
         }
     };
-    match DateTime::parse_from_rfc3339(raw) {
-        Ok(dt) => view! { <DateCell value=dt.with_timezone(&Utc) format=DateFormat::Short/> }.into_any(),
-        Err(parse_err) => {
-            cata_log!(Debug, format!("timestamp_cell: rfc3339 parse failed for '{}': {}", raw, parse_err));
-            view! { <EmptyCell/> }.into_any()
-        }
-    }
+    let Ok(dt) = DateTime::parse_from_rfc3339(raw) else {
+        return view! { <EmptyCell/> }.into_any();
+    };
+    view! { <DateCell value=dt.with_timezone(&Utc) format=DateFormat::Short/> }.into_any()
 }
 
 pub fn timestamp_long_cell(value: &Value) -> AnyView {
@@ -61,13 +57,10 @@ pub fn timestamp_long_cell(value: &Value) -> AnyView {
             return view! { <EmptyCell/> }.into_any();
         }
     };
-    match DateTime::parse_from_rfc3339(raw) {
-        Ok(dt) => view! { <DateCell value=dt.with_timezone(&Utc) format=DateFormat::Long/> }.into_any(),
-        Err(parse_err) => {
-            cata_log!(Debug, format!("timestamp_long_cell: rfc3339 parse failed for '{}': {}", raw, parse_err));
-            view! { <EmptyCell/> }.into_any()
-        }
-    }
+    let Ok(dt) = DateTime::parse_from_rfc3339(raw) else {
+        return view! { <EmptyCell/> }.into_any();
+    };
+    view! { <DateCell value=dt.with_timezone(&Utc) format=DateFormat::Long/> }.into_any()
 }
 
 pub fn bool_value_cell(value: &Value) -> AnyView {

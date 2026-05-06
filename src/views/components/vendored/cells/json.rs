@@ -5,13 +5,10 @@ use stylance::import_crate_style;
 import_crate_style!(style, "src/views/components/vendored/cells/json.module.scss");
 
 pub fn pretty_json(value: &Value) -> String {
-    match serde_json::to_string_pretty(value) {
-        Ok(s) => s,
-        Err(e) => {
-            crate::cata_log!(Error, format!("json_cell: pretty_json failed: {}", e));
-            format!("{}", e)
-        }
-    }
+    let Ok(s) = serde_json::to_string_pretty(value) else {
+        return String::new();
+    };
+    s
 }
 
 pub fn collapsed_summary(value: &Value) -> String {

@@ -7,13 +7,22 @@ import_crate_style!(style, "src/views/components/vendored/form_group.module.scss
 pub fn FormGroup(
     label: String,
     #[prop(default = String::new())] for_id: String,
-    #[prop(default = None)] error: Option<String>,
+    #[prop(into, default = String::new())] error: String,
     children: ChildrenFn,
 ) -> impl IntoView {
     let label_stored = StoredValue::new(label);
     let for_id_stored = StoredValue::new(for_id);
     let error_stored = StoredValue::new(error);
     let children_stored = StoredValue::new(children);
+
+    let error_view = move || {
+        let msg = error_stored.get_value();
+        if msg.is_empty() {
+            None
+        } else {
+            Some(view! { <p class=style::error>{msg}</p> })
+        }
+    };
 
     view! {
         <div class=style::group>
@@ -23,9 +32,7 @@ pub fn FormGroup(
             <div class=style::control>
                 {children_stored.with_value(|c| c())}
             </div>
-            {error_stored.with_value(|e| e.clone()).map(|msg| view! {
-                <p class=style::error>{msg}</p>
-            })}
+            {error_view}
         </div>
     }
 }

@@ -5,18 +5,22 @@ import_crate_style!(style, "src/views/components/vendored/card.module.scss");
 
 #[component]
 pub fn Card(
-    #[prop(default = None)] title: Option<String>,
+    #[prop(into, default = String::new())] title: String,
     children: Children,
 ) -> impl IntoView {
+    let header = if title.is_empty() {
+        None
+    } else {
+        Some(view! {
+            <header class=style::header>
+                <h3 class=style::title>{title}</h3>
+            </header>
+        })
+    };
     view! {
         <section class=style::card>
-            {title.map(|t| view! {
-                <header class=style::header>
-                    <h3 class=style::title>{t}</h3>
-                </header>
-            })}
+            {header}
             <div class=style::body>{children()}</div>
         </section>
     }
 }
-

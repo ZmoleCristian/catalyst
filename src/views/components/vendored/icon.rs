@@ -14,14 +14,11 @@ pub trait Iconic: Copy + 'static {
 pub fn Icon<I: Iconic>(
     kind: I,
     #[prop(default = IconSize::Md)] size: IconSize,
-    #[prop(optional, into)] class: Option<String>,
+    #[prop(into, default = String::new())] class: String,
 ) -> impl IntoView {
     let d = kind.icon_data();
     let label = kind.icon_label();
-    let cls = match class {
-        Some(extra) => format!("{} {}", style::icon, extra),
-        None => style::icon.to_string(),
-    };
+    let cls = if class.is_empty() { style::icon.to_string() } else { format!("{} {}", style::icon, class) };
     let view_box = match d.view_box { Some(v) => v, None => "0 0 24 24" };
     let fill = match d.fill { Some(v) => v, None => "currentColor" };
     let stroke = match d.stroke { Some(v) => v, None => "none" };
