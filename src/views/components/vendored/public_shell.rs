@@ -3,7 +3,6 @@ use leptos_router::components::A;
 use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::RouteName;
-use crate::views::components::vendored::dark_mode_toggle::DarkModeToggle;
 use crate::views::components::vendored::topbar_auth::TopbarAuth;
 
 import_crate_style!(style, "src/views/components/vendored/public_shell.module.scss");
@@ -40,7 +39,6 @@ pub fn PublicShell(
                     {header_view}
                 </A>
                 <div class=style::topbar_actions>
-                    <DarkModeToggle/>
                     <TopbarAuth/>
                 </div>
             </header>

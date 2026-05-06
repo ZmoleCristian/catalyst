@@ -2,7 +2,6 @@ use leptos::prelude::*;
 use stylance::import_crate_style;
 
 use crate::views::components::custom::AppNav;
-use crate::views::components::vendored::dark_mode_toggle::DarkModeToggle;
 use crate::views::components::vendored::topbar_auth::TopbarAuth;
 
 import_crate_style!(style, "src/views/components/vendored/app_shell.module.scss");
@@ -35,7 +34,6 @@ pub fn AppShell(
                         <h2 class=style::topbar_title>{title}</h2>
                     </div>
                     <div class=style::topbar_actions>
-                        <DarkModeToggle/>
                         <TopbarAuth/>
                     </div>
                 </header>
