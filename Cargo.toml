@@ -38,7 +38,7 @@ diesel = { version = "2.2.7", features = ["postgres", "64-column-tables", "chron
 diesel_migrations = { version = "2.2", features = ["postgres"] }
 dotenv = "0.15.0"
 flate2 = "1.0.35"
-axum = { version = "0.7", features = ["json", "macros", "ws"] }
+axum = { version = "0.7", features = ["json", "macros", "ws", "multipart"] }
 axum-extra = { version = "0.9", features = ["cookie", "form"] }
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.5", features = ["fs", "cors", "trace"] }
