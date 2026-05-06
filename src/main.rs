@@ -8,6 +8,7 @@ use leptos::prelude::*;
 use leptos_axum::{file_and_error_handler, generate_route_list, LeptosRoutes};
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
+use tower_http::services::ServeDir;
 
 mod bootstrap;
 mod cata_log;
@@ -107,13 +108,14 @@ async fn create_app(leptos_options: LeptosOptions) -> Router {
 
     let app = Router::new()
         .nest("/api", api_routes)
+        .nest_service("/uploads", ServeDir::new("storage/uploads"))
         .merge(ws_routes)
         .merge(leptos_router_stateless)
         .layer(
             ServiceBuilder::new()
                 .layer(transport::http::vendored::middleware::trace::make_trace_layer())
                 .layer(CorsLayer::permissive())
-                .layer(DefaultBodyLimit::max(1024 * 1024))
+                .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
                 .layer(from_fn(error_handling_middleware)),
         );
 

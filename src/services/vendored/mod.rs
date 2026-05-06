@@ -10,3 +10,5 @@ pub mod rate_limit;
 pub mod storage;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod time;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod uploads;
