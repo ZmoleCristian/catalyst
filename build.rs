@@ -142,7 +142,8 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "DEAD:8" => concat!(
             "#[allow(dead_code/unused)] tapes over the check engine light.\n",
-            "    the compiler says it's dead. trust it. delete the code — git has it if you ever need it back.",
+            "    the compiler says it's dead. trust it. delete the code — git has it if you ever need it back.\n",
+            "    exempt: src/models/generated/ — codegen emits CRUD verbs the consumer may not have wired yet.",
         ),
         "DEAD:9" => concat!(
             "commented-out code rots, misleads, and makes grep lie to you.\n",
@@ -856,9 +857,17 @@ fn check_empty_err_arms(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
 }
 
 fn check_dead_code_suppression(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
+    if is_dead_code_exempt(rel) {
+        return;
+    }
     if trimmed.contains("#[allow(dead_code") || trimmed.contains("#[allow(unused") || trimmed.contains("#[allow(unreachable_code") {
         hit(hits, "DEAD:8", rel, line_no + 1);
     }
+}
+
+fn is_dead_code_exempt(rel: &Path) -> bool {
+    let s = rel.to_string_lossy().replace('\\', "/");
+    s.starts_with("models/generated/")
 }
 
 fn check_commented_out_code(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
