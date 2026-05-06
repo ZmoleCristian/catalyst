@@ -72,10 +72,6 @@ impl ListQuery {
         builder.build()
     }
 
-    pub fn filter_first(&self, column: &str) -> Option<&str> {
-        self.filter.iter().find_map(|(k, v)| (k == column).then_some(v.as_str()))
-    }
-
     pub fn filter_all<'a>(&'a self, column: &'a str) -> impl Iterator<Item = &'a str> + 'a {
         self.filter.iter().filter_map(move |(k, v)| (k == column).then_some(v.as_str()))
     }

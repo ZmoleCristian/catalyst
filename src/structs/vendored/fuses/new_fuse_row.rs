@@ -5,7 +5,7 @@ use crate::database::schema::fuses;
 
 #[derive(Insertable)]
 #[diesel(table_name = fuses)]
-pub(crate) struct NewFuseRow<'a> {
+pub struct NewFuseRow<'a> {
     pub name: &'a str,
     pub flow_name: &'a str,
     pub schedule_kind: &'a str,

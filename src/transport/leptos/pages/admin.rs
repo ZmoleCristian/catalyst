@@ -57,7 +57,7 @@ pub fn AdminPage() -> impl IntoView {
                     </Card>
                 </div>
 
-                <Card title=Some("Resources".to_string())>
+                <Card title="Resources".to_string()>
                     <AdminCrudMenu/>
                 </Card>
             </AppShell>

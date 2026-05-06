@@ -6,7 +6,7 @@ use std::sync::{
 use dashmap::DashMap;
 use tokio::sync::oneshot;
 
-pub use crate::structs::vendored::ws::registry::{OutboundFrame, Registry, SessionEntry, SubscriberHandle, SubscriberId, Topic};
+pub use crate::structs::vendored::ws::registry::{OutboundFrame, Registry, SessionClaim, SessionEntry, SubscriberHandle, SubscriberId, Topic};
 
 impl Registry {
     pub fn new() -> Arc<Self> {
@@ -21,8 +21,11 @@ impl Registry {
         self.next_id.fetch_add(1, Ordering::Relaxed)
     }
 
-    pub fn claim_session(&self, user_id: i64, subscriber_id: SubscriberId, close_signal: oneshot::Sender<()>) -> Option<SessionEntry> {
-        self.sessions.insert(user_id, SessionEntry { subscriber_id, close_signal })
+    pub fn claim_session(&self, user_id: i64, subscriber_id: SubscriberId, close_signal: oneshot::Sender<()>) -> SessionClaim {
+        match self.sessions.insert(user_id, SessionEntry { subscriber_id, close_signal }) {
+            Some(prior) => SessionClaim::Evicted(prior),
+            None => SessionClaim::Fresh,
+        }
     }
 
     pub fn release_session(&self, user_id: i64, subscriber_id: SubscriberId) {

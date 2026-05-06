@@ -26,7 +26,7 @@ pub fn router(ctx: Ctx, registry: Arc<Registry>) -> Router {
 }
 
 async fn require_authenticated_ctx(request: Request, next: Next) -> Result<Response, MeltDown> {
-    let authed = request.extensions().get::<Ctx>().is_some_and(|c| c.session().is_some());
+    let authed = request.extensions().get::<Ctx>().is_some_and(|c| c.has_session());
     if authed {
         Ok(next.run(request).await)
     } else {

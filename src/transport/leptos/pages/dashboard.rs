@@ -21,7 +21,7 @@ pub fn DashboardPage() -> impl IntoView {
                     <strong>"Welcome aboard. "</strong>"This dashboard is a stub — replace its body with whatever your app needs."
                 </Alert>
                 <div class=style::grid>
-                    <Card title=Some("Members".to_string())>
+                    <Card title="Members".to_string()>
                         <div class=style::stat_row>
                             <span class=style::stat_icon>
                                 <Icon kind=IconKind::Users size=IconSize::Md/>
@@ -30,7 +30,7 @@ pub fn DashboardPage() -> impl IntoView {
                         </div>
                         <span class=style::stat_label>"active in the last 24h"</span>
                     </Card>
-                    <Card title=Some("Revenue".to_string())>
+                    <Card title="Revenue".to_string()>
                         <div class=style::stat_row>
                             <span class=style::stat_icon>
                                 <Icon kind=IconKind::Money size=IconSize::Md/>
@@ -41,13 +41,13 @@ pub fn DashboardPage() -> impl IntoView {
                         </div>
                         <span class=style::stat_label>"this billing cycle"</span>
                     </Card>
-                    <Card title=Some("Status".to_string())>
+                    <Card title="Status".to_string()>
                         <StatusDot kind=StatusKind::Online label="API healthy".to_string()/>
                         <StatusDot kind=StatusKind::Online label="DB connected".to_string()/>
                         <StatusDot kind=StatusKind::Pending label="Background jobs".to_string()/>
                     </Card>
                 </div>
-                <Card title=Some("Recent activity".to_string())>
+                <Card title="Recent activity".to_string()>
                     <ul class=style::feed>
                         <li class=style::feed_item>
                             <span class=style::feed_icon>

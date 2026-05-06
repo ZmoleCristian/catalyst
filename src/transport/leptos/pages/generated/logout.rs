@@ -19,7 +19,7 @@ pub fn LogoutPage() -> impl IntoView {
         spawn_local(async move {
             match do_logout().await {
                 Ok(()) => {
-                    session_store.set(None);
+                    session_store.clear();
                     toasts.success("Signed out.");
                     navigate.with_value(|nav| nav(RouteName::Login.path().as_ref()));
                 }

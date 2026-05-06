@@ -59,16 +59,12 @@ impl Ctx {
         self
     }
 
-    pub fn relay(&self) -> Option<&Arc<Registry>> {
-        self.relay.as_ref()
-    }
-
     pub fn publish<T: serde::Serialize>(&self, topic: &str, event: &T) {
         match self.relay.as_ref() {
             Some(r) => {
-                let _sent = crate::transport::ws::vendored::publisher::publish(r, topic, event); // allow: fan-out count not actionable
+                crate::transport::ws::vendored::publisher::publish(r, topic, event);
             }
-            None => {} // allow: no relay attached (fuses/jobs/tests) — silent no-op
+            None => {}
         }
     }
 
@@ -102,24 +98,28 @@ impl Ctx {
         &self.pool
     }
 
-    pub fn session(&self) -> Option<&SessionContext> {
-        self.session.as_ref()
+    pub fn has_session(&self) -> bool {
+        self.session.is_some()
     }
 
     pub fn require_session(&self) -> Result<&SessionContext, MeltDown> {
         self.session.as_ref().ok_or_else(MeltDown::session_missing)
     }
 
-    pub fn role(&self) -> Option<UserRole> {
-        self.session.as_ref().map(|s| s.role)
+    pub fn require_session_user_id(&self) -> Result<i64, MeltDown> {
+        Ok(self.require_session()?.user_id)
     }
 
     pub fn is_admin(&self) -> bool {
-        self.role() == Some(UserRole::Admin)
+        match self.session.as_ref() {
+            Some(s) => s.role == UserRole::Admin,
+            None => false,
+        }
     }
 
     pub fn require_role(&self, required: UserRole) -> Result<(), MeltDown> {
-        if self.role() == Some(required) {
+        let session = self.require_session()?;
+        if session.role == required {
             Ok(())
         } else {
             Err(MeltDown::insufficient_permissions())
@@ -131,19 +131,11 @@ impl Ctx {
     }
 
     pub fn require_any(&self, allowed: &[UserRole]) -> Result<(), MeltDown> {
-        let role = self.role().ok_or_else(MeltDown::session_missing)?;
-        if allowed.contains(&role) {
+        let session = self.require_session()?;
+        if allowed.contains(&session.role) {
             Ok(())
         } else {
             Err(MeltDown::insufficient_permissions())
         }
-    }
-
-    pub fn session_user_id(&self) -> Option<i64> {
-        self.session.as_ref().map(|s| s.user_id)
-    }
-
-    pub fn request_id(&self) -> Option<&str> {
-        self.request_id.as_deref()
     }
 }

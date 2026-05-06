@@ -30,27 +30,38 @@ impl Email {
         Ok(Email { transport, from })
     }
 
-    pub async fn send(&self, to: &str, subject: &str, body_text: &str, body_html: Option<&str>) -> Result<(), MeltDown> {
-        let to_mb: Mailbox = to
-            .parse()
-            .map_err(|e: lettre::address::AddressError| MeltDown::new(MeltType::ValidationFailed, format!("invalid recipient: {}", to)).with_source(e))?;
+    pub async fn send_text(&self, to: &str, subject: &str, body_text: &str) -> Result<(), MeltDown> {
+        let to_mb = self.parse_recipient(to)?;
+        let message = Message::builder()
+            .from(self.from.clone())
+            .to(to_mb)
+            .subject(subject)
+            .header(ContentType::TEXT_PLAIN)
+            .body(body_text.to_string())
+            .map_err(|e| MeltDown::new(MeltType::ValidationFailed, "build text message").with_source(e))?;
+        self.dispatch(message).await
+    }
 
-        let builder = Message::builder().from(self.from.clone()).to(to_mb).subject(subject);
+    pub async fn send_multipart(&self, to: &str, subject: &str, body_text: &str, body_html: &str) -> Result<(), MeltDown> {
+        let to_mb = self.parse_recipient(to)?;
+        let message = Message::builder()
+            .from(self.from.clone())
+            .to(to_mb)
+            .subject(subject)
+            .multipart(
+                MultiPart::alternative()
+                    .singlepart(SinglePart::builder().header(ContentType::TEXT_PLAIN).body(body_text.to_string()))
+                    .singlepart(SinglePart::builder().header(ContentType::TEXT_HTML).body(body_html.to_string())),
+            )
+            .map_err(|e| MeltDown::new(MeltType::ValidationFailed, "build multipart message").with_source(e))?;
+        self.dispatch(message).await
+    }
 
-        let message = match body_html {
-            Some(html) => builder
-                .multipart(
-                    MultiPart::alternative()
-                        .singlepart(SinglePart::builder().header(ContentType::TEXT_PLAIN).body(body_text.to_string()))
-                        .singlepart(SinglePart::builder().header(ContentType::TEXT_HTML).body(html.to_string())),
-                )
-                .map_err(|e| MeltDown::new(MeltType::ValidationFailed, "build multipart message").with_source(e))?,
-            _no_html => builder
-                .header(ContentType::TEXT_PLAIN)
-                .body(body_text.to_string())
-                .map_err(|e| MeltDown::new(MeltType::ValidationFailed, "build text message").with_source(e))?,
-        };
+    fn parse_recipient(&self, to: &str) -> Result<Mailbox, MeltDown> {
+        to.parse().map_err(|e: lettre::address::AddressError| MeltDown::new(MeltType::ValidationFailed, format!("invalid recipient: {}", to)).with_source(e))
+    }
 
+    async fn dispatch(&self, message: Message) -> Result<(), MeltDown> {
         match self.transport.send(message).await {
             Ok(resp) => {
                 drop(resp);

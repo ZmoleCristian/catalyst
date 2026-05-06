@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::meltdown::{MeltDown, MeltType};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Theme {
     Light,
@@ -21,14 +23,14 @@ impl Theme {
         }
     }
 
-    pub fn from_cookie(s: &str) -> Option<Self> {
+    pub fn from_cookie(s: &str) -> Result<Self, MeltDown> {
         let trimmed = s.trim();
         if trimmed == "light" {
-            Some(Theme::Light)
+            Ok(Theme::Light)
         } else if trimmed == "dark" {
-            Some(Theme::Dark)
+            Ok(Theme::Dark)
         } else {
-            None
+            Err(MeltDown::new(MeltType::ValidationFailed, format!("unknown theme cookie value: {:?}", trimmed)))
         }
     }
 }

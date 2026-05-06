@@ -9,11 +9,11 @@ pub struct SessionStore {
 
 impl SessionStore {
     pub fn new() -> Self {
-        Self::with_initial(None)
+        Self { inner: RwSignal::new(None) }
     }
 
-    pub fn with_initial(initial: Option<SessionContext>) -> Self {
-        Self { inner: RwSignal::new(initial) }
+    pub fn with_session(session: SessionContext) -> Self {
+        Self { inner: RwSignal::new(Some(session)) }
     }
 
     pub fn signal(&self) -> Signal<Option<SessionContext>> {
@@ -25,8 +25,12 @@ impl SessionStore {
         Signal::derive(move || inner.get().is_some())
     }
 
-    pub fn set(&self, value: Option<SessionContext>) {
-        self.inner.set(value);
+    pub fn set(&self, session: SessionContext) {
+        self.inner.set(Some(session));
+    }
+
+    pub fn clear(&self) {
+        self.inner.set(None);
     }
 }
 

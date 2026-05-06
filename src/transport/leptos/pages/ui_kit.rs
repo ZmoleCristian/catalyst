@@ -241,12 +241,12 @@ fn FormsSection() -> impl IntoView {
             </header>
 
             <div class=style::grid>
-                <Card title=Some("Basic fields".to_string())>
+                <Card title="Basic fields".to_string()>
                     <FormGroup label="Email".to_string() for_id="demo_email".to_string()>
                         <input id="demo_email" type="email" placeholder="you@catalyst.dev"/>
                         <HelpText>"We'll never spam you."</HelpText>
                     </FormGroup>
-                    <FormGroup label="Password".to_string() for_id="demo_pw".to_string() error=Some("Must contain a number".to_string())>
+                    <FormGroup label="Password".to_string() for_id="demo_pw".to_string() error="Must contain a number".to_string()>
                         <input id="demo_pw" type="password" placeholder="************"/>
                     </FormGroup>
                     <FormGroup label="Bio".to_string() for_id="demo_bio".to_string()>
@@ -261,27 +261,27 @@ fn FormsSection() -> impl IntoView {
                     </FormGroup>
                 </Card>
 
-                <Card title=Some("Input group".to_string())>
+                <Card title="Input group".to_string()>
                     <FormGroup label="Domain".to_string() for_id="demo_domain".to_string()>
-                        <InputGroup prefix=Some("https://".to_string()) suffix=Some(".catalyst.dev".to_string())>
+                        <InputGroup prefix="https://".to_string() suffix=".catalyst.dev".to_string()>
                             <input id="demo_domain" type="text" placeholder="myproject"/>
                         </InputGroup>
                     </FormGroup>
                     <FormGroup label="Amount".to_string() for_id="demo_amt".to_string()>
-                        <NumberInput id="demo_amt".to_string() prefix=Some("$".to_string()) suffix=Some("USD".to_string()) initial=42.0 step=1.0/>
+                        <NumberInput id="demo_amt".to_string() prefix="$".to_string() suffix="USD".to_string() initial=42.0 step=1.0/>
                     </FormGroup>
                     <FormGroup label="Search".to_string() for_id="demo_search".to_string()>
                         <input id="demo_search" type="search" placeholder="Search anything…"/>
                     </FormGroup>
                 </Card>
 
-                <Card title=Some("Standalone helpers".to_string())>
+                <Card title="Standalone helpers".to_string()>
                     <p class=style::note>"FieldError + HelpText — drop them anywhere a form needs feedback."</p>
                     <FieldError message="Field is required.".to_string()/>
                     <HelpText>"Use lowercase and dashes."</HelpText>
                 </Card>
 
-                <Card title=Some("Validated form".to_string())>
+                <Card title="Validated form".to_string()>
                     <p class=style::note>"One "<span class=style::code>"validate!"</span>" macro on a struct = same rules on FE keystroke and BE handler. Fields blur to mark touched, then re-validate on every input."</p>
                     <ValidatedFormDemo/>
                 </Card>
@@ -295,7 +295,7 @@ fn ValidatedFormDemo() -> impl IntoView {
     let email = RwSignal::new(String::new());
     let username = RwSignal::new(String::new());
     let age = RwSignal::new(String::new());
-    let submit_error = RwSignal::new(None::<String>);
+    let submit_error = RwSignal::new(String::new());
     let submit_ok = RwSignal::new(false);
 
     let on_submit = move |_| {
@@ -306,13 +306,13 @@ fn ValidatedFormDemo() -> impl IntoView {
         };
         match form.check() {
             Ok(()) => {
-                submit_error.set(None);
+                submit_error.set(String::new());
                 submit_ok.set(true);
             }
             Err(meltdown) => {
                 meltdown.log();
                 submit_ok.set(false);
-                submit_error.set(Some(meltdown.user_message()));
+                submit_error.set(meltdown.user_message());
             }
         }
     };
@@ -341,9 +341,7 @@ fn ValidatedFormDemo() -> impl IntoView {
         <button type="button" class={format!("{} {}", style::btn, style::btn_primary)} on:click=on_submit>
             "Submit (BE-side check)"
         </button>
-        {move || submit_error.get().map(|msg| view! {
-            <FieldError message=msg/>
-        })}
+        <FieldError message=submit_error/>
         {move || if submit_ok.get() {
             view! { <p class=style::note>"All fields valid. The same `check()` runs in the BE handler."</p> }.into_any()
         } else {
@@ -452,10 +450,10 @@ fn LayoutSection() -> impl IntoView {
             <div class=style::subsection>
                 <h3 class=style::subsection_title>"Cards"</h3>
                 <div class=style::grid>
-                    <Card title=Some("Untitled card".to_string())>
+                    <Card title="Untitled card".to_string()>
                         <p>"Cards are flexbox columns with token spacing — drop anything inside."</p>
                     </Card>
-                    <Card title=Some("Stats".to_string())>
+                    <Card title="Stats".to_string()>
                         <div class=style::row>
                             <strong>"42K"</strong>
                             <span class=style::dim>"users"</span>

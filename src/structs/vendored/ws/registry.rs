@@ -20,6 +20,11 @@ pub struct SessionEntry {
     pub close_signal: oneshot::Sender<()>,
 }
 
+pub enum SessionClaim {
+    Fresh,
+    Evicted(SessionEntry),
+}
+
 pub struct Registry {
     pub topics: DashMap<Topic, Vec<SubscriberHandle>>,
     pub next_id: AtomicU64,

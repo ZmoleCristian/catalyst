@@ -2,25 +2,19 @@ use std::time::Duration;
 
 use reqwest::Response;
 
-use crate::cata_log;
+use crate::meltdown::{MeltDown, MeltType};
 
-pub fn parse_retry_after(response: &Response) -> Option<Duration> {
-    let header = match response.headers().get("Retry-After") {
-        Some(h) => h,
-        None => return None,
-    };
-    let s = match header.to_str() {
-        Ok(s) => s,
-        Err(e) => {
-            cata_log!(Debug, format!("Retry-After header is not utf-8: {}", e));
-            return None;
-        }
-    };
-    match s.trim().parse::<u64>() {
-        Ok(secs) => Some(Duration::from_secs(secs)),
-        Err(e) => {
-            cata_log!(Debug, format!("Retry-After parse failed for value '{}': {} (HTTP-date format not supported)", s, e));
-            None
-        }
-    }
+pub fn parse_retry_after(response: &Response) -> Result<Duration, MeltDown> {
+    let header = response
+        .headers()
+        .get("Retry-After")
+        .ok_or_else(|| MeltDown::new(MeltType::NotFound, "Retry-After header absent"))?;
+    let s = header
+        .to_str()
+        .map_err(|e| MeltDown::new(MeltType::ValidationFailed, format!("Retry-After header not utf-8: {}", e)))?;
+    let secs = s
+        .trim()
+        .parse::<u64>()
+        .map_err(|e| MeltDown::new(MeltType::ValidationFailed, format!("Retry-After parse failed for value '{}': {} (HTTP-date format not supported)", s, e)))?;
+    Ok(Duration::from_secs(secs))
 }

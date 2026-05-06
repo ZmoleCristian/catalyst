@@ -36,7 +36,7 @@ pub fn LoginPage() -> impl IntoView {
             pending.set(false);
             match result {
                 Ok(session) => {
-                    session_store.set(Some(session));
+                    session_store.set(session);
                     toasts.success("Signed in.");
                     navigate.with_value(|nav| nav(RouteName::Dashboard.path().as_ref()));
                 }
@@ -53,7 +53,7 @@ pub fn LoginPage() -> impl IntoView {
     view! {
         <AuthGuard mode=AuthGuardMode::AnonOnly>
             <PageShell layout=PageLayout::Bleed>
-            <AuthCard title="Sign in".to_string() lede=Some("Welcome back. Use your work email.".to_string())>
+            <AuthCard title="Sign in".to_string() lede="Welcome back. Use your work email.".to_string()>
                 <form on:submit=on_submit>
                     <FormGroup label="Email".to_string() for_id="login_email".to_string()>
                         <input

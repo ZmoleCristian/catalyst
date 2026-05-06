@@ -33,7 +33,7 @@ pub fn ProfilePage() -> impl IntoView {
                     </div>
                 </Card>
 
-                <Card title=Some("Identity".to_string())>
+                <Card title="Identity".to_string()>
                     <div class=style::section>
                         <div class=style::row>
                             <span class=style::label>"User ID"</span>
@@ -54,7 +54,7 @@ pub fn ProfilePage() -> impl IntoView {
                     </div>
                 </Card>
 
-                <Card title=Some("Security".to_string())>
+                <Card title="Security".to_string()>
                     <p class=style::identity_email>"Reset your password or revoke active sessions."</p>
                     <div class=style::actions>
                         <Button kind=ButtonKind::Secondary>"Change password"</Button>

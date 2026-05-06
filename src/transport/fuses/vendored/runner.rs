@@ -107,7 +107,7 @@ pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown>
     Ok(())
 }
 
-pub(crate) async fn run_loop(pool: Pool_, fn_map: FuseFnMap) {
+pub async fn run_loop(pool: Pool_, fn_map: FuseFnMap) {
     let running: Arc<DashMap<String, ()>> = Arc::new(DashMap::new());
     let poll_interval = std::time::Duration::from_secs(cfg().fuses.poll_interval_secs);
 
@@ -181,9 +181,9 @@ async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltD
     cata_log!(Info, format!("fuse_run_started name={} attempt={}", row.name, row.run_count + 1));
 
     let next_at = match schedule_from_row(&row.schedule_kind, &row.schedule_spec) {
-        Some(sched) => sched.next_run_after(Utc::now()),
-        None => {
-            let err_msg = format!("schedule_parse_error: kind='{}' spec='{}'", row.schedule_kind, row.schedule_spec);
+        Ok(sched) => sched.next_run_after(Utc::now()),
+        Err(parse_err) => {
+            let err_msg = format!("schedule_parse_error: kind='{}' spec='{}' err={}", row.schedule_kind, row.schedule_spec, parse_err);
             let mut conn = pool_conn(&pool).await?;
             diesel::update(fuses::table.filter(fuses::id.eq(row.id)))
                 .set((

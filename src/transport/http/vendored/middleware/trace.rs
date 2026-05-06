@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use crate::{
     cata_log,
+    meltdown::{MeltDown, MeltType},
     structs::vendored::middleware::trace::{CatalystMakeSpan, CatalystOnResponse},
 };
 
@@ -58,12 +59,6 @@ pub fn request_id_header() -> HeaderName {
     HeaderName::from_static("x-request-id")
 }
 
-pub fn request_id_header_value(id: &str) -> Option<HeaderValue> {
-    match HeaderValue::from_str(id) {
-        Ok(v) => Some(v),
-        Err(e) => {
-            cata_log!(Warning, format!("invalid request id header value: {}", e));
-            None
-        }
-    }
+pub fn request_id_header_value(id: &str) -> Result<HeaderValue, MeltDown> {
+    HeaderValue::from_str(id).map_err(|e| MeltDown::new(MeltType::ValidationFailed, format!("invalid request id header value '{}': {}", id, e)))
 }

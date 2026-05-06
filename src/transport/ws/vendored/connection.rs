@@ -19,10 +19,10 @@ use crate::{
 };
 
 pub async fn handle_socket(socket: WebSocket, ctx: Ctx, registry: Arc<Registry>) {
-    let user_id = match ctx.session_user_id() {
-        Some(id) => id,
-        None => {
-            cata_log!(Warning, "ws: handle_socket reached with anonymous ctx; closing");
+    let user_id = match ctx.require_session_user_id() {
+        Ok(id) => id,
+        Err(e) => {
+            cata_log!(Warning, format!("ws: handle_socket reached with anonymous ctx; closing: {}", e));
             return;
         }
     };
@@ -35,7 +35,7 @@ pub async fn handle_socket(socket: WebSocket, ctx: Ctx, registry: Arc<Registry>)
 
     let (close_tx, mut close_rx) = oneshot::channel::<()>();
     match registry.claim_session(user_id, subscriber_id, close_tx) {
-        Some(prev) => {
+        crate::transport::ws::vendored::registry::SessionClaim::Evicted(prev) => {
             match prev.close_signal.send(()) {
                 Ok(()) => {}
                 Err(()) => cata_log!(Debug, format!("ws: prev session for user {} already closed before evict", user_id)),
@@ -43,7 +43,7 @@ pub async fn handle_socket(socket: WebSocket, ctx: Ctx, registry: Arc<Registry>)
             registry.unsubscribe_all(prev.subscriber_id);
             cata_log!(Info, format!("ws: evicted prior subscriber {} for user {}", prev.subscriber_id, user_id));
         }
-        None => {}
+        crate::transport::ws::vendored::registry::SessionClaim::Fresh => {}
     }
 
     let outbound = tokio::spawn(async move {

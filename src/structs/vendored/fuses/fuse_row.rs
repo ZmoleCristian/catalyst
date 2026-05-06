@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use diesel::Queryable;
 
 #[derive(Debug, Clone, Queryable)]
-pub(crate) struct FuseRow {
+pub struct FuseRow {
     pub id: i64,
     pub name: String,
     pub flow_name: String,
