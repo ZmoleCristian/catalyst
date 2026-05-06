@@ -35,13 +35,19 @@ where
                     let chips = value.with(|vs| vs.iter().copied().collect::<Vec<E>>());
                     chips.into_iter().map(|chip| {
                         let label = label_of::<E>(&chip);
-                        let on_remove = move |_| {
+                        let on_remove = move |ev: leptos::ev::MouseEvent| {
+                            ev.prevent_default();
+                            ev.stop_propagation();
                             value.update(|vs| vs.retain(|v| *v != chip));
                         };
                         view! {
                             <span class=style::chip>
                                 {label}
-                                <button type="button" class=style::chip_remove on:click=on_remove aria-label="Remove">"×"</button>
+                                <span role="button" tabindex="0" class=style::chip_remove on:mousedown=on_remove aria-label="Remove">
+                                    <svg viewBox="0 0 16 16" width="0.75rem" height="0.75rem" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round">
+                                        <path d="M4 4 L12 12 M12 4 L4 12"/>
+                                    </svg>
+                                </span>
                             </span>
                         }
                     }).collect_view()
@@ -101,7 +107,7 @@ where
     }
 
     match groups.is_empty() {
-        true => view! { <div class=style::empty>"Niciun rezultat"</div> }.into_any(),
+        true => view! { <div class=style::empty>"No match"</div> }.into_any(),
         false => groups
             .into_iter()
             .map(|(group_label, items)| {

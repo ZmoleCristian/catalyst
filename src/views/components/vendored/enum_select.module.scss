@@ -1,16 +1,20 @@
 .select {
-    display: inline-flex;
+    display: block;
     width: 100%;
-    padding: var(--app-space-sm) var(--app-space-md);
+    box-sizing: border-box;
+    padding: var(--app-form-control-padding);
     font: inherit;
-    font-size: inherit;
+    font-size: var(--app-form-control-font-size);
+    line-height: var(--app-line-height-base);
+    height: var(--app-form-control-min-height);
     border-radius: var(--app-radius-sm);
     border: 0.0625rem solid var(--app-color-border-subtle);
-    background: var(--app-color-surface);
+    background: var(--app-color-input-bg);
     color: var(--app-color-fg);
 
     &:focus {
         outline: none;
-        border-color: var(--app-color-brand);
+        border-color: var(--app-color-accent);
+        box-shadow: var(--app-shadow-inset), var(--app-shadow-glow);
     }
 }

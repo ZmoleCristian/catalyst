@@ -1,0 +1,62 @@
+.wrap {
+    position: relative;
+    display: flex;
+    width: 100%;
+}
+
+.input {
+    width: 100%;
+    padding: var(--app-form-control-padding);
+    font: inherit;
+    font-size: var(--app-form-control-font-size);
+    height: var(--app-form-control-min-height);
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-input-bg);
+    color: var(--app-color-fg);
+
+    &:focus {
+        outline: none;
+        border-color: var(--app-color-accent);
+        box-shadow: var(--app-shadow-inset), var(--app-shadow-glow);
+    }
+}
+
+.dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    margin-top: var(--app-space-2xs, 0.125rem);
+    display: flex;
+    flex-direction: column;
+    max-height: 18rem;
+    overflow-y: auto;
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-bg);
+    box-shadow: var(--app-shadow-lg);
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    padding: var(--app-space-sm) var(--app-space-md);
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+
+    &:hover {
+        background: color-mix(in oklch, var(--app-color-brand) 10%, transparent);
+    }
+}
+
+.empty {
+    padding: var(--app-space-sm) var(--app-space-md);
+    color: var(--app-color-fg-muted);
+    font-size: var(--app-fs-sm);
+}

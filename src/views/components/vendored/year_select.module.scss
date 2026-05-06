@@ -1,0 +1,82 @@
+.wrap {
+    position: relative;
+    display: flex;
+    width: 100%;
+}
+
+.trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: var(--app-form-control-padding);
+    font: inherit;
+    font-size: var(--app-form-control-font-size);
+    height: var(--app-form-control-min-height);
+    text-align: left;
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-input-bg);
+    color: var(--app-color-fg);
+    cursor: pointer;
+
+    &:focus {
+        outline: none;
+        border-color: var(--app-color-accent);
+        box-shadow: var(--app-shadow-inset), var(--app-shadow-glow);
+    }
+}
+
+.placeholder {
+    color: var(--app-color-fg-muted);
+}
+
+.caret {
+    color: var(--app-color-fg-muted);
+}
+
+.panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    margin-top: var(--app-space-2xs, 0.125rem);
+    padding: var(--app-space-sm);
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-bg);
+    box-shadow: var(--app-shadow-lg);
+    max-height: 18rem;
+    overflow-y: auto;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--app-space-2xs, 0.25rem);
+}
+
+.cell {
+    padding: var(--app-space-sm) var(--app-space-xs);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    border: 0.0625rem solid transparent;
+    border-radius: var(--app-radius-sm);
+    background: transparent;
+    color: var(--app-color-fg);
+    cursor: pointer;
+    text-align: center;
+
+    &:hover {
+        background: color-mix(in oklch, var(--app-color-brand) 10%, transparent);
+        border-color: var(--app-color-brand);
+    }
+}
+
+.cell_active {
+    background: var(--app-color-brand);
+    color: var(--app-color-on-brand);
+    border-color: var(--app-color-brand);
+    font-weight: 600;
+}
