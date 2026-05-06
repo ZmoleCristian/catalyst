@@ -1,5 +1,5 @@
 AppState(
-  schema_version: 3,
+  schema_version: 4,
   sections: {
     "nav": Nav(NavConfig(
       sections: [
@@ -47,5 +47,11 @@ AppState(
         roles: None,
       ),
     ]),
+    "sync": Sync(SyncConfig(
+      // Project-root-relative paths that `blast sync` will not overwrite.
+      // A directory entry freezes everything beneath it; a file entry freezes that file.
+      // Run `blast sync diff` to see drift between frozen entries and what catalyst currently ships.
+      freeze: [],
+    )),
   },
 )
