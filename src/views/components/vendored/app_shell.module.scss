@@ -78,14 +78,3 @@
     min-width: 0;
 }
 
-.user_chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--app-space-xs);
-    padding: var(--app-space-2xs, 0.125rem) var(--app-space-md);
-    font-size: var(--app-fs-sm);
-    color: var(--app-color-fg-muted);
-    border-radius: var(--app-radius-sm);
-    background: var(--app-color-bg);
-    border: 0.0625rem solid var(--app-color-border-subtle);
-}

@@ -3,6 +3,7 @@ use leptos_router::components::A;
 use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::{DocsNavEntry, RouteName};
+use crate::views::components::vendored::topbar_auth::TopbarAuth;
 
 import_crate_style!(style, "src/views/components/vendored/docs_shell.module.scss");
 
@@ -22,14 +23,7 @@ pub fn DocsShell(children: Children) -> impl IntoView {
                         <span class=style::brand_name>{app_name}</span>
                     </span>
                 </A>
-                <nav class=style::topbar_actions>
-                    <A href={RouteName::Login.path().to_string()}>
-                        <span class={format!("{} {}", style::topbar_btn, style::topbar_btn_ghost)}>"Sign in"</span>
-                    </A>
-                    <A href={RouteName::Register.path().to_string()}>
-                        <span class={format!("{} {}", style::topbar_btn, style::topbar_btn_primary)}>"Get started"</span>
-                    </A>
-                </nav>
+                <TopbarAuth/>
             </header>
             <aside class=style::sidebar>
                 <DocsNavSection label="Project" entries=entries/>

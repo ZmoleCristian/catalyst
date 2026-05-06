@@ -43,51 +43,6 @@
     color: var(--app-color-fg);
 }
 
-.topbar_actions {
-    display: flex;
-    align-items: center;
-    gap: var(--app-space-sm);
-}
-
-.topbar_btn {
-    display: inline-flex;
-    align-items: center;
-    padding: var(--app-space-sm) var(--app-space-lg);
-    font-size: var(--app-fs-sm);
-    font-weight: 500;
-    border-radius: var(--app-radius-sm);
-    border: 0.0625rem solid var(--app-color-border-subtle);
-    background: var(--app-color-surface);
-    color: var(--app-color-fg);
-    text-decoration: none;
-    transition: background 120ms ease, border-color 120ms ease;
-
-    &:hover {
-        border-color: var(--app-color-brand);
-    }
-}
-
-.topbar_btn_ghost {
-    background: transparent;
-    border-color: transparent;
-    color: var(--app-color-fg-muted);
-
-    &:hover {
-        color: var(--app-color-fg);
-        background: color-mix(in oklch, var(--app-color-brand) 8%, transparent);
-    }
-}
-
-.topbar_btn_primary {
-    background: var(--app-color-brand);
-    color: var(--app-color-bg);
-    border-color: transparent;
-
-    &:hover {
-        background: color-mix(in oklch, var(--app-color-brand) 88%, var(--app-color-fg));
-    }
-}
-
 .content {
     padding: var(--app-space-2xl) var(--app-space-xl);
     max-width: 80rem;

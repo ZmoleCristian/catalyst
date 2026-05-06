@@ -33,6 +33,7 @@ pub mod status_dot;
 pub mod stepper;
 pub mod tabs;
 pub mod toast_host;
+pub mod topbar_auth;
 pub mod validated_input;
 
 pub use alert::*;
@@ -69,6 +70,7 @@ pub use status_dot::StatusDot;
 pub use stepper::Stepper;
 pub use tabs::Tabs;
 pub use toast_host::ToastHost;
+pub use topbar_auth::TopbarAuth;
 pub use validated_input::ValidatedInput;
 
 pub use crate::structs::vendored::leptos::{AlertKind, AuthGuardMode, AvatarSize, BreadcrumbItem, ButtonKind, DrawerSide, FilterDef, FilterKind, PageLayout, SkeletonVariant, StatusKind, StepItem, StepStatus, TabItem};
