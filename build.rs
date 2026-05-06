@@ -580,7 +580,7 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
     let is_bin = rel_str.starts_with("bin/") || file_name == "main.rs";
 
     let loc = content.lines().count();
-    if loc > MAX_LOC {
+    if loc > MAX_LOC && !is_generated_file(rel) {
         hit(hits, "DECOMPOSITION:1", rel, 0);
     }
 

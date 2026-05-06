@@ -11,8 +11,8 @@ import_crate_style!(style, "src/views/components/vendored/enum_tag_picker.module
 pub fn EnumGroupTagPicker<E>(
     value: RwSignal<Vec<E>>,
     #[prop(into)] id: String,
-    #[prop(into, default = String::from("Adaugă…"))] placeholder: String,
-    #[prop(into, default = String::from("Altele"))] uncategorized_label: String,
+    #[prop(into, default = String::from("Add…"))] placeholder: String,
+    #[prop(into, default = String::from("Other"))] uncategorized_label: String,
 ) -> impl IntoView
 where
     E: EnumOptions + Send + Sync,
@@ -41,7 +41,7 @@ where
                         view! {
                             <span class=style::chip>
                                 {label}
-                                <button type="button" class=style::chip_remove on:click=on_remove aria-label="Elimină">"×"</button>
+                                <button type="button" class=style::chip_remove on:click=on_remove aria-label="Remove">"×"</button>
                             </span>
                         }
                     }).collect_view()

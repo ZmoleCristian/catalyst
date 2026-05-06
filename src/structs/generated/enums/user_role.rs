@@ -80,3 +80,12 @@ impl crate::structs::vendored::enum_options::EnumOptions for UserRole {
         UserRole::parse(s)
     }
 }
+
+impl ::std::fmt::Display for UserRole {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match Self::OPTIONS.iter().find(|(v, _, _)| *v == *self) {
+            Some((_, label, _)) => f.write_str(label),
+            None => f.write_str(self.as_str()),
+        }
+    }
+}
