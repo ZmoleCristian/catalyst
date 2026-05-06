@@ -1,4 +1,4 @@
-use std::{collections::HashMap, io::Error as IoError, time::Duration};
+use std::{collections::HashMap, io::Error as IoError, panic::Location, time::Duration};
 
 #[cfg(not(target_arch = "wasm32"))]
 use axum::{
@@ -73,12 +73,16 @@ pub struct MeltDown {
     pub context: Option<HashMap<String, String>>,
     pub retry_after: Option<Duration>,
     pub transient: bool,
+    pub origin: String,
+    pub chain: Vec<String>,
     #[source]
     pub source: Option<std::sync::Arc<dyn std::error::Error + Send + Sync>>,
 }
 
 impl MeltDown {
+    #[track_caller]
     pub fn new(melt_type: MeltType, details: impl Into<String>) -> Self {
+        let loc = Location::caller();
         let transient = default_transient(&melt_type);
         Self {
             melt_type,
@@ -87,8 +91,17 @@ impl MeltDown {
             context: None,
             retry_after: None,
             transient,
+            origin: format!("{}:{}", loc.file(), loc.line()),
+            chain: Vec::new(),
             source: None,
         }
+    }
+
+    #[track_caller]
+    pub fn context(mut self, msg: impl Into<String>) -> Self {
+        let loc = Location::caller();
+        self.chain.push(format!("{}:{} {}", loc.file(), loc.line(), msg.into()));
+        self
     }
 
     pub fn with_source(mut self, source: impl std::error::Error + Send + Sync + 'static) -> Self {
@@ -184,7 +197,11 @@ impl MeltDown {
     }
 
     pub fn log_message(&self) -> String {
-        let mut message = format!("[{}] {}", self.melt_type_str(), self.details);
+        let mut message = format!("[{}] {} [origin={}]", self.melt_type_str(), self.details, self.origin);
+
+        for breadcrumb in &self.chain {
+            message.push_str(&format!("\n    via={}", breadcrumb));
+        }
 
         self.context.as_ref().map(|context| {
             for (key, value) in context {
@@ -378,6 +395,7 @@ impl MeltDown {
 }
 
 impl From<std::env::VarError> for MeltDown {
+    #[track_caller]
     fn from(err: std::env::VarError) -> Self {
         MeltDown::new(MeltType::EnvironmentError, "Environment variable error").with_source(err)
     }
@@ -385,6 +403,7 @@ impl From<std::env::VarError> for MeltDown {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl From<JsonRejection> for MeltDown {
+    #[track_caller]
     fn from(rej: JsonRejection) -> Self {
         MeltDown::bad_request(rej.body_text()).with_user_message("Invalid request body.")
     }
@@ -392,6 +411,7 @@ impl From<JsonRejection> for MeltDown {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl From<DieselError> for MeltDown {
+    #[track_caller]
     fn from(err: DieselError) -> Self {
         match err {
             DieselError::DatabaseError(kind, ref info) => match kind {
@@ -439,6 +459,7 @@ impl From<DieselError> for MeltDown {
 }
 
 impl From<IoError> for MeltDown {
+    #[track_caller]
     fn from(err: IoError) -> Self {
         use std::io::ErrorKind;
 
@@ -455,6 +476,7 @@ impl From<IoError> for MeltDown {
 #[cfg(not(target_arch = "wasm32"))]
 impl IntoResponse for MeltDown {
     fn into_response(self) -> Response {
+        self.log();
         let status = self.status_code();
         let body = json!({
             "error": {
@@ -499,64 +521,79 @@ impl MeltDown {
 }
 
 impl MeltDown {
+    #[track_caller]
     pub fn db_connection(details: impl Into<String>) -> Self {
         Self::new(MeltType::DatabaseConnection, details)
     }
 
+    #[track_caller]
     pub fn record_not_found(entity: impl Into<String>) -> Self {
         Self::new(MeltType::RecordNotFound, entity)
     }
 
+    #[track_caller]
     pub fn unique_violation(field: impl Into<String>) -> Self {
         Self::new(MeltType::UniqueViolation, field)
     }
 
+    #[track_caller]
     pub fn auth_rejected() -> Self {
         Self::new(MeltType::AuthRejected, "Invalid username or password")
     }
 
+    #[track_caller]
     pub fn session_expired() -> Self {
         Self::new(MeltType::SessionExpired, "Session has expired")
     }
 
+    #[track_caller]
     pub fn session_invalid(details: impl Into<String>) -> Self {
         Self::new(MeltType::SessionInvalid, details)
     }
 
+    #[track_caller]
     pub fn session_missing() -> Self {
         Self::new(MeltType::SessionMissing, "Authentication session is missing")
     }
 
+    #[track_caller]
     pub fn insufficient_permissions() -> Self {
         Self::new(MeltType::InsufficientPermissions, "Insufficient permissions for this action")
     }
 
+    #[track_caller]
     pub fn validation_failed(details: impl Into<String>) -> Self {
         Self::new(MeltType::ValidationFailed, details)
     }
 
+    #[track_caller]
     pub fn validation_failed_field(field: impl Into<String>, message: impl Into<String>) -> Self {
         let field = field.into();
         let message = message.into();
         Self::new(MeltType::ValidationFailed, message.clone()).with_user_message(message).with_context("field", field)
     }
 
+    #[track_caller]
     pub fn bad_request(details: impl Into<String>) -> Self {
         Self::new(MeltType::BadRequest, details)
     }
 
+    #[track_caller]
     pub fn too_many_requests(retry_after: Duration) -> Self {
         Self::new(MeltType::TooManyRequests, "Too many requests").retry_after(retry_after)
     }
 
+    #[track_caller]
     pub fn conflict(details: impl Into<String>) -> Self {
         Self::new(MeltType::Conflict, details)
     }
 
+    #[track_caller]
     pub fn unprocessable_entity(details: impl Into<String>) -> Self {
         Self::new(MeltType::UnprocessableEntity, details)
     }
 
+    #[track_caller]
     pub fn not_found(resource: impl Into<String>, id: impl Into<String>) -> Self {
         let resource = resource.into();
         let id = id.into();
