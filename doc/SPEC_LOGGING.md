@@ -1,6 +1,8 @@
 # SPEC_LOGGING
 
-Structured logging for Catalyst apps. Two layers: a thin macro + `#[track_caller]` wrapper fns over `tracing`, and a `tower_http::TraceLayer` for per-request spans. See `src/logger.rs` for the authoritative implementation.
+Structured logging for Catalyst apps. Two layers: a thin macro + `#[track_caller]` wrapper fns over `tracing`, and a `tower_http::TraceLayer` for per-request spans. See `src/cata_log.rs` for the authoritative implementation.
+
+`build.rs` lint `LOG:27` bans every `cata_log!`, `MeltDown::log()`, and direct `tracing::*` call inside `src/views/`. Views render errors via `<ErrorBanner>` / `toasts.error(err.user_message())` / status badges; logging belongs at the surface (transport / fuses / explicit spawn site) so SSR + wasm don't double-count and user-facing copy doesn't leak into ops dashboards.
 
 ## `cata_log!` Macro
 
@@ -18,7 +20,7 @@ Each arm dispatches to a corresponding `#[track_caller]` wrapper function. The w
 
 ### `#[track_caller]` wrapper functions
 
-`src/logger.rs` exposes:
+`src/cata_log.rs` exposes:
 
 ```rust
 pub fn log_debug(msg: impl AsRef<str>)
@@ -153,10 +155,10 @@ Fine at the `tracing::info!("message")` level, but loses the `src.file` / `src.l
 
 **Logging inside `MeltDown::into_response`:**
 
-`MeltDown`'s `IntoResponse` impl does NOT log. Logging at the call site (flow or route handler) that created the error is preferable — it has more context. Do not re-add logging inside the error type.
+`MeltDown`'s `IntoResponse` impl calls `self.log()` once before serializing the body, so callers don't have to. The call site that constructed the error attaches its own context via `.with_context(k, v)` and `.context(msg)`; the breadcrumb (`origin` + `chain`) travels with the error to the surface and gets logged there. Don't double-log at the call site if you're going to bubble with `?`.
 
 ## Related Specs
 
 - `SPEC_MELTDOWN.md` — error type; logging policy around error responses
 - `SPEC_SESSIONS.md` — session middleware; user_id available in span context
-- `catalyst/src/logger.rs` — authoritative implementation
+- `catalyst/src/cata_log.rs` — authoritative implementation

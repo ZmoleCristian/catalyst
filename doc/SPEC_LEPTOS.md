@@ -318,7 +318,7 @@ httpOnly SameSite=Lax cookie (no Secure flag in dev — Firefox + recent Chrome 
 
 **Auth middleware behavior on stale cookies (binding):** when the request carries a session cookie that no longer resolves (DB row gone, expired, malformed), the middleware MUST swallow the resolve error, log Debug, and fall through to anonymous Ctx. It MUST NOT propagate `SessionInvalid` to the response — doing so 401's `/api/auth/login` itself, making it impossible to recover from a stale cookie. See `src/transport/http/middleware/auth.rs::request_ctx_middleware`.
 
-`AuthGuard` component wraps every protected page. Modes: `Public` (always render), `AnonOnly` (redirect to `/dashboard` when authed — used by `/login`/`/register`), `Required` (redirect to `/login` when anon), `AdminOnly` (redirect to `/login` when anon, `/` when non-admin). Reads from a global `SessionStore` (typed wrapper around `RwSignal<Option<SessionContext>>` at `src/structs/leptos/session_store.rs`).
+`AuthGuard` component wraps every protected page. Modes: `Public` (always render), `AnonOnly` (redirect to `/dashboard` when authed — used by `/login`/`/register`), `Required` (redirect to `/login` when anon), `AdminOnly` (redirect to `/login` when anon, `/` when non-admin). Reads from a global `SessionStore` at `src/structs/vendored/leptos/session_store.rs`. The store wraps `RwSignal<Option<SessionContext>>` internally but exposes a typed surface — `set(SessionContext)` to seat a session, `clear()` to drop one. The old `set(Option<SessionContext>)` shape is gone; `Some(s)` / `None` arguments are illegal at the type level (TYPE:26).
 
 **Session boot (binding) — both targets agree on `Option<SessionContext>` at first paint:**
 - **SSR**: `leptos_routes_with_context` callback reads `axum::http::request::Parts` from leptos context, parses `SESSION_COOKIE`, resolves it via `flows::sessions::resolve` (`block_in_place + block_on` in multi-thread tokio), `provide_context::<Ctx>(ctx_with_session)`. The `shell()` function emits `<script id="cata-session-boot">window.__cata_session = {SessionContext-JSON or null}</script>` in `<head>` from the resolved Ctx. The `provide_session_store()` reads `use_context::<Ctx>()` synchronously and seeds the SessionStore.
@@ -402,14 +402,14 @@ Enum types (`DateFormat`, `BoolVariant`, `BadgeColor`, `Currency`) live in `stru
 | `<LinkCell to=RouteName text=String>` | Soft-nav `<A>` link styled to token. |
 | `<AvatarCell name=String url=Option<String> size=AvatarSize>` | Image fallback to initials, circle wrapper. Size: Sm/Md/Lg. |
 | `<StatusDot kind=StatusKind label=String>` | Online/Offline/Pending/Error colored dot + label. |
-| `<EmptyState title message action=Option<AnyView>>` | "no data" centered placeholder. |
+| `<EmptyState title message>` | "no data" centered placeholder. Render a CTA as a sibling next to it (the `action` slot was dropped — TYPE:26 banned the `Option` prop and a one-knob action turned out to be too narrow). |
 | `<Skeleton variant=SkeletonVariant>` | Line/Card/Avatar/Button shimmer. |
 | `<Pagination total_pages current_page>` | URL-state-bound page nav. Hides if total_pages ≤ 1. |
 | `<FilterBar filters=Vec<FilterDef>>` | Debounced filter inputs bound to `use_url_list_state`. |
 | `<SortHeader col label>` | Click-to-sort `<th>`, asc/desc/none arrow indicator. |
 | `<Breadcrumb items=Vec<BreadcrumbItem>>` | Chevron-separated trail. Last item not linked. |
 | `<Tabs items=Vec<TabItem>>` | URL-bound `?tab=name` tab switcher. |
-| `<Card title=Option<String>>{children}` | Token-driven card wrapper. |
+| `<Card title>{children}` | Token-driven card wrapper. `title: String` defaults to `String::new()` — omit the prop or pass `""` to render the card without a heading. |
 | `<Stepper steps current>` | Horizontal multi-step indicator. |
 
 ### Modals + form widgets — `components/`
@@ -419,10 +419,10 @@ Enum types (`DateFormat`, `BoolVariant`, `BadgeColor`, `Currency`) live in `stru
 | `<ConfirmDialog name title message confirm_label on_confirm>` | yes (`?dialog=<name>`) | Modal overlay with confirm/cancel. |
 | `<Drawer name side title>{children}` | yes (`?dialog=<name>`) | Slide-in panel from Left/Right/Top/Bottom. |
 | `<Alert kind dismissible>{children}` | no | Info/Success/Warning/Danger banner. |
-| `<FormGroup label error>{children}` | no | Label + input slot + error message below. |
-| `<FieldError message>` | no | Inline red error under an input. |
+| `<FormGroup label error for_id>{children}` | no | Label + input slot + error message below. `error: String` defaults to `""`; an empty string suppresses the message. |
+| `<FieldError message>` | no | Inline red error under an input. `message: Signal<String>`; the component renders nothing when the signal is empty. The forms emitter passes `Signal::derive(move \|\| field_errors.with(\|m\| match m.get(NAME) { Some(s) => s.clone(), None => String::new() }))` — explicit `match` instead of `unwrap_or_default` keeps blast's ERROR:3 lint clean. |
 | `<HelpText>{children}` | no | Muted hint text. |
-| `<InputGroup prefix suffix>{children}` | no | Wraps `<input>` with optional prefix/suffix. Native number-input spinner is killed globally in `style/base.scss`. |
+| `<InputGroup prefix suffix>{children}` | no | Wraps `<input>` with optional prefix/suffix. `prefix: String` / `suffix: String` default to `""` — pass `""` (or omit) to skip. Native number-input spinner is killed globally in `style/base.scss`. |
 | `<NumberInput id prefix suffix initial step min max>` | no | `<input type=number>` wrapped with custom Up/Down chevron stepper buttons (rem-scaled) — replaces the unstylable UA spinner. Uses `IconKind::ChevronUp/ChevronDown`. |
 | `<ValidatedInput label field rules value placeholder input_type>` | no | Live per-field validation widget. Takes `&'static [Rule]` (typically `MyForm::rules_for("field")`) and an `RwSignal<String>`. Blur marks touched, then every keystroke runs the rules and renders the first failing message. Pair with `form.check()?` in submit. |
 
@@ -432,9 +432,34 @@ Enum types (`DateFormat`, `BoolVariant`, `BadgeColor`, `Currency`) live in `stru
 |-----------|---------|
 | `<Button kind kind_attr full compact disabled>{children}` | Native `<button>` with kind variants (`Primary`/`Secondary`/`Danger`/`Ghost` via `ButtonKind`). `kind_attr` sets `type=` (default `"button"`, use `"submit"` inside forms). |
 | `<LinkButton href kind full compact>{children}` | Same shape as `Button` but renders an `<a>`. Use for nav-style triggers (Sign out, Get started). |
-| `<AppShell title>{children}` | Sidebar (with branded header + generated `<AppNav/>`) + topbar (title + user chip + dark-mode toggle + sign out) + content slot. Wrap authed pages in this. Page must still wrap in `<PageShell layout=PageLayout::Bleed>` (LEPTOS:4). |
-| `<AuthCard title lede>{children}` | Centered card with brand kicker for login/register/forgot. Page must still wrap in `<PageShell layout=PageLayout::Bleed>`. |
+| `<AppShell title>{children}` | Sidebar (with branded header + hand-written `<AppNav/>` from `views/components/custom/app_nav.rs`) + topbar (title + user chip + dark-mode toggle + sign out) + content slot. The brand kicker reads `crate::cfg().app.name`. Wrap authed pages in this. Page must still wrap in `<PageShell layout=PageLayout::Bleed>` (LEPTOS:4). |
+| `<AuthCard title lede>{children}` | Centered card with brand kicker (`crate::cfg().app.name`). `title: String`, `lede: String` (defaults to `""` — omit to skip). Page must still wrap in `<PageShell layout=PageLayout::Bleed>`. |
 | `<AuthCardAlt>{children}` | Footer line under an `AuthCard` form ("Already have an account? Sign in"). |
+
+### Nav (inventory + hand-written renderer)
+
+Sidebar nav follows a data-only-codegen pattern. Blast emits a static slice — not a component:
+
+```rust
+// src/views/components/generated/nav/inventory.rs (BLAST-OWNED)
+pub static NAV_INVENTORY: &[NavSection] = &[
+    NavSection {
+        key: "main",
+        label: "Main",
+        roles: &[],
+        entries: &[
+            NavEntry { path: "/dashboard", label: "Dashboard", roles: &[] },
+            NavEntry { path: "/profile",   label: "Profile",   roles: &[] },
+        ],
+    },
+];
+```
+
+`NavSection` / `NavEntry` are `&'static`-friendly types in `structs/vendored/leptos/nav.rs`. Section / entry `roles: &'static [UserRole]` — empty slice means "no gating".
+
+The `<AppNav/>` component lives at `src/views/components/custom/app_nav.rs` (catalyst ships a starter; user owns it forever, blast never touches `custom/`). It iterates `NAV_INVENTORY`, applies role gating with `<Show when=...>`, and renders BEM-y class names defined in `style/base.scss`. User trims sections, adds icons, swaps markup, role-gates how they like — all without a `git pull upstream master` conflict.
+
+Why split this way: emitting the whole component constrained the user to one layout. Emitting only data — and shipping the renderer in the user-owned tier — keeps the auto-grow-with-resources benefit (codegen picks up new pages and CRUD routes from `app.ron` + resources) while leaving every UX choice to the user.
 
 ### Toast helpers — `signals/toast.rs`
 

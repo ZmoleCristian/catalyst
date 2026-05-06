@@ -92,6 +92,7 @@ MeltDown::new(MeltType::ValidationFailed, "email must not be empty")
 
 
 MeltDown::new(MeltType::RecordNotFound, "user")
+    .context("looking up profile owner")
     .with_context("table", "users")
     .with_context("id", user_id.to_string())
     .with_source(diesel_err)
@@ -99,6 +100,12 @@ MeltDown::new(MeltType::RecordNotFound, "user")
     .retry_after(Duration::from_secs(5))
     .mark_transient(true)
 ```
+
+## Breadcrumb (origin + chain)
+
+Every constructor and every `From<*>` impl is `#[track_caller]` and captures `std::panic::Location::caller()` into a `pub origin: String` field. As an error bubbles upward, callers append context with `.context("looking up profile owner")` — that pushes onto a `pub chain: Vec<String>`. The combined `origin` + `chain` survives the error all the way to `IntoResponse`, where `self.log()` dumps the trail at `error` level just before serializing the body. Result: one log entry per request, with the constructor site and every `?`-propagation hop visible.
+
+`with_context(k, v)` attaches typed key/value pairs (still rendered in logs and the JSON wire body). `.context(msg)` is the breadcrumb-only form for the bubble path.
 
 ## Named Constructors
 
