@@ -310,8 +310,12 @@ button:disabled {
     justify-content: flex-end;
     gap: var(--app-space-sm);
     margin-top: var(--app-space-sm);
-    padding-top: var(--app-space-md);
+    padding: var(--app-space-md) 0;
     border-top: 0.0625rem solid var(--app-color-border);
+    background: var(--app-color-surface);
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
 }
 
 .crud-form__submit {
