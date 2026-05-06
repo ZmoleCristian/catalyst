@@ -8,8 +8,17 @@ use crate::views::components::vendored::topbar_auth::TopbarAuth;
 import_crate_style!(style, "src/views/components/vendored/app_shell.module.scss");
 
 #[component]
-pub fn AppShell(title: String, children: Children) -> impl IntoView {
+pub fn AppShell(
+    title: String,
+    #[prop(into, default = String::new())] logo_src: String,
+    children: Children,
+) -> impl IntoView {
     let app_name = crate::cfg().app.name.clone();
+    let app_name_alt = app_name.clone();
+    let logo_view = match logo_src.is_empty() {
+        true => ().into_any(),
+        false => view! { <img class=style::topbar_logo src=logo_src alt=app_name_alt/> }.into_any(),
+    };
     view! {
         <div class=style::shell>
             <aside class=style::sidebar>
@@ -21,7 +30,10 @@ pub fn AppShell(title: String, children: Children) -> impl IntoView {
             </aside>
             <div class=style::main>
                 <header class=style::topbar>
-                    <h2 class=style::topbar_title>{title}</h2>
+                    <div class=style::topbar_brand>
+                        {logo_view}
+                        <h2 class=style::topbar_title>{title}</h2>
+                    </div>
                     <div class=style::topbar_actions>
                         <DarkModeToggle/>
                         <TopbarAuth/>

@@ -1,3 +1,8 @@
+html, body {
+    height: 100vh;
+    overflow: hidden;
+}
+
 html {
     font-size: clamp(14px, calc(100vw / 120), 32px);
 }
@@ -10,7 +15,8 @@ body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color: var(--app-color-fg);
-    background: var(--app-color-bg);
+    background: var(--app-bg-page-gradient);
+    background-attachment: fixed;
     line-height: 1.5;
 }
 
@@ -21,7 +27,20 @@ body {
 // so native inputs match the design system without per-component scss.
 input,
 select,
-textarea,
+textarea {
+    font: inherit;
+    font-size: var(--app-form-control-font-size);
+    line-height: var(--app-line-height-base);
+    padding: var(--app-form-control-padding);
+    min-height: var(--app-form-control-min-height);
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border);
+    background: var(--app-color-input-bg);
+    color: var(--app-color-fg);
+    box-shadow: var(--app-shadow-inset);
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
 button {
     font: inherit;
     font-size: var(--app-fs-md);

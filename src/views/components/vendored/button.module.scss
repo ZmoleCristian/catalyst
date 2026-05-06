@@ -11,15 +11,19 @@
     border: 0.0625rem solid var(--app-color-border-subtle);
     background: var(--app-color-surface);
     color: var(--app-color-fg);
+    box-shadow: var(--app-shadow-sm);
     cursor: pointer;
     text-decoration: none;
-    transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+    transition: background 120ms ease, border-color 120ms ease, transform 80ms ease, box-shadow 120ms ease;
 
-    &:hover { border-color: var(--app-color-brand); }
-    &:active { transform: translateY(0.0625rem); }
+    &:hover {
+        border-color: var(--app-color-brand);
+        box-shadow: var(--app-shadow-md);
+    }
+    &:active { transform: translateY(0.0625rem); box-shadow: var(--app-shadow-sm); }
     &:focus-visible {
-        outline: 0.125rem solid var(--app-color-brand);
-        outline-offset: 0.125rem;
+        outline: none;
+        box-shadow: var(--app-shadow-glow);
     }
     &[disabled],
     &[aria-disabled="true"] {
@@ -30,17 +34,22 @@
 }
 
 .primary {
-    background: var(--app-color-brand);
-    color: var(--app-color-bg);
-    border-color: transparent;
+    background: linear-gradient(180deg, var(--app-color-brand-light) 0%, var(--app-color-brand) 100%);
+    color: var(--app-color-on-brand);
+    border-color: var(--app-color-brand-dark);
     font-weight: 600;
+    box-shadow: var(--app-shadow-md);
 
-    &:hover { background: color-mix(in oklch, var(--app-color-brand) 88%, var(--app-color-fg)); }
+    &:hover {
+        background: linear-gradient(180deg, var(--app-color-brand) 0%, var(--app-color-brand-dark) 100%);
+        box-shadow: var(--app-shadow-lg);
+    }
+    &:active { box-shadow: var(--app-shadow-sm); }
 }
 
 .danger {
     background: var(--app-color-danger);
-    color: var(--app-color-bg);
+    color: var(--app-color-on-brand);
     border-color: transparent;
     font-weight: 600;
 
@@ -51,8 +60,9 @@
     background: transparent;
     border-color: transparent;
     color: var(--app-color-brand);
+    box-shadow: none;
 
-    &:hover { background: color-mix(in oklch, var(--app-color-brand) 8%, transparent); }
+    &:hover { background: color-mix(in oklch, var(--app-color-brand) 8%, transparent); box-shadow: none; }
 }
 
 .full {

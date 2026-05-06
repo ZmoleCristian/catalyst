@@ -1,18 +1,33 @@
 .shell {
     display: grid;
-    grid-template-columns: 16rem 1fr;
-    min-height: 100vh;
-    background: var(--app-color-bg);
+    grid-template-columns: var(--app-sidebar-width) 1fr;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--app-color-page);
 }
 
 .sidebar {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--app-space-lg);
     padding: var(--app-space-lg);
     border-right: 0.0625rem solid var(--app-color-border-subtle);
-    background: var(--app-color-surface);
-    min-height: 100vh;
+    background: linear-gradient(180deg, var(--app-color-surface) 0%, color-mix(in oklch, var(--app-color-surface) 92%, var(--app-color-fg)) 100%);
+    box-shadow: var(--app-shadow-md);
+    height: 100vh;
+    overflow-y: auto;
+}
+
+.sidebar::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 0.125rem;
+    background: linear-gradient(180deg, var(--app-color-accent) 0%, transparent 60%);
+    pointer-events: none;
 }
 
 .brand {
@@ -42,17 +57,35 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    min-height: 100vh;
+    min-height: 0;
+    height: 100vh;
 }
 
 .topbar {
+    position: relative;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--app-space-md);
-    padding: var(--app-space-md) var(--app-space-xl);
+    padding: 0 var(--app-space-xl);
+    height: var(--app-topbar-height);
     border-bottom: 0.0625rem solid var(--app-color-border-subtle);
     background: var(--app-color-surface);
+    box-shadow: var(--app-shadow-sm);
+    z-index: 1;
+}
+
+.topbar_brand {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-md);
+}
+
+.topbar_logo {
+    display: block;
+    height: calc(var(--app-topbar-height) - var(--app-space-xs) * 2);
+    width: auto;
 }
 
 .topbar_title {
@@ -76,5 +109,6 @@
     padding: var(--app-space-xl);
     flex: 1;
     min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
 }
-
