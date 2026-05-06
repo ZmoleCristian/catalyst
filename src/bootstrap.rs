@@ -1,5 +1,8 @@
 use std::sync::OnceLock;
 
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::Path;
+
 use crate::{cata_log, meltdown::*, structs::vendored::config::AppConfig};
 
 static APP_CONFIG: OnceLock<AppConfig> = OnceLock::new();
@@ -8,10 +11,13 @@ static APP_CONFIG: OnceLock<AppConfig> = OnceLock::new();
 const BAKED_TOML: &str = include_str!("../catalyst.toml");
 
 #[cfg(not(target_arch = "wasm32"))]
+const MIGRATIONS: diesel_migrations::EmbeddedMigrations = diesel_migrations::embed_migrations!("src/database/migrations");
+
+#[cfg(not(target_arch = "wasm32"))]
 pub fn cfg() -> &'static AppConfig {
     let Some(c) = APP_CONFIG.get() else {
-        cata_log!(Error, "AppConfig not installed — call bootstrap::load_config() first");
-        panic!("AppConfig not installed — call bootstrap::load_config() first");
+        cata_log!(Error, "AppConfig not installed — call bootstrap::ignite() first");
+        panic!("AppConfig not installed — call bootstrap::ignite() first");
     };
     c
 }
@@ -34,7 +40,24 @@ fn parse_baked_toml() -> AppConfig {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn install(cfg: AppConfig) -> Result<(), MeltDown> {
+pub async fn ignite() -> Result<crate::ctx::Ctx, MeltDown> {
+    if let Err(e) = dotenv::dotenv() {
+        eprintln!("Could not load .env file: {}", e);
+    }
+    cata_log::init_tracing();
+
+    install(load_config(Path::new("catalyst.toml"))?)?;
+
+    cata_log!(Info, "Starting Catalyst bootstrap...");
+    run_migrations()?;
+    init_pool().await?;
+    launch_fuses().await?;
+    cata_log!(Info, "Bootstrap completed successfully");
+    Ok(crate::ctx::Ctx::anonymous(crate::database::db::pool().clone()))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn install(cfg: AppConfig) -> Result<(), MeltDown> {
     match APP_CONFIG.set(cfg) {
         Ok(()) => Ok(()),
         Err(returned) => {
@@ -45,7 +68,7 @@ pub fn install(cfg: AppConfig) -> Result<(), MeltDown> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn load_config(toml_path: &std::path::Path) -> Result<AppConfig, MeltDown> {
+fn load_config(toml_path: &Path) -> Result<AppConfig, MeltDown> {
     let raw = std::fs::read_to_string(toml_path).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("read {}: {}", toml_path.display(), e)).with_source(e))?;
     let mut cfg: AppConfig = toml::from_str(&raw).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("parse {}: {}", toml_path.display(), e)).with_source(e))?;
 
@@ -74,40 +97,22 @@ fn required_env(key: &str) -> Result<String, MeltDown> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub async fn bootstrap(migrations: diesel_migrations::EmbeddedMigrations) {
-    use crate::{
-        database::{auto_migrate, db},
-        structs::vendored::fuses::registry::FuseRegistry,
-        transport::fuses,
-    };
+fn run_migrations() -> Result<(), MeltDown> {
     use diesel::{Connection, PgConnection};
-
-    let cfg = cfg();
-    cata_log!(Info, "Starting Catalyst bootstrap...");
     cata_log!(Info, "Running pending migrations");
-    let mut sync_conn = match PgConnection::establish(&cfg.database.url) {
-        Ok(c) => c,
-        Err(e) => {
-            cata_log!(Error, format!("Failed to open sync connection for migrations: {}", e));
-            panic!("Failed to open sync connection for migrations: {}", e)
-        }
-    };
-    if let Err(e) = auto_migrate::run_pending(&mut sync_conn, migrations) {
-        panic!("Migration failed; refusing to start: {}", e);
-    }
+    let mut sync_conn = PgConnection::establish(&cfg().database.url).map_err(|e| MeltDown::new(MeltType::DatabaseConnection, format!("sync conn for migrations: {}", e)).with_source(e))?;
+    crate::database::auto_migrate::run_pending(&mut sync_conn, MIGRATIONS)
+}
 
+#[cfg(not(target_arch = "wasm32"))]
+async fn init_pool() -> Result<(), MeltDown> {
     cata_log!(Debug, "Initializing database connection pool");
-    if let Err(e) = db::init_connection_pool(&cfg.database).await {
-        cata_log!(Error, format!("Failed to initialize database connection pool: {}", e));
-        panic!("Database initialization failed");
-    }
+    crate::database::db::init_connection_pool(&cfg().database).await
+}
 
+#[cfg(not(target_arch = "wasm32"))]
+async fn launch_fuses() -> Result<(), MeltDown> {
     cata_log!(Debug, "Launching fuses scheduler");
-    let registry = FuseRegistry::new();
-    if let Err(e) = fuses::launch(db::pool().clone(), registry).await {
-        cata_log!(Error, format!("Failed to launch fuses scheduler: {}", e));
-        panic!("Fuses scheduler launch failed: {}", e);
-    }
-
-    cata_log!(Info, "Bootstrap completed successfully");
+    let registry = crate::structs::vendored::fuses::registry::FuseRegistry::new();
+    crate::transport::fuses::launch(crate::database::db::pool().clone(), registry).await
 }

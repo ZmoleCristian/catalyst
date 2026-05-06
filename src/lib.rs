@@ -33,7 +33,7 @@ pub mod services;
 pub mod views;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use bootstrap::bootstrap;
+pub use bootstrap::ignite;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use ctx::Ctx;

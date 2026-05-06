@@ -1,0 +1,50 @@
+#![cfg(not(target_arch = "wasm32"))]
+
+use std::sync::Arc;
+
+use axum::{extract::DefaultBodyLimit, middleware::from_fn, Router};
+use leptos::prelude::*;
+use tower::ServiceBuilder;
+use tower_http::{cors::CorsLayer, services::ServeDir};
+
+use crate::{
+    cata_log,
+    ctx::Ctx,
+    meltdown::{MeltDown, MeltType},
+    transport::{
+        http::vendored::middleware::{error_handler::error_handling_middleware, trace},
+        ws,
+    },
+};
+
+pub async fn serve(base_ctx: Ctx) -> Result<(), MeltDown> {
+    let leptos_conf = leptos::prelude::get_configuration(None).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("leptos config: {}", e)))?;
+    let leptos_options = leptos_conf.leptos_options;
+    let addr = leptos_options.site_addr;
+
+    let app = build_app(base_ctx, leptos_options);
+
+    cata_log!(Info, format!("Server listening on {}", addr));
+
+    let listener = tokio::net::TcpListener::bind(&addr).await?;
+    axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await?;
+    Ok(())
+}
+
+fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions) -> Router {
+    let registry = ws::Registry::new();
+    let ctx = base_ctx.with_relay(Arc::clone(&registry));
+
+    Router::new()
+        .nest("/api", crate::transport::http::router(ctx.clone()))
+        .nest_service("/uploads", ServeDir::new("storage/uploads"))
+        .merge(crate::transport::ws::vendored::router::router(ctx.clone(), Arc::clone(&registry)))
+        .merge(crate::transport::leptos::router::router(ctx, leptos_options))
+        .layer(
+            ServiceBuilder::new()
+                .layer(trace::make_trace_layer())
+                .layer(CorsLayer::permissive())
+                .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
+                .layer(from_fn(error_handling_middleware)),
+        )
+}
