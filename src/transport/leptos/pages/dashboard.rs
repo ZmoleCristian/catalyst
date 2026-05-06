@@ -4,7 +4,7 @@ use stylance::import_crate_style;
 use crate::structs::custom::icons::IconKind;
 use crate::structs::vendored::leptos::{AlertKind, BadgeColor, Currency, IconSize, PageLayout, StatusKind};
 use crate::views::components::vendored::cells::{BadgeCell, MoneyCell, RelativeDateCell};
-use crate::views::components::vendored::{Alert, AppShell, AuthGuard, AuthGuardMode, Card, Icon, PageShell, StatusDot};
+use crate::views::components::vendored::{topbar_auth_actions, Alert, AppShell, AuthGuard, AuthGuardMode, Card, Icon, PageShell, StatusDot};
 
 import_crate_style!(style, "src/transport/leptos/pages/dashboard.module.scss");
 
@@ -16,7 +16,7 @@ pub fn DashboardPage() -> impl IntoView {
     view! {
         <AuthGuard mode=AuthGuardMode::Required>
             <PageShell layout=PageLayout::Bleed>
-            <AppShell title="Dashboard".to_string()>
+            <AppShell title="Dashboard".to_string() topbar_actions=topbar_auth_actions()>
                 <Alert kind=AlertKind::Info dismissible=true>
                     <strong>"Welcome aboard. "</strong>"This dashboard is a stub — replace its body with whatever your app needs."
                 </Alert>

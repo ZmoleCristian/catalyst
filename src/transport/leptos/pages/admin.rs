@@ -4,7 +4,7 @@ use stylance::import_crate_style;
 use crate::structs::custom::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, PageLayout};
 use crate::views::components::generated::admin::AdminCrudMenu;
-use crate::views::components::vendored::{AppShell, AuthGuard, AuthGuardMode, Card, Icon, PageShell};
+use crate::views::components::vendored::{topbar_auth_actions, AppShell, AuthGuard, AuthGuardMode, Card, Icon, PageShell};
 
 import_crate_style!(style, "src/transport/leptos/pages/admin.module.scss");
 
@@ -13,7 +13,7 @@ pub fn AdminPage() -> impl IntoView {
     view! {
         <AuthGuard mode=AuthGuardMode::AdminOnly>
             <PageShell layout=PageLayout::Bleed>
-            <AppShell title="Admin".to_string()>
+            <AppShell title="Admin".to_string() topbar_actions=topbar_auth_actions()>
                 <div class=style::kpis>
                     <Card>
                         <div class=style::kpi>

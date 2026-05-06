@@ -2,7 +2,6 @@ use leptos::prelude::*;
 use stylance::import_crate_style;
 
 use crate::views::components::custom::AppNav;
-use crate::views::components::vendored::topbar_auth::TopbarAuth;
 
 import_crate_style!(style, "src/views/components/vendored/app_shell.module.scss");
 
@@ -10,6 +9,7 @@ import_crate_style!(style, "src/views/components/vendored/app_shell.module.scss"
 pub fn AppShell(
     title: String,
     #[prop(into, default = String::new())] logo_src: String,
+    topbar_actions: ChildrenFn,
     children: Children,
 ) -> impl IntoView {
     let app_name = crate::cfg().app.name.clone();
@@ -34,7 +34,7 @@ pub fn AppShell(
                         <h2 class=style::topbar_title>{title}</h2>
                     </div>
                     <div class=style::topbar_actions>
-                        <TopbarAuth/>
+                        {topbar_actions()}
                     </div>
                 </header>
                 <div class=style::content>

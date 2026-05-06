@@ -81,7 +81,7 @@ pub use status_dot::StatusDot;
 pub use stepper::Stepper;
 pub use tabs::Tabs;
 pub use toast_host::ToastHost;
-pub use topbar_auth::TopbarAuth;
+pub use topbar_auth::{topbar_auth_actions, TopbarAuth};
 pub use user_menu::UserMenu;
 pub use validated_input::ValidatedInput;
 

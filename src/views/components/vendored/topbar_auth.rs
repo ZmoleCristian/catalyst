@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use leptos::prelude::*;
 use leptos_router::components::A;
 use stylance::import_crate_style;
@@ -8,6 +10,10 @@ use crate::views::components::vendored::user_menu::UserMenu;
 use crate::views::signals::vendored::session::use_session;
 
 import_crate_style!(style, "src/views/components/vendored/topbar_auth.module.scss");
+
+pub fn topbar_auth_actions() -> ChildrenFn {
+    Arc::new(|| view! { <TopbarAuth/> }.into_any())
+}
 
 #[component]
 pub fn TopbarAuth() -> impl IntoView {

@@ -3,7 +3,6 @@ use leptos_router::components::A;
 use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::RouteName;
-use crate::views::components::vendored::topbar_auth::TopbarAuth;
 
 import_crate_style!(style, "src/views/components/vendored/public_shell.module.scss");
 
@@ -12,6 +11,7 @@ pub fn PublicShell(
     #[prop(into)] brand: String,
     #[prop(into, default = String::new())] kicker: String,
     #[prop(into, default = String::new())] logo_src: String,
+    topbar_actions: ChildrenFn,
     children: Children,
 ) -> impl IntoView {
     let brand_for_alt = brand.clone();
@@ -39,7 +39,7 @@ pub fn PublicShell(
                     {header_view}
                 </A>
                 <div class=style::topbar_actions>
-                    <TopbarAuth/>
+                    {topbar_actions()}
                 </div>
             </header>
             <main class=style::scroll>
