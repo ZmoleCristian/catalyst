@@ -1,3 +1,3 @@
-pub mod app_nav;
+pub mod inventory;
 
-pub use app_nav::AppNav;
+pub use inventory::NAV_INVENTORY;

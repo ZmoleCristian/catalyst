@@ -4,7 +4,7 @@ use stylance::import_crate_style;
 use crate::structs::vendored::leptos::{ButtonKind, RouteName};
 use crate::views::components::vendored::button::LinkButton;
 use crate::views::components::vendored::dark_mode_toggle::DarkModeToggle;
-use crate::views::components::generated::nav::AppNav;
+use crate::views::components::custom::AppNav;
 use crate::views::signals::vendored::session::use_session;
 
 import_crate_style!(style, "src/views/components/vendored/app_shell.module.scss");
