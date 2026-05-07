@@ -70,14 +70,22 @@ Soft-deleted files (`deleted_at IS NOT NULL`) return 404 to every requester, inc
 // structs/vendored/services/file_processor.rs
 #[async_trait]
 pub trait FileProcessor: Send + Sync + 'static {
-    fn applies(&self, mime: &str) -> bool;
-    async fn process(&self, ctx: &ProcessCtx<'_>) -> Result<HashMap<String, String>, MeltDown>;
+    fn applies(&self, sniffed_mime: &str) -> bool;
+    fn canonical_mime(&self) -> &'static str;
+    fn canonical_ext(&self) -> &'static str;
+    async fn process(&self, ctx: &ProcessCtx<'_>) -> Result<ProcessOutput, MeltDown>;
 }
 
 pub struct ProcessCtx<'a> {
     pub storage: &'a Storage,
     pub bytes: Vec<u8>,
     pub file: &'a File,
+    pub canonical_path: &'a str,
+}
+
+pub struct ProcessOutput {
+    pub canonical_size: i64,
+    pub variants: HashMap<String, String>,
 }
 
 #[derive(Default, Clone)]
@@ -85,6 +93,10 @@ pub struct FileProcessorRegistry {
     pub(crate) inner: Vec<Arc<dyn FileProcessor>>,
 }
 ```
+
+A processor that **applies** to a sniffed mime takes ownership of the canonical blob: it writes the post-processed bytes to `canonical_path` and reports back `canonical_size`. The original bytes are NEVER persisted to disk — they pass through memory and are dropped after `process()` returns. This is what lets an `image/jpeg` upload land on disk as `image/webp` at lossy q=80.
+
+At most one processor matches any given mime (first match wins). For mimes with no processor (PDFs, zips, etc.), the routine writes the original bytes synchronously, no replacement happens.
 
 App-side registration (catalyst ships a no-op stub apps replace):
 
@@ -102,25 +114,23 @@ pub fn register_all(registry: &mut FileProcessorRegistry) {
 
 Bootstrap calls `register_all` once, then `services::vendored::file_processor::install(registry)` puts the populated registry behind a `OnceLock`. Runtime lookup via `services::vendored::file_processor::registry()`.
 
-### Async dispatch (current — `tokio::spawn`)
+### Optimistic insert + async canonical write
 
-`flows::vendored::files::upload::run` returns the `File` row immediately with `variants={}`. Inside the upload routine, after the row is inserted, processing is fire-and-forget:
+`flows::vendored::files::upload::run` returns the `File` row immediately. The DB shape on insert depends on whether a processor matches:
 
-```rust
-let registry = file_processor::registry();
-let matches = registry.for_mime(&mime);
-match matches.is_empty() {
-    true  => {}
-    false => spawn_processing(file.clone(), bytes, matches, ctx.pool().clone()),
-}
-```
+| matched | path uses | mime is | size is | bytes written sync |
+|---------|-----------|---------|---------|--------------------|
+| yes | `processor.canonical_ext()` | `processor.canonical_mime()` | `0` (placeholder, set by `finalize_processing` after async work) | NO — processor will write at `canonical_path` |
+| no | `ext_for_mime(sniffed)` | sniffed | `bytes.len()` | YES — original written at `path` |
 
-The spawned task:
-1. Iterates matching processors, calling `p.process(&ProcessCtx { storage, bytes, file })`.
-2. Merges all returned variant maps into one `HashMap<String, String>`.
-3. Serializes to JSON and writes back via `models::vendored::files::files::set_variants(conn, file.id, json)`.
+When a processor matches, the routine:
+1. Computes the deterministic `canonical_path` using `processor.canonical_ext()` (e.g. `uploads/<owner>/<yyyy>/<mm>/<uuid>.webp`)
+2. Inserts the row with `mime = processor.canonical_mime()`, `size = 0`, `variants = "{}"`. **No disk write yet.**
+3. Returns the row to the client.
+4. Spawns `tokio::spawn`: passes `bytes`, `processor`, `canonical_path` to a worker that calls `p.process(&ProcessCtx { storage, bytes, file, canonical_path })`. Inside `process()` the processor writes the canonical blob (and any variants) to disk via `ctx.storage.put(...)`, then returns `ProcessOutput { canonical_size, variants }`.
+5. Worker calls `models::vendored::files::files::finalize_processing(conn, file_id, canonical_size, variants_json)` — atomically updates `size + variants + updated_at`.
 
-Processor failures log and continue — one bad processor doesn't drop the others. If ALL processors fail (or none match), `variants` stays `{}` — frontend re-fetches the row to see whether processing landed.
+**Read race**: clients that GET `/api/files/:id` between the insert and the canonical write will hit a 404 from the storage layer (row exists, blob doesn't). The window is ~50–200ms for a phone-photo-sized image. FE handles with retry-with-backoff or an explicit "processing" placeholder. After `finalize_processing`, `size != 0` is the definitive "processing complete" signal.
 
 **Process restart caveat**: in-flight `tokio::spawn` tasks die. For the not-yet-deployed product this is acceptable. Upgrade path: a `processing_status` column + a fuse that polls for `pending` files and re-dispatches. Additive change.
 
@@ -218,8 +228,10 @@ Storage and processors must install BEFORE any flow touches `/api/files`. Order 
 - **Per-file role hierarchy.** Don't add `min_role` to the file row. If you need role-gated visibility, gate at the resource layer (raffle status flips file visibility).
 - **Polymorphic attachments.** Use a plain FK column on the parent table (`raffles.thumbnail_id`). Don't write a `file_attachments` join table.
 - **Calling `models::vendored::files::*` from a flow.** Layer rule: flows call routines; only routines call models.
-- **Blocking the upload response on processing.** Processing is `tokio::spawn`. The upload route returns `variants={}` and the FE polls / refetches.
-- **Synchronous `.unwrap()` on processor failure.** Processors return `Result<HashMap, MeltDown>`. The dispatcher logs and moves on — one failed processor doesn't poison the others.
+- **Blocking the upload response on processing.** Processing is `tokio::spawn`. The upload route returns the row with `size=0` placeholder; FE polls / refetches once it expects encoding to be done.
+- **Persisting the original blob when a processor matches.** A processor that matches owns the canonical write. The routine MUST NOT call `storage.put(&path, &original_bytes)` before dispatching the processor — that defeats the canonical-replace pattern (e.g. lossy webp).
+- **Multiple processors per mime.** First match wins. Registering a second processor for `image/jpeg` is a configuration error — the second never runs.
+- **Synchronous `.unwrap()` on processor failure.** Processors return `Result<ProcessOutput, MeltDown>`. The dispatcher logs and moves on; the row stays at `size=0` and the FE sees an unprocessed file.
 
 ## Future hooks (not built)
 
