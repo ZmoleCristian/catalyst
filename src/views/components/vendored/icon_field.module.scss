@@ -54,23 +54,28 @@
     background: transparent;
     padding: 0 var(--app-space-xs);
     line-height: 1;
+    border: 0.0625rem solid transparent;
+    border-radius: var(--app-radius-sm);
     transition:
         transform 160ms ease,
         font-size 160ms ease,
         color 160ms ease,
         top 160ms ease,
-        background 160ms ease;
+        background 160ms ease,
+        border-color 160ms ease;
 }
 
 .wrap[data-filled="true"] .label,
 .wrap:focus-within .label {
     top: 0;
-    font-size: var(--app-fs-2xs);
+    font-size: var(--app-fs-xs);
     color: var(--app-color-accent);
+    border-color: var(--app-color-accent);
     background: var(--app-color-input-bg);
     transform: translateY(-50%);
 }
 
 .wrap[data-filled="true"]:not(:focus-within) .label {
     color: var(--app-color-fg-muted);
+    border-color: var(--app-color-border-subtle);
 }
