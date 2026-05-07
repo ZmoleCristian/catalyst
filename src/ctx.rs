@@ -110,6 +110,13 @@ impl Ctx {
         Ok(self.require_session()?.user_id)
     }
 
+    pub fn current_user_matches(&self, id: i64) -> bool {
+        match self.session.as_ref() {
+            Some(s) => s.user_id == id,
+            None => false,
+        }
+    }
+
     pub fn is_admin(&self) -> bool {
         match self.session.as_ref() {
             Some(s) => s.role == UserRole::Admin,
