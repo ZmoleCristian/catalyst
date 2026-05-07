@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use chrono::Datelike;
@@ -13,7 +12,7 @@ use crate::{
         generated::files::{File, FileInsertable},
         vendored::{
             files::UploadInput,
-            services::file_processor::{FileProcessor, FileProcessorRegistry, ProcessCtx},
+            services::file_processor::{FileProcessor, ProcessCtx},
         },
     },
     Ctx,
@@ -28,28 +27,51 @@ pub async fn run(ctx: &Ctx, input: UploadInput) -> Result<File, MeltDown> {
         false => {}
     }
 
-    let mime = sniff_mime(&bytes);
-    let path = compute_path(owner_id, &mime);
+    let sniffed_mime = sniff_mime(&bytes);
+    let mut matches = file_processor::registry().for_mime(&sniffed_mime);
+    let processor = matches.drain(..).next();
 
-    storage::storage().put(&path, &bytes)?;
+    let canonical_mime: String;
+    let canonical_ext: &'static str;
+    let path: String;
+    let initial_size: i64;
+    match &processor {
+        Some(p) => {
+            canonical_mime = p.canonical_mime().to_string();
+            canonical_ext = p.canonical_ext();
+            path = compute_path(owner_id, canonical_ext);
+            initial_size = 0;
+        }
+        None => {
+            canonical_mime = sniffed_mime.clone();
+            canonical_ext = ext_for_mime(&sniffed_mime);
+            path = compute_path(owner_id, canonical_ext);
+            storage::storage().put(&path, &bytes)?;
+            initial_size = bytes.len() as i64;
+        }
+    }
 
     let mut conn = ctx.conn().await?;
     let insertable = FileInsertable {
         owner_id,
         path: path.clone(),
-        mime: mime.clone(),
-        size: bytes.len() as i64,
+        mime: canonical_mime.clone(),
+        size: initial_size,
     };
     let file = files_gen::create(&mut conn, &insertable).await?;
     drop(conn);
 
-    cata_log!(Info, format!("uploaded file id={} owner_id={} mime={} size={} path={}", file.id, file.owner_id, file.mime, file.size, file.path));
+    cata_log!(
+        Info,
+        format!(
+            "uploaded file id={} owner_id={} sniffed={} canonical_mime={} canonical_path={} sync_size={}",
+            file.id, file.owner_id, sniffed_mime, file.mime, file.path, initial_size
+        )
+    );
 
-    let registry: &FileProcessorRegistry = file_processor::registry();
-    let matches = registry.for_mime(&mime);
-    match matches.is_empty() {
-        true => {}
-        false => spawn_processing(file.clone(), bytes, matches, ctx.pool().clone()),
+    match processor {
+        Some(p) => spawn_processing(file.clone(), bytes, p, path, ctx.pool().clone()),
+        None => {}
     }
 
     Ok(file)
@@ -62,9 +84,8 @@ fn sniff_mime(bytes: &[u8]) -> String {
     }
 }
 
-fn compute_path(owner_id: i64, mime: &str) -> String {
+fn compute_path(owner_id: i64, ext: &str) -> String {
     let now = chrono::Utc::now();
-    let ext = ext_for_mime(mime);
     let id = uuid::Uuid::new_v4();
     format!("uploads/{}/{:04}/{:02}/{}.{}", owner_id, now.year(), now.month(), id, ext)
 }
@@ -87,38 +108,28 @@ fn ext_for_mime(mime: &str) -> &'static str {
     }
 }
 
-fn spawn_processing(file: File, bytes: Vec<u8>, processors: Vec<Arc<dyn FileProcessor>>, pool: CtxPool) {
+fn spawn_processing(file: File, bytes: Vec<u8>, processor: Arc<dyn FileProcessor>, canonical_path: String, pool: CtxPool) {
     tokio::spawn(async move {
-        run_processors(file, bytes, processors, pool).await;
+        run_processor(file, bytes, processor, canonical_path, pool).await;
     });
 }
 
-async fn run_processors(file: File, bytes: Vec<u8>, processors: Vec<Arc<dyn FileProcessor>>, pool: CtxPool) {
-    let mut all_variants: HashMap<String, String> = HashMap::new();
-    for p in processors.iter() {
-        let pctx = ProcessCtx {
-            storage: storage::storage(),
-            bytes: bytes.clone(),
-            file: &file,
-        };
-        match p.process(&pctx).await {
-            Ok(v) => {
-                for (k, val) in v {
-                    all_variants.insert(k, val);
-                }
-            }
-            Err(e) => {
-                cata_log!(Error, format!("file_processor failed for file_id={}: {}", file.id, e));
-            }
+async fn run_processor(file: File, bytes: Vec<u8>, processor: Arc<dyn FileProcessor>, canonical_path: String, pool: CtxPool) {
+    let pctx = ProcessCtx {
+        storage: storage::storage(),
+        bytes,
+        file: &file,
+        canonical_path: &canonical_path,
+    };
+    let output = match processor.process(&pctx).await {
+        Ok(o) => o,
+        Err(e) => {
+            cata_log!(Error, format!("file_processor failed for file_id={}: {}", file.id, e));
+            return;
         }
-    }
+    };
 
-    match all_variants.is_empty() {
-        true => return,
-        false => {}
-    }
-
-    let json = match serde_json::to_string(&all_variants) {
+    let json = match serde_json::to_string(&output.variants) {
         Ok(s) => s,
         Err(e) => {
             cata_log!(Error, format!("variants JSON serialize failed for file_id={}: {}", file.id, e));
@@ -129,12 +140,20 @@ async fn run_processors(file: File, bytes: Vec<u8>, processors: Vec<Arc<dyn File
     let mut conn = match pool.get().await {
         Ok(c) => c,
         Err(e) => {
-            cata_log!(Error, format!("variants update: DB conn for file_id={}: {}", file.id, e));
+            cata_log!(Error, format!("finalize_processing: DB conn for file_id={}: {}", file.id, e));
             return;
         }
     };
-    match files_model::set_variants(&mut conn, file.id, json).await {
-        Ok(updated) => cata_log!(Info, format!("variants persisted for file_id={} count={}", updated.id, all_variants.len())),
-        Err(e) => cata_log!(Error, format!("set_variants failed for file_id={}: {}", file.id, e)),
+    match files_model::finalize_processing(&mut conn, file.id, output.canonical_size, json).await {
+        Ok(updated) => cata_log!(
+            Info,
+            format!(
+                "processing finalized for file_id={} size={} variants={}",
+                updated.id,
+                updated.size,
+                output.variants.len()
+            )
+        ),
+        Err(e) => cata_log!(Error, format!("finalize_processing failed for file_id={}: {}", file.id, e)),
     }
 }

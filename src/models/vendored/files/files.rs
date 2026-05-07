@@ -28,14 +28,14 @@ pub async fn set_visibility(conn: &mut AsyncPgConnection, id: i64, visibility: F
         .map_err(|e| MeltDown::from(e).with_context("operation", "set_file_visibility"))
 }
 
-pub async fn set_variants(conn: &mut AsyncPgConnection, id: i64, variants_json: String) -> Result<File, MeltDown> {
+pub async fn finalize_processing(conn: &mut AsyncPgConnection, id: i64, canonical_size: i64, variants_json: String) -> Result<File, MeltDown> {
     let now = chrono::Utc::now().timestamp();
     diesel::update(files_dsl::files.filter(files_dsl::id.eq(id)))
-        .set((files_dsl::variants.eq(variants_json), files_dsl::updated_at.eq(now)))
+        .set((files_dsl::size.eq(canonical_size), files_dsl::variants.eq(variants_json), files_dsl::updated_at.eq(now)))
         .returning(File::as_select())
         .get_result::<File>(conn)
         .await
-        .map_err(|e| MeltDown::from(e).with_context("operation", "set_file_variants"))
+        .map_err(|e| MeltDown::from(e).with_context("operation", "finalize_file_processing"))
 }
 
 pub async fn soft_delete(conn: &mut AsyncPgConnection, id: i64) -> Result<File, MeltDown> {
