@@ -1,0 +1,76 @@
+.wrap {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    height: var(--app-form-control-min-height);
+    border-radius: var(--app-radius-sm);
+    border: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-input-bg);
+    cursor: text;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+
+    &:hover {
+        border-color: var(--app-color-border);
+    }
+
+    &:focus-within {
+        outline: none;
+        border-color: var(--app-color-accent);
+        box-shadow: var(--app-shadow-glow);
+    }
+}
+
+.icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--app-space-md);
+    color: var(--app-color-fg-muted);
+    pointer-events: none;
+    transition: color 160ms ease;
+}
+
+.wrap:focus-within .icon {
+    color: var(--app-color-accent);
+}
+
+.field {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.label {
+    position: absolute;
+    left: var(--app-space-xs);
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--app-color-fg-muted);
+    font-size: var(--app-form-control-font-size);
+    background: transparent;
+    padding: 0 var(--app-space-xs);
+    line-height: 1;
+    transition:
+        transform 160ms ease,
+        font-size 160ms ease,
+        color 160ms ease,
+        top 160ms ease,
+        background 160ms ease;
+}
+
+.wrap[data-filled="true"] .label,
+.wrap:focus-within .label {
+    top: 0;
+    font-size: var(--app-fs-2xs);
+    color: var(--app-color-accent);
+    background: var(--app-color-input-bg);
+    transform: translateY(-50%);
+}
+
+.wrap[data-filled="true"]:not(:focus-within) .label {
+    color: var(--app-color-fg-muted);
+}
