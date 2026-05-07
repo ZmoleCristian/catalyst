@@ -18,7 +18,6 @@ pub struct User {
     pub id: i64,
     pub last_name: String,
     pub password_hash: String,
-    pub phone: String,
     pub role: crate::structs::generated::enums::UserRole,
     pub updated_at: i64,
 }
@@ -31,7 +30,6 @@ pub struct UserInsertable {
     pub first_name: String,
     pub last_name: String,
     pub password_hash: String,
-    pub phone: String,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -41,7 +39,6 @@ pub struct UserPatch {
     pub email: Option<String>,
     pub first_name: Option<String>,
     pub last_name: Option<String>,
-    pub phone: Option<String>,
     pub role: Option<crate::structs::generated::enums::UserRole>,
 }
 
@@ -52,7 +49,6 @@ pub struct UserPublic {
     pub first_name: String,
     pub id: i64,
     pub last_name: String,
-    pub phone: String,
     pub role: crate::structs::generated::enums::UserRole,
 }
 
@@ -64,7 +60,6 @@ pub struct UserAdmin {
     pub first_name: String,
     pub id: i64,
     pub last_name: String,
-    pub phone: String,
     pub role: crate::structs::generated::enums::UserRole,
     pub updated_at: i64,
 }
@@ -78,7 +73,6 @@ impl From<User> for UserPublic {
             first_name: row.first_name,
             id: row.id,
             last_name: row.last_name,
-            phone: row.phone,
             role: row.role,
         }
     }
@@ -94,7 +88,6 @@ impl From<User> for UserAdmin {
             first_name: row.first_name,
             id: row.id,
             last_name: row.last_name,
-            phone: row.phone,
             role: row.role,
             updated_at: row.updated_at,
         }

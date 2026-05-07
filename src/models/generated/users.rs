@@ -338,36 +338,6 @@ impl UserQuery {
         self.inner = self.inner.filter(schema::password_hash.ilike(pat));
         self
     }
-    /// `WHERE phone = ?`
-    pub fn where_phone_eq(mut self, s: impl Into<String>) -> Self {
-        use crate::database::schema::users::dsl as schema;
-        self.inner = self.inner.filter(schema::phone.eq(s.into()));
-        self
-    }
-
-    /// Case-insensitive `ILIKE %?%`.
-    pub fn where_phone_contains(mut self, s: impl AsRef<str>) -> Self {
-        use crate::database::schema::users::dsl as schema;
-        let pat = format!("%{}%", s.as_ref());
-        self.inner = self.inner.filter(schema::phone.ilike(pat));
-        self
-    }
-
-    /// Case-insensitive `ILIKE ?%`.
-    pub fn where_phone_starts_with(mut self, s: impl AsRef<str>) -> Self {
-        use crate::database::schema::users::dsl as schema;
-        let pat = format!("{}%", s.as_ref());
-        self.inner = self.inner.filter(schema::phone.ilike(pat));
-        self
-    }
-
-    /// Case-insensitive `ILIKE %?`.
-    pub fn where_phone_ends_with(mut self, s: impl AsRef<str>) -> Self {
-        use crate::database::schema::users::dsl as schema;
-        let pat = format!("%{}", s.as_ref());
-        self.inner = self.inner.filter(schema::phone.ilike(pat));
-        self
-    }
     /// Filter to rows whose `role` matches the given enum variant.
     pub fn where_role(mut self, v: crate::structs::generated::enums::UserRole) -> Self {
         use crate::database::schema::users::dsl as schema;

@@ -44,13 +44,6 @@ ResourceState(
       primary_key: false,
       validators: [Required, Trimmed, MaxLen(80)],
     ),
-    "phone": FieldState(
-      sql_type: "Varchar",
-      variants: [Db, Insertable, Patch, Public, Admin],
-      nullable: false,
-      primary_key: false,
-      validators: [Required, Trimmed, MaxLen(20)],
-    ),
     "created_at": FieldState(
       sql_type: "Int8",
       variants: [Db, Public, Admin],

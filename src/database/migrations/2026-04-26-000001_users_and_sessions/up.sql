@@ -7,14 +7,12 @@ CREATE TABLE users (
     role          user_role    NOT NULL DEFAULT 'member',
     first_name    TEXT         NOT NULL DEFAULT '',
     last_name     TEXT         NOT NULL DEFAULT '',
-    phone         VARCHAR(20)  NOT NULL DEFAULT '',
     created_at    BIGINT       NOT NULL DEFAULT extract(epoch from NOW())::bigint,
     updated_at    BIGINT       NOT NULL DEFAULT extract(epoch from NOW())::bigint,
     deleted_at    BIGINT       NULL
 );
 
 CREATE INDEX idx_users_email ON users (email);
-CREATE INDEX idx_users_phone ON users (phone);
 
 CREATE TABLE sessions (
     id         BIGSERIAL PRIMARY KEY,

@@ -33,7 +33,6 @@ async fn register_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, bo
             password: body.password,
             first_name: body.first_name,
             last_name: body.last_name,
-            phone: body.phone,
         },
     )
     .await?;
@@ -57,14 +56,14 @@ async fn login_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, body:
 }
 
 async fn logout_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>) -> Result<(CookieJar, StatusCode), MeltDown> {
-    let session = ctx.require_session()?;
+    let session = ctx.require_session_pending_ok()?;
     auth::logout::run(&ctx, session).await?;
     let updated = cookies.remove(Cookie::from(cfg().auth.session_cookie_name.clone()));
     Ok((updated, StatusCode::NO_CONTENT))
 }
 
 async fn me_handler(Extension(ctx): Extension<Ctx>) -> Result<Json<SessionContext>, MeltDown> {
-    let session = ctx.require_session()?;
+    let session = ctx.require_session_pending_ok()?;
     Ok(Json(session.clone()))
 }
 

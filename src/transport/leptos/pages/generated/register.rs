@@ -19,7 +19,6 @@ pub fn RegisterPage() -> impl IntoView {
     let password = RwSignal::new(String::new());
     let first_name = RwSignal::new(String::new());
     let last_name = RwSignal::new(String::new());
-    let phone = RwSignal::new(String::new());
     let pending = RwSignal::new(false);
     let last_error: RwSignal<Option<MeltDown>> = RwSignal::new(None);
 
@@ -35,7 +34,6 @@ pub fn RegisterPage() -> impl IntoView {
             password: password.get_untracked(),
             first_name: first_name.get_untracked(),
             last_name: last_name.get_untracked(),
-            phone: phone.get_untracked(),
         };
         spawn_local(async move {
             let result = do_register(input).await;
@@ -89,16 +87,6 @@ pub fn RegisterPage() -> impl IntoView {
                             required=true
                             prop:value=move || email.get()
                             on:input=move |ev| email.set(event_target_value(&ev))
-                        />
-                    </FormGroup>
-                    <FormGroup label="Phone".to_string() for_id="register_phone".to_string()>
-                        <input
-                            id="register_phone"
-                            type="tel"
-                            autocomplete="tel"
-                            required=true
-                            prop:value=move || phone.get()
-                            on:input=move |ev| phone.set(event_target_value(&ev))
                         />
                     </FormGroup>
                     <FormGroup label="Password".to_string() for_id="register_password".to_string()>

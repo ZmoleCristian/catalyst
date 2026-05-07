@@ -67,8 +67,6 @@ diesel::table! {
         role -> UserRole,
         first_name -> Text,
         last_name -> Text,
-        #[max_length = 20]
-        phone -> Varchar,
         created_at -> Int8,
         updated_at -> Int8,
         deleted_at -> Nullable<Int8>,

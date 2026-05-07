@@ -11,7 +11,6 @@ pub async fn run(ctx: &Ctx, input: RegisterInput) -> Result<RegisterOutput, Melt
                     password: input.password.clone(),
                     first_name: input.first_name.clone(),
                     last_name: input.last_name.clone(),
-                    phone: input.phone.clone(),
                 },
             )
         })
