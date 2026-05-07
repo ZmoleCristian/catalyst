@@ -1,6 +1,7 @@
 use std::{
     fs,
     path::{Component, Path, PathBuf},
+    sync::OnceLock,
 };
 
 use crate::{
@@ -8,6 +9,27 @@ use crate::{
     meltdown::{MeltDown, MeltType},
     structs::vendored::{config::StorageConfig, services::storage::*},
 };
+
+static STORAGE: OnceLock<Storage> = OnceLock::new();
+
+pub fn install(cfg: &StorageConfig) -> Result<(), MeltDown> {
+    let s = Storage::new(cfg)?;
+    match STORAGE.set(s) {
+        Ok(()) => Ok(()),
+        Err(returned) => {
+            drop(returned);
+            Err(MeltDown::new(MeltType::ConfigurationError, "Storage already installed"))
+        }
+    }
+}
+
+pub fn storage() -> &'static Storage {
+    let Some(s) = STORAGE.get() else {
+        cata_log!(Error, "Storage not installed — call services::vendored::storage::install() first");
+        panic!("Storage not installed");
+    };
+    s
+}
 
 impl Storage {
     pub fn new(cfg: &StorageConfig) -> Result<Storage, MeltDown> {
