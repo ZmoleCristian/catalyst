@@ -3,7 +3,7 @@
     display: flex;
     align-items: stretch;
     width: 100%;
-    height: var(--app-form-control-min-height);
+    min-height: var(--app-form-control-min-height);
     border-radius: var(--app-radius-sm);
     border: 0.0625rem solid var(--app-color-border-subtle);
     background: var(--app-color-input-bg);
@@ -76,6 +76,11 @@
 }
 
 .wrap[data-filled="true"]:not(:focus-within) .label {
-    color: var(--app-color-fg-muted);
+    color: var(--app-color-fg-muted) !important;
+    border-color: var(--app-color-border-subtle) !important;
+}
+
+.wrap[data-filled="true"]:not(:focus-within) {
     border-color: var(--app-color-border-subtle);
+    box-shadow: none;
 }
