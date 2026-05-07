@@ -18,3 +18,18 @@
         box-shadow: var(--app-shadow-inset), var(--app-shadow-glow);
     }
 }
+
+[data-bare] .select {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding-left: var(--app-space-xs);
+
+    &:focus {
+        outline: none;
+        border: 0;
+        box-shadow: none;
+    }
+}

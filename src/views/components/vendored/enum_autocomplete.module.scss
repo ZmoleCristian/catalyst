@@ -60,3 +60,26 @@
     color: var(--app-color-fg-muted);
     font-size: var(--app-fs-sm);
 }
+
+[data-bare] .wrap {
+    height: 100%;
+}
+
+[data-bare] .input {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding-left: var(--app-space-xs);
+
+    &::placeholder {
+        color: transparent;
+    }
+
+    &:focus {
+        outline: none;
+        border: 0;
+        box-shadow: none;
+    }
+}

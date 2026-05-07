@@ -136,3 +136,27 @@
     text-transform: uppercase;
     letter-spacing: 0.08em;
 }
+
+[data-bare] .wrap {
+    height: 100%;
+    flex-direction: row;
+}
+
+[data-bare] .field {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0 var(--app-space-xs);
+
+    &:focus-within {
+        outline: none;
+        border: 0;
+        box-shadow: none;
+    }
+}
+
+[data-bare] .input::placeholder {
+    color: transparent;
+}

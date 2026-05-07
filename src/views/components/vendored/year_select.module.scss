@@ -80,3 +80,26 @@
     border-color: var(--app-color-brand);
     font-weight: 600;
 }
+
+[data-bare] .wrap {
+    height: 100%;
+}
+
+[data-bare] .trigger {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding-left: var(--app-space-xs);
+
+    &:focus {
+        outline: none;
+        border: 0;
+        box-shadow: none;
+    }
+}
+
+[data-bare] .placeholder {
+    color: transparent;
+}
