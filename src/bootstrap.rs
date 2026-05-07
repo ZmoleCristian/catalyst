@@ -71,7 +71,7 @@ fn install_file_processors() -> Result<(), MeltDown> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn install(cfg: AppConfig) -> Result<(), MeltDown> {
+pub fn install(cfg: AppConfig) -> Result<(), MeltDown> {
     match APP_CONFIG.set(cfg) {
         Ok(()) => Ok(()),
         Err(returned) => {
@@ -82,7 +82,7 @@ fn install(cfg: AppConfig) -> Result<(), MeltDown> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn load_config(toml_path: &Path) -> Result<AppConfig, MeltDown> {
+pub fn load_config(toml_path: &Path) -> Result<AppConfig, MeltDown> {
     let raw = std::fs::read_to_string(toml_path).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("read {}: {}", toml_path.display(), e)).with_source(e))?;
     let mut cfg: AppConfig = toml::from_str(&raw).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("parse {}: {}", toml_path.display(), e)).with_source(e))?;
 

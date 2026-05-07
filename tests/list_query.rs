@@ -111,7 +111,7 @@ fn parses_filters_with_url_encoding_and_keeps_order() {
     assert_eq!(q.filter[0], ("name".into(), "Jo hn".into()));
     assert_eq!(q.filter[1], ("role".into(), "admin".into()));
     assert_eq!(q.filter[2], ("name".into(), "Jane".into()));
-    assert_eq!(q.filter_first("role"), Some("admin"));
+    assert_eq!(q.filter_all("role").next(), Some("admin"));
     assert_eq!(q.filter_all("name").collect::<Vec<_>>(), vec!["Jo hn", "Jane"]);
 }
 
