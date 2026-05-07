@@ -21,7 +21,7 @@ pub fn LogoutPage() -> impl IntoView {
                 Ok(()) => {
                     session_store.clear();
                     toasts.success("Signed out.");
-                    navigate.with_value(|nav| nav(RouteName::Login.path().as_ref()));
+                    navigate.with_value(|nav| nav(RouteName::Welcome.path().as_ref()));
                 }
                 Err(err) => {
                     err.log();
@@ -34,7 +34,7 @@ pub fn LogoutPage() -> impl IntoView {
     });
 
     view! {
-        <AuthGuard mode=AuthGuardMode::Required>
+        <AuthGuard mode=AuthGuardMode::Public>
             <PageShell layout=PageLayout::Cards>
                 <h1>"Signing out…"</h1>
                 {move || last_error.get().map(|err| view! { <ErrorBanner error=err/> }.into_any())}

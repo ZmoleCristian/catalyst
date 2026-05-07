@@ -2,11 +2,11 @@ use crate::{
     cata_log,
     bootstrap::cfg,
     meltdown::*,
-    models::{vendored::auth::sessions, generated::users},
+    models::{generated::users, vendored::auth::{sessions, users as auth_users}},
     services::vendored::{crypto, time},
     structs::{
         vendored::auth::SessionContext,
-        generated::auth::{RegisterInput, RegisterOutput},
+        generated::{auth::{RegisterInput, RegisterOutput}, users::UserInsertable},
         UserPublic,
     },
     Ctx,
@@ -23,12 +23,19 @@ pub async fn run(ctx: &Ctx, input: RegisterInput) -> Result<RegisterOutput, Melt
 
     let mut conn = ctx.conn().await?;
 
-    if users::find_by_email(&mut conn, &email).await?.is_some() {
+    if auth_users::find_by_email(&mut conn, &email).await?.is_some() {
         return Err(MeltDown::validation_failed("email already registered"));
     }
 
     let hash = crypto::hash_password(&input.password)?;
-    let user = users::insert_new(&mut conn, &email, &hash).await?;
+    let insertable = UserInsertable {
+        email: email.clone(),
+        password_hash: hash,
+        first_name: input.first_name.trim().to_string(),
+        last_name: input.last_name.trim().to_string(),
+        phone: input.phone.trim().to_string(),
+    };
+    let user = users::create(&mut conn, &insertable).await?;
 
     let token = crypto::mint_session_token();
     let expires_at = time::now_unix() + cfg().auth.session_ttl_secs;

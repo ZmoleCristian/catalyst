@@ -13,7 +13,7 @@ pub use vendored::auth::{NewSession, Session};
 #[cfg(not(target_arch = "wasm32"))]
 pub use generated::{
     auth::{AuthResponse, LoginBody, LoginInput, LoginOutput, RegisterBody, RegisterInput, RegisterOutput},
-    users::{NewUser, User},
+    users::{User, UserInsertable},
 };
 
 pub use vendored::list_query::*;

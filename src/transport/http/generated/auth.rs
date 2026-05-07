@@ -31,6 +31,9 @@ async fn register_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, bo
         auth::register::RegisterInput {
             email: body.email,
             password: body.password,
+            first_name: body.first_name,
+            last_name: body.last_name,
+            phone: body.phone,
         },
     )
     .await?;

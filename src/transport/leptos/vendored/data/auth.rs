@@ -33,6 +33,9 @@ pub async fn do_register(input: RegisterInput) -> Result<SessionContext, MeltDow
             crate::flows::generated::auth::register::RegisterInput {
                 email: input.email,
                 password: input.password,
+                first_name: input.first_name,
+                last_name: input.last_name,
+                phone: input.phone,
             },
         )
         .await?;

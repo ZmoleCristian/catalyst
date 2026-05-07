@@ -2,7 +2,7 @@ use crate::{
     cata_log,
     bootstrap::cfg,
     meltdown::*,
-    models::{vendored::auth::sessions, generated::users},
+    models::vendored::auth::{sessions, users as auth_users},
     services::vendored::{crypto, time},
     structs::{
         vendored::auth::SessionContext,
@@ -15,7 +15,7 @@ use crate::{
 pub async fn run(ctx: &Ctx, input: LoginInput) -> Result<LoginOutput, MeltDown> {
     let email = input.email.trim().to_lowercase();
     let mut conn = ctx.conn().await?;
-    let user = users::find_by_email(&mut conn, &email).await?.ok_or_else(MeltDown::auth_rejected)?;
+    let user = auth_users::find_by_email(&mut conn, &email).await?.ok_or_else(MeltDown::auth_rejected)?;
 
     if !crypto::verify_password(&input.password, &user.password_hash)? {
         cata_log!(Warning, format!("Invalid password for email: {}", email));
