@@ -51,9 +51,23 @@ pub async fn ignite() -> Result<crate::ctx::Ctx, MeltDown> {
     cata_log!(Info, "Starting Catalyst bootstrap...");
     run_migrations()?;
     init_pool().await?;
+    install_storage()?;
+    install_file_processors()?;
     launch_fuses().await?;
     cata_log!(Info, "Bootstrap completed successfully");
     Ok(crate::ctx::Ctx::anonymous(crate::database::db::pool().clone()))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn install_storage() -> Result<(), MeltDown> {
+    crate::services::vendored::storage::install(&cfg().storage)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn install_file_processors() -> Result<(), MeltDown> {
+    let mut registry = crate::structs::vendored::services::file_processor::FileProcessorRegistry::new();
+    crate::services::custom::file_processors::register_all(&mut registry);
+    crate::services::vendored::file_processor::install(registry)
 }
 
 #[cfg(not(target_arch = "wasm32"))]

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::{extract::DefaultBodyLimit, middleware::from_fn, Router};
 use leptos::prelude::*;
 use tower::ServiceBuilder;
-use tower_http::{cors::CorsLayer, services::ServeDir};
+use tower_http::cors::CorsLayer;
 
 use crate::{
     cata_log,
@@ -37,7 +37,6 @@ fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions) -> Router {
 
     Router::new()
         .nest("/api", crate::transport::http::router(ctx.clone()))
-        .nest_service("/uploads", ServeDir::new("storage/uploads"))
         .merge(crate::transport::ws::vendored::router::router(ctx.clone(), Arc::clone(&registry)))
         .merge(crate::transport::leptos::router::router(ctx, leptos_options))
         .layer(
