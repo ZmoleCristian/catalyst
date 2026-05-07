@@ -39,7 +39,7 @@
     position: absolute;
     top: 100%;
     left: 0;
-    right: 0;
+    right: auto;
     z-index: 10;
     margin-top: var(--app-space-2xs, 0.125rem);
     padding: var(--app-space-sm);
@@ -49,6 +49,8 @@
     box-shadow: var(--app-shadow-lg);
     max-height: 18rem;
     overflow-y: auto;
+    min-width: 16rem;
+    width: max-content;
 }
 
 .grid {
