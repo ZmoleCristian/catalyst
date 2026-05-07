@@ -36,6 +36,8 @@ async fn whitespace_uppercase_email_normalizes_round_trip() -> Result<(), MeltDo
         RegisterInput {
             email: dirty.clone(),
             password: "correcthorsebatterystaple".to_string(),
+            first_name: "Test".to_string(),
+            last_name: "Tester".to_string(),
         },
     )
     .await?;
