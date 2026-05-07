@@ -240,6 +240,22 @@ Storage and processors must install BEFORE any flow touches `/api/files`. Order 
 - **Streaming serve** instead of `Vec<u8>::from(blob)`. axum supports `Body::from_stream(...)` over a tokio `File`. Drop in when files get large.
 - **S3 / Garage `BlobStorage` impl.** Trait surface (`put`/`get`/`delete`) is already in `services::vendored::storage`; second impl + factory at install time.
 
+## Lifecycle & orphan cleanup (consumer-owned)
+
+The framework primitive is intentionally lifecycle-agnostic: `POST /api/files` returns a row that nothing references yet. Whether/when an uploaded file is "attached" to a parent resource (e.g. `raffles.thumbnail_id`), and what to do with files that are never attached, is the consumer app's responsibility.
+
+A typical consumer adds:
+
+1. **`attached_at BIGINT NULL`** column on `files` (via app-side migration). NULL = orphan, set = attached to a parent row.
+2. **An attach flow** (e.g. `flows::custom::file_attach`) that sets `attached_at` after verifying owner. Called by FE after the parent resource is created (`POST /api/files/:id/attach`), or transactionally with the parent insert.
+3. **A janitor fuse** that polls for `attached_at IS NULL AND deleted_at IS NULL AND created_at < (now - TTL)`, soft-deletes those rows, unlinks canonical + variant blobs. TTL is policy (e.g. 24h for forms, 7d for drafts). The fuse cadence is also policy.
+
+The framework deliberately does NOT ship `attached_at` because:
+- the column shape is generic but the *policy* (TTL, cleanup behavior) varies per app
+- adding it forces every consumer to inherit the policy — apps that prefer hard delete or no cleanup get bitten
+
+If a second consumer ships the same lifecycle, promote at that point.
+
 ## Related specs
 
 - `SPEC_PRIMER.md` — `files.ron` shape + gen_level

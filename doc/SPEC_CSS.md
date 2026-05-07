@@ -212,7 +212,26 @@ The plumbing is a single attribute selector. `IconField` sets `data-bare="true"`
 
 Why it works across stylance modules: `[data-bare]` is a regular attribute selector (no class hashing). `.select` IS hashed, but the override rule lives in the *same* scss file, so stylance hashes both `.select` instances identically. The compiled output becomes `[data-bare] .select-<hash> { ... }` and matches whenever any DOM ancestor has `data-bare`. The rule is invisible to widgets used standalone (no ancestor sets `data-bare`).
 
-Apply the same pattern to any new widget that needs to live both standalone and inside `IconField`. Strip in priority: `border`, `border-radius`, `background`, `box-shadow`, `height: 100%`, reduced `padding-left`. Also kill native placeholder text (`color: transparent`) so it doesn't fight the floating label.
+Apply the same pattern to any new widget that needs to live both standalone and inside `IconField`. Strip in priority: `border`, `border-radius`, `background`, `box-shadow`, `padding`, native placeholder text (`color: transparent`) so it doesn't fight the floating label.
+
+For widgets containing a real `<input>` (text field, autocomplete, tag-picker query box), also strip browser-default text-input chrome inside `[data-bare]`:
+
+```scss
+[data-bare] .input {
+    min-width: 0;
+    padding: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+```
+
+Without `appearance: none`, Firefox/WebKit render a subtle inner box on the input even when `border: 0` is set — looks like a nested rectangle inside the IconField. Killing `appearance` clears it.
+
+**Growable widgets (multi-chip pickers).** `IconField .wrap` uses `min-height: var(--app-form-control-min-height)` (not fixed `height`) so a multi-chip picker can wrap chips vertically and grow the field. The picker's own `.field` should also use `min-height` and `flex-wrap: wrap` (drop `overflow-x: auto`). When this growable field shares a CSS Grid row with non-growable siblings (e.g. VIN + Features in the same row), set `align-items: start` on the row so the sibling cells don't stretch.
 
 The user picks per-form which look they want:
 
