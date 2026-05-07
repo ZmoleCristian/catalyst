@@ -20,5 +20,6 @@ pub use ctx::Ctx;
 #[tokio::main]
 async fn main() -> Result<(), meltdown::MeltDown> {
     let ctx = bootstrap::ignite().await?;
-    transport::serve(ctx).await
+    let exts = structs::vendored::middleware::router_extensions::RouterExtensions::new();
+    transport::serve(ctx, exts).await
 }

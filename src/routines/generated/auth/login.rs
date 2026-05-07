@@ -27,7 +27,8 @@ pub async fn run(ctx: &Ctx, input: LoginInput) -> Result<LoginOutput, MeltDown> 
     let session_row = sessions::insert_session(&mut conn, user.id, &token, expires_at).await?;
 
     cata_log!(Info, format!("Issued session for user id={}", user.id));
-    let session_ctx = SessionContext::new(session_row.id, user.id, user.role, &token);
+    let extras = crate::services::vendored::session_hooks::build_session_extras(&user);
+    let session_ctx = SessionContext::new(session_row.id, user.id, user.role, &token).with_extras(extras);
     Ok(LoginOutput {
         token,
         user: UserPublic::from(user),

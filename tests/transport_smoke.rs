@@ -1,5 +1,5 @@
 use axum::{body::Body, http::Request};
-use catalyst::{transport::http::router::router, Ctx};
+use catalyst::{structs::vendored::middleware::router_extensions::RouterExtensions, transport::http::router::router, Ctx};
 use diesel_async::{
     pooled_connection::{deadpool::Pool, AsyncDieselConnectionManager},
     AsyncPgConnection,
@@ -23,7 +23,7 @@ async fn healthz_returns_200() -> Result<(), catalyst::meltdown::MeltDown> {
 
     let pool = build_pool(&url)?;
     let ctx = Ctx::anonymous(pool);
-    let app = router(ctx);
+    let app = router(ctx, RouterExtensions::new());
 
     let request = Request::builder()
         .method("GET")

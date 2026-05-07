@@ -15,7 +15,7 @@ pub fn provide_session_store() -> SessionStore {
 #[cfg(not(target_arch = "wasm32"))]
 fn boot_session() -> Option<SessionContext> {
     let ctx = use_context::<crate::Ctx>()?;
-    let Ok(s) = ctx.require_session() else {
+    let Ok(s) = ctx.require_session_pending_ok() else {
         return None;
     };
     Some(s.clone())

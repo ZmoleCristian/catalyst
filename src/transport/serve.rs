@@ -11,18 +11,19 @@ use crate::{
     cata_log,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
+    structs::vendored::middleware::router_extensions::RouterExtensions,
     transport::{
         http::vendored::middleware::{error_handler::error_handling_middleware, trace},
         ws,
     },
 };
 
-pub async fn serve(base_ctx: Ctx) -> Result<(), MeltDown> {
+pub async fn serve(base_ctx: Ctx, exts: RouterExtensions) -> Result<(), MeltDown> {
     let leptos_conf = leptos::prelude::get_configuration(None).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("leptos config: {}", e)))?;
     let leptos_options = leptos_conf.leptos_options;
     let addr = leptos_options.site_addr;
 
-    let app = build_app(base_ctx, leptos_options);
+    let app = build_app(base_ctx, leptos_options, exts);
 
     cata_log!(Info, format!("Server listening on {}", addr));
 
@@ -31,12 +32,12 @@ pub async fn serve(base_ctx: Ctx) -> Result<(), MeltDown> {
     Ok(())
 }
 
-fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions) -> Router {
+fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions, exts: RouterExtensions) -> Router {
     let registry = ws::Registry::new();
     let ctx = base_ctx.with_relay(Arc::clone(&registry));
 
     Router::new()
-        .nest("/api", crate::transport::http::router(ctx.clone()))
+        .nest("/api", crate::transport::http::router(ctx.clone(), exts))
         .merge(crate::transport::ws::vendored::router::router(ctx.clone(), Arc::clone(&registry)))
         .merge(crate::transport::leptos::router::router(ctx, leptos_options))
         .layer(

@@ -103,6 +103,14 @@ impl Ctx {
     }
 
     pub fn require_session(&self) -> Result<&SessionContext, MeltDown> {
+        let session = self.session.as_ref().ok_or_else(MeltDown::session_missing)?;
+        match crate::services::vendored::session_hooks::validate_session(session) {
+            true => Ok(session),
+            false => Err(MeltDown::new(MeltType::Forbidden, "session pending — onboarding required")),
+        }
+    }
+
+    pub fn require_session_pending_ok(&self) -> Result<&SessionContext, MeltDown> {
         self.session.as_ref().ok_or_else(MeltDown::session_missing)
     }
 
