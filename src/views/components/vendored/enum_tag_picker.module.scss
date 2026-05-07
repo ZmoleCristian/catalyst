@@ -8,16 +8,14 @@
 
 .field {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--app-space-2xs, 0.125rem);
-    padding: 0 var(--app-space-md);
+    padding: var(--app-space-2xs, 0.25rem) var(--app-space-md);
     border-radius: var(--app-radius-sm);
     border: 0.0625rem solid var(--app-color-border-subtle);
     background: var(--app-color-input-bg);
-    height: var(--app-form-control-min-height);
-    overflow-x: auto;
-    overflow-y: hidden;
+    min-height: var(--app-form-control-min-height);
 
     &:focus-within {
         outline: none;
@@ -138,23 +136,36 @@
 }
 
 [data-bare] .wrap {
-    height: 100%;
     flex-direction: row;
 }
 
 [data-bare] .field {
-    height: 100%;
+    min-height: 0;
+    height: auto;
     border: 0;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    padding: 0 var(--app-space-xs);
+    padding: 0;
+    overflow: visible;
+    flex-wrap: wrap;
 
     &:focus-within {
         outline: none;
         border: 0;
         box-shadow: none;
     }
+}
+
+[data-bare] .input {
+    min-width: 0;
+    padding: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
 }
 
 [data-bare] .input::placeholder {
