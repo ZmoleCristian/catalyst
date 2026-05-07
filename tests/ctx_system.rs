@@ -15,7 +15,8 @@ fn dummy_pool() -> CtxPool {
 #[test]
 fn system_ctx_has_admin_role() {
     let ctx = Ctx::system(dummy_pool());
-    assert_eq!(ctx.role(), Some(Role::Admin));
+    let session = ctx.require_session().expect("system ctx has session");
+    assert_eq!(session.role, Role::Admin);
     assert!(ctx.is_admin(), "system ctx must be admin-equivalent");
 }
 
@@ -46,14 +47,15 @@ fn system_ctx_passes_require_any() {
 #[test]
 fn system_ctx_session_user_id_is_zero_sentinel() {
     let ctx = Ctx::system(dummy_pool());
-    assert_eq!(ctx.session_user_id(), Some(0));
+    let user_id = ctx.require_session_user_id().expect("system ctx exposes user_id");
+    assert_eq!(user_id, 0);
 }
 
 #[test]
 fn anonymous_ctx_fails_admin_and_session_gates() {
     let ctx = Ctx::anonymous(dummy_pool());
     assert!(!ctx.is_admin());
-    assert_eq!(ctx.role(), None);
+    assert!(!ctx.has_session(), "anonymous ctx has no session");
     ctx.require_session().expect_err("anonymous must fail require_session");
     ctx.require_admin().expect_err("anonymous must fail require_admin");
 }

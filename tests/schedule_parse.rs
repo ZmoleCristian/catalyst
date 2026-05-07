@@ -35,40 +35,40 @@ fn round_trip_daily_at() {
 
 #[test]
 fn unknown_kind_returns_none() {
-    assert!(schedule_from_row("unknown_kind", "anything").is_none());
+    assert!(schedule_from_row("unknown_kind", "anything").is_err());
 }
 
 #[test]
 fn interval_missing_prefix_returns_none() {
-    assert!(schedule_from_row("interval", "30s").is_none(), "must require 'every:' prefix");
+    assert!(schedule_from_row("interval", "30s").is_err(), "must require 'every:' prefix");
 }
 
 #[test]
 fn interval_missing_suffix_returns_none() {
-    assert!(schedule_from_row("interval", "every:30").is_none(), "must require 's' suffix");
+    assert!(schedule_from_row("interval", "every:30").is_err(), "must require 's' suffix");
 }
 
 #[test]
 fn interval_non_numeric_returns_none() {
-    assert!(schedule_from_row("interval", "every:abcs").is_none(), "non-numeric body fails");
+    assert!(schedule_from_row("interval", "every:abcs").is_err(), "non-numeric body fails");
 }
 
 #[test]
 fn cron_missing_prefix_returns_none() {
-    assert!(schedule_from_row("cron", "0 2 * * *").is_none(), "must require 'cron:' prefix");
+    assert!(schedule_from_row("cron", "0 2 * * *").is_err(), "must require 'cron:' prefix");
 }
 
 #[test]
 fn daily_at_missing_prefix_returns_none() {
-    assert!(schedule_from_row("daily_at", "09:00:00").is_none(), "must require 'daily_at:' prefix");
+    assert!(schedule_from_row("daily_at", "09:00:00").is_err(), "must require 'daily_at:' prefix");
 }
 
 #[test]
 fn daily_at_malformed_time_returns_none() {
-    assert!(schedule_from_row("daily_at", "daily_at:25:99:99").is_none(), "out-of-range time fails");
+    assert!(schedule_from_row("daily_at", "daily_at:25:99:99").is_err(), "out-of-range time fails");
 }
 
 #[test]
 fn empty_strings_return_none() {
-    assert!(schedule_from_row("", "").is_none());
+    assert!(schedule_from_row("", "").is_err());
 }
