@@ -141,14 +141,14 @@ use catalyst::views::builders::vendored::form::*;
     #[test]
     fn coerce_number_handles_int_and_float() {
         let int_orig = Value::Number(Number::from(0i64));
-        let v = coerce_to_value("42", &InputKind::Number, Some(&int_orig));
+        let v = coerce_to_value("42", &InputKind::Number, &int_orig);
         assert_eq!(v, Value::Number(Number::from(42i64)));
 
         let float_orig = match Number::from_f64(0.5) {
             Some(n) => Value::Number(n),
             None => panic!("float make"),
         };
-        let v = coerce_to_value("3.14", &InputKind::Number, Some(&float_orig));
+        let v = coerce_to_value("3.14", &InputKind::Number, &float_orig);
         match v {
             Value::Number(n) => assert!((n.as_f64().expect("f64") - 3.14).abs() < 1e-9),
             other => panic!("expected number, got {:?}", other),
@@ -157,20 +157,20 @@ use catalyst::views::builders::vendored::form::*;
 
     #[test]
     fn coerce_checkbox_handles_strings() {
-        assert_eq!(coerce_to_value("true", &InputKind::Checkbox, None), Value::Bool(true));
-        assert_eq!(coerce_to_value("false", &InputKind::Checkbox, None), Value::Bool(false));
-        assert_eq!(coerce_to_value("", &InputKind::Checkbox, None), Value::Bool(false));
-        assert_eq!(coerce_to_value("on", &InputKind::Checkbox, None), Value::Bool(true));
+        assert_eq!(coerce_to_value("true", &InputKind::Checkbox, &Value::Null), Value::Bool(true));
+        assert_eq!(coerce_to_value("false", &InputKind::Checkbox, &Value::Null), Value::Bool(false));
+        assert_eq!(coerce_to_value("", &InputKind::Checkbox, &Value::Null), Value::Bool(false));
+        assert_eq!(coerce_to_value("on", &InputKind::Checkbox, &Value::Null), Value::Bool(true));
     }
 
     #[test]
     fn submit_round_trip_via_helper() {
         let mut values: Map<String, Value> = Map::new();
-        values.insert(String::from("id"), coerce_to_value("11", &InputKind::Hidden, Some(&Value::Number(Number::from(0i64)))));
-        values.insert(String::from("name"), coerce_to_value("Bob", &InputKind::Text, Some(&Value::String(String::new()))));
-        values.insert(String::from("age"), coerce_to_value("99", &InputKind::Number, Some(&Value::Number(Number::from(0i64)))));
-        values.insert(String::from("active"), coerce_to_value("false", &InputKind::Checkbox, None));
-        values.insert(String::from("password"), coerce_to_value("p", &InputKind::Password, None));
+        values.insert(String::from("id"), coerce_to_value("11", &InputKind::Hidden, &Value::Number(Number::from(0i64))));
+        values.insert(String::from("name"), coerce_to_value("Bob", &InputKind::Text, &Value::String(String::new())));
+        values.insert(String::from("age"), coerce_to_value("99", &InputKind::Number, &Value::Number(Number::from(0i64))));
+        values.insert(String::from("active"), coerce_to_value("false", &InputKind::Checkbox, &Value::Null));
+        values.insert(String::from("password"), coerce_to_value("p", &InputKind::Password, &Value::Null));
         let parsed: Profile = fields_to_t(&values).expect("parse profile");
         assert_eq!(parsed.id, 11);
         assert_eq!(parsed.name, "Bob");
