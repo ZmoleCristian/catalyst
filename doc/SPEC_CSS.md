@@ -175,6 +175,53 @@ class=move || format!("{} {}", style::toast, style::success)
 
 `import_style!` (relative path) requires a Rust nightly feature. `import_crate_style!` (path from crate root) works on stable. Catalyst uses `import_crate_style!`.
 
+## Bare widget chrome via `[data-bare]`
+
+Form widgets (`EnumSelect`, `EnumAutocomplete`, `YearSelect`, `EnumGroupTagPicker`, custom pickers like `ColorSwatchSelect`) ship with their own border + background + focus glow so they look right standalone. When wrapped in an `<IconField/>`, the IconField itself owns the chrome — the inner widget needs to go bare to avoid double-bordered nesting.
+
+The plumbing is a single attribute selector. `IconField` sets `data-bare="true"` on its root `<label>`. Each widget's scss includes a `[data-bare]` block that strips the relevant chrome:
+
+```scss
+// e.g. enum_select.module.scss
+.select {
+    border: 0.0625rem solid var(--app-color-border-subtle);
+    background: var(--app-color-input-bg);
+    border-radius: var(--app-radius-sm);
+    height: var(--app-form-control-min-height);
+    padding: var(--app-form-control-padding);
+    /* ... */
+
+    &:focus { box-shadow: var(--app-shadow-inset), var(--app-shadow-glow); }
+}
+
+[data-bare] .select {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding-left: var(--app-space-xs);
+
+    &:focus {
+        outline: none;
+        border: 0;
+        box-shadow: none;
+    }
+}
+```
+
+Why it works across stylance modules: `[data-bare]` is a regular attribute selector (no class hashing). `.select` IS hashed, but the override rule lives in the *same* scss file, so stylance hashes both `.select` instances identically. The compiled output becomes `[data-bare] .select-<hash> { ... }` and matches whenever any DOM ancestor has `data-bare`. The rule is invisible to widgets used standalone (no ancestor sets `data-bare`).
+
+Apply the same pattern to any new widget that needs to live both standalone and inside `IconField`. Strip in priority: `border`, `border-radius`, `background`, `box-shadow`, `height: 100%`, reduced `padding-left`. Also kill native placeholder text (`color: transparent`) so it doesn't fight the floating label.
+
+The user picks per-form which look they want:
+
+- `<EnumSelect/>` — standalone, native chrome
+- `<IconField icon=... label=... is_empty=...><EnumSelect/></IconField>` — fancy floating-label
+- `<IconInput value=... icon=... label=.../>` — text input shortcut on top of IconField
+
+See `SPEC_LEPTOS.md` "Modals + form widgets" for the IconField/IconInput component surface.
+
 ## Thaw integration
 
 Thaw provides `--thaw-*` CSS custom properties (e.g. `--thaw-color-brand-foreground-1`). Catalyst's tokens map onto thaw's via the thaw `Theme` provider in `<App>`:
