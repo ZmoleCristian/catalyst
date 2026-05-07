@@ -1,0 +1,49 @@
+use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, SelectableHelper};
+use diesel_async::{AsyncPgConnection, RunQueryDsl};
+
+use crate::{
+    database::schema::files::dsl as files_dsl,
+    meltdown::*,
+    structs::generated::{enums::FileVisibility, files::File},
+};
+
+pub async fn find_by_id_active(conn: &mut AsyncPgConnection, id: i64) -> Result<Option<File>, MeltDown> {
+    files_dsl::files
+        .filter(files_dsl::id.eq(id))
+        .filter(files_dsl::deleted_at.is_null())
+        .select(File::as_select())
+        .first::<File>(conn)
+        .await
+        .optional()
+        .map_err(|e| MeltDown::from(e).with_context("operation", "find_file_by_id"))
+}
+
+pub async fn set_visibility(conn: &mut AsyncPgConnection, id: i64, visibility: FileVisibility) -> Result<File, MeltDown> {
+    let now = chrono::Utc::now().timestamp();
+    diesel::update(files_dsl::files.filter(files_dsl::id.eq(id)))
+        .set((files_dsl::visibility.eq(visibility), files_dsl::updated_at.eq(now)))
+        .returning(File::as_select())
+        .get_result::<File>(conn)
+        .await
+        .map_err(|e| MeltDown::from(e).with_context("operation", "set_file_visibility"))
+}
+
+pub async fn set_variants(conn: &mut AsyncPgConnection, id: i64, variants_json: String) -> Result<File, MeltDown> {
+    let now = chrono::Utc::now().timestamp();
+    diesel::update(files_dsl::files.filter(files_dsl::id.eq(id)))
+        .set((files_dsl::variants.eq(variants_json), files_dsl::updated_at.eq(now)))
+        .returning(File::as_select())
+        .get_result::<File>(conn)
+        .await
+        .map_err(|e| MeltDown::from(e).with_context("operation", "set_file_variants"))
+}
+
+pub async fn soft_delete(conn: &mut AsyncPgConnection, id: i64) -> Result<File, MeltDown> {
+    let now = chrono::Utc::now().timestamp();
+    diesel::update(files_dsl::files.filter(files_dsl::id.eq(id)))
+        .set((files_dsl::deleted_at.eq(Some(now)), files_dsl::updated_at.eq(now)))
+        .returning(File::as_select())
+        .get_result::<File>(conn)
+        .await
+        .map_err(|e| MeltDown::from(e).with_context("operation", "soft_delete_file"))
+}
