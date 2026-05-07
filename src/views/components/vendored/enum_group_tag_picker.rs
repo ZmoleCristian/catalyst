@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
@@ -19,14 +17,58 @@ where
 {
     let query = RwSignal::new(String::new());
     let open = RwSignal::new(false);
-    let uncategorized_label = StoredValue::new(uncategorized_label);
+    let highlighted: RwSignal<usize> = RwSignal::new(0);
+    let uncategorized_stored = StoredValue::new(uncategorized_label);
 
     let on_input = move |ev: leptos::ev::Event| {
         query.set(event_target_value(&ev));
+        highlighted.set(0);
         open.set(true);
     };
     let on_focus = move |_| open.set(true);
     let on_blur = move |_| open.set(false);
+
+    let on_keydown = move |ev: leptos::ev::KeyboardEvent| {
+        let key = ev.key();
+        let selected = value.get_untracked();
+        let q = query.get_untracked();
+        let filtered = compute_filtered::<E>(&selected, &q, &uncategorized_stored.get_value());
+        let count = filtered.len();
+        match key.as_str() {
+            "ArrowDown" => {
+                ev.prevent_default();
+                open.set(true);
+                match count {
+                    0 => highlighted.set(0),
+                    n => highlighted.update(|h| *h = (*h + 1) % n),
+                }
+            }
+            "ArrowUp" => {
+                ev.prevent_default();
+                open.set(true);
+                match count {
+                    0 => highlighted.set(0),
+                    n => highlighted.update(|h| *h = (*h + n - 1) % n),
+                }
+            }
+            "Enter" => match count {
+                0 => {}
+                n => {
+                    ev.prevent_default();
+                    let idx = highlighted.get_untracked().min(n - 1);
+                    let picked = filtered[idx].0;
+                    value.update(|vs| vs.push(picked));
+                    query.set(String::new());
+                    highlighted.set(0);
+                    open.set(true);
+                }
+            },
+            "Escape" => {
+                open.set(false);
+            }
+            _other => {}
+        }
+    };
 
     view! {
         <div class=style::wrap>
@@ -43,7 +85,7 @@ where
                         view! {
                             <span class=style::chip>
                                 {label}
-                                <span role="button" tabindex="0" class=style::chip_remove on:mousedown=on_remove aria-label="Remove">
+                                <span role="button" tabindex="-1" class=style::chip_remove on:mousedown=on_remove aria-label="Remove">
                                     <svg viewBox="0 0 16 16" width="0.75rem" height="0.75rem" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round">
                                         <path d="M4 4 L12 12 M12 4 L4 12"/>
                                     </svg>
@@ -62,11 +104,12 @@ where
                     on:input=on_input
                     on:focus=on_focus
                     on:blur=on_blur
+                    on:keydown=on_keydown
                 />
             </div>
             <Show when=move || open.get() fallback=|| ()>
                 <div class=style::dropdown>
-                    {move || render_groups::<E>(value, query, open, uncategorized_label.get_value())}
+                    {move || render_filtered::<E>(value, query, open, highlighted, uncategorized_stored.get_value())}
                 </div>
             </Show>
         </div>
@@ -85,13 +128,12 @@ where
     ""
 }
 
-fn render_groups<E>(value: RwSignal<Vec<E>>, query: RwSignal<String>, open: RwSignal<bool>, uncategorized_label: String) -> impl IntoView
+fn compute_filtered<E>(selected: &[E], query: &str, uncategorized_label: &str) -> Vec<(E, &'static str, String)>
 where
-    E: EnumOptions + Send + Sync,
+    E: EnumOptions,
 {
-    let q = query.get().to_lowercase();
-    let selected = value.with(|vs| vs.clone());
-    let mut groups: BTreeMap<String, Vec<(E, &'static str)>> = BTreeMap::new();
+    let q = query.to_lowercase();
+    let mut out: Vec<(E, &'static str, String)> = Vec::new();
     for (v, label, category) in E::options() {
         if selected.contains(v) {
             continue;
@@ -99,38 +141,71 @@ where
         if !q.is_empty() && !label.to_lowercase().contains(&q) {
             continue;
         }
-        let group_key = match category {
+        let cat = match category {
             Some(c) => c.to_string(),
-            None => uncategorized_label.clone(),
+            None => uncategorized_label.to_string(),
         };
-        groups.entry(group_key).or_default().push((*v, *label));
+        out.push((*v, *label, cat));
     }
+    out.sort_by(|a, b| a.2.cmp(&b.2));
+    out
+}
 
-    match groups.is_empty() {
+fn render_filtered<E>(
+    value: RwSignal<Vec<E>>,
+    query: RwSignal<String>,
+    open: RwSignal<bool>,
+    highlighted: RwSignal<usize>,
+    uncategorized_label: String,
+) -> impl IntoView
+where
+    E: EnumOptions + Send + Sync,
+{
+    let selected = value.with(|vs| vs.clone());
+    let q = query.get();
+    let filtered = compute_filtered::<E>(&selected, &q, &uncategorized_label);
+    let highlight = highlighted.get();
+
+    match filtered.is_empty() {
         true => view! { <div class=style::empty>"No match"</div> }.into_any(),
-        false => groups
-            .into_iter()
-            .map(|(group_label, items)| {
-                let head = group_label.clone();
-                view! {
-                    <>
-                        <div class=style::group_head>{head}</div>
-                        {items.into_iter().map(|(v, label)| {
-                            let on_pick = move |_| {
-                                value.update(|vs| vs.push(v));
-                                query.set(String::new());
-                                open.set(true);
-                            };
-                            view! {
-                                <button type="button" class=style::option on:mousedown=on_pick>
-                                    <span>{label}</span>
-                                </button>
-                            }
-                        }).collect_view()}
-                    </>
+        false => {
+            let mut last_cat: Option<String> = None;
+            let mut nodes: Vec<leptos::prelude::AnyView> = Vec::new();
+            for (idx, (v, label, cat)) in filtered.into_iter().enumerate() {
+                let new_group = match &last_cat {
+                    Some(prev) => prev != &cat,
+                    None => true,
+                };
+                match new_group {
+                    true => {
+                        let head = cat.clone();
+                        nodes.push(view! { <div class=style::group_head>{head}</div> }.into_any());
+                        last_cat = Some(cat);
+                    }
+                    false => {}
                 }
-            })
-            .collect_view()
-            .into_any(),
+                let active = idx == highlight;
+                let on_pick = move |ev: leptos::ev::MouseEvent| {
+                    ev.prevent_default();
+                    value.update(|vs| vs.push(v));
+                    query.set(String::new());
+                    highlighted.set(0);
+                    open.set(true);
+                };
+                let cls = match active {
+                    true => format!("{} {}", style::option, style::option_active),
+                    false => style::option.to_string(),
+                };
+                nodes.push(
+                    view! {
+                        <button type="button" tabindex="-1" class=cls on:mousedown=on_pick>
+                            <span>{label}</span>
+                        </button>
+                    }
+                    .into_any(),
+                );
+            }
+            nodes.collect_view().into_any()
+        }
     }
 }
