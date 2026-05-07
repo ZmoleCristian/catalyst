@@ -2,8 +2,30 @@
 
 pub mod sql_types {
     #[derive(diesel::sql_types::SqlType)]
+    #[diesel(postgres_type(name = "file_visibility"))]
+    pub struct FileVisibility;
+
+    #[derive(diesel::sql_types::SqlType)]
     #[diesel(postgres_type(name = "user_role"))]
     pub struct UserRole;
+}
+
+diesel::table! {
+    use diesel::sql_types::*;
+    use super::sql_types::FileVisibility;
+
+    files (id) {
+        id -> Int8,
+        owner_id -> Int8,
+        path -> Text,
+        mime -> Text,
+        size -> Int8,
+        visibility -> FileVisibility,
+        variants -> Text,
+        created_at -> Int8,
+        updated_at -> Int8,
+        deleted_at -> Nullable<Int8>,
+    }
 }
 
 diesel::table! {
@@ -53,6 +75,7 @@ diesel::table! {
     }
 }
 
+diesel::joinable!(files -> users (owner_id));
 diesel::joinable!(sessions -> users (user_id));
 
-diesel::allow_tables_to_appear_in_same_query!(fuses, sessions, users,);
+diesel::allow_tables_to_appear_in_same_query!(files, fuses, sessions, users,);
