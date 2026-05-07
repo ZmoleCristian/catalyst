@@ -281,9 +281,9 @@ fn rule_help(rule: &str) -> &'static str {
             "    pure infallible fns can return concrete value types directly (no Result wrapper). the rule fires only when Result is used with the wrong error type.",
         ),
         "TYPE:26" => concat!(
-            "no `Option<T>` in `pub fn` / `pub async fn` argument or return positions.\n",
-            "    `Option` in pub APIs encourages silent skip / default-by-absence. force every 'may not exist' branch to either surface a real error (Result<T, MeltDown::not_found(...)>) or be a hard requirement.\n",
-            "    struct fields stay free to use Option (data shape ≠ API contract). private fns / pub(crate) fns are not scoped.",
+            "no `Option<T>` in `pub fn` / `pub async fn` / `pub(crate) fn` / `pub(crate) async fn` / `pub(super) fn` / `pub(super) async fn` argument or return positions.\n",
+            "    `Option` in non-private APIs encourages silent skip / default-by-absence. force every 'may not exist' branch to either surface a real error (Result<T, MeltDown::not_found(...)>) or be a hard requirement.\n",
+            "    struct fields stay free to use Option (data shape ≠ API contract). only fully-private `fn` is exempt.",
         ),
         "LOG:27" => concat!(
             "no logging calls inside src/views/.\n",
