@@ -12,14 +12,28 @@ AppState(
             Entry(
               route: "dashboard",
               label: Some("Dashboard"),
-              icon: None,
+              icon: Some("home"),
               roles: None,
             ),
             Entry(
               route: "profile",
               label: Some("Profile"),
-              icon: None,
+              icon: Some("user"),
               roles: None,
+            ),
+          ],
+        ),
+        Section(
+          key: "admin",
+          label: "Admin",
+          icon: "bolt",
+          roles: Some([Admin]),
+          entries: [
+            Entry(
+              route: "admin",
+              label: Some("Overview"),
+              icon: Some("activity"),
+              roles: Some([Admin]),
             ),
           ],
         ),
@@ -45,6 +59,16 @@ AppState(
         icon: None,
         in_nav: true,
         roles: None,
+      ),
+      Page(
+        route: "admin",
+        path: "/admin",
+        component: "admin:AdminPage",
+        layout: Bleed,
+        label: Some("Admin"),
+        icon: None,
+        in_nav: false,
+        roles: Some([Admin]),
       ),
     ]),
     "sync": Sync(SyncConfig(

@@ -1,4 +1,5 @@
 use crate::structs::custom::icons::IconKind;
+use crate::structs::generated::UserRole;
 use crate::structs::vendored::leptos::{NavEntry, NavSection};
 
 pub static NAV_INVENTORY: &[NavSection] = &[
@@ -18,6 +19,19 @@ pub static NAV_INVENTORY: &[NavSection] = &[
                 label: "Profile",
                 icon: Some(IconKind::User),
                 roles: &[],
+            },
+        ],
+    },
+    NavSection {
+        key: "admin",
+        label: "Admin",
+        roles: &[UserRole::Admin],
+        entries: &[
+            NavEntry {
+                path: "/admin",
+                label: "Overview",
+                icon: Some(IconKind::Activity),
+                roles: &[UserRole::Admin],
             },
         ],
     },
