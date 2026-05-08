@@ -25,6 +25,7 @@ pub mod theme;
 pub mod toast;
 pub mod toast_store;
 pub mod url_state;
+pub mod user_menu_open;
 pub mod wasm_drop;
 pub mod wire;
 
@@ -54,6 +55,7 @@ pub use theme::Theme;
 pub use toast::{Toast, ToastKind};
 pub use toast_store::ToastStore;
 pub use url_state::{QueryDialog, UrlListState};
+pub use user_menu_open::UserMenuOpen;
 pub use wire::{ErrorBody, ErrorEnvelope, MeltDownEnvelope};
 
 #[cfg(target_arch = "wasm32")]

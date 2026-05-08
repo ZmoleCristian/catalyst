@@ -1,87 +1,101 @@
+use leptos::callback::Callback;
 use leptos::ev::{FocusEvent, MouseEvent};
 use leptos::prelude::*;
 use leptos_router::components::A;
 use stylance::import_crate_style;
 
-use crate::structs::custom::icons::IconKind;
-use crate::structs::vendored::leptos::{IconSize, RouteName, Theme};
-use crate::views::components::vendored::Icon;
-use crate::views::signals::vendored::session::use_session;
-use crate::views::signals::vendored::theme::use_theme;
+use crate::structs::vendored::leptos::UserMenuOpen;
 
 import_crate_style!(style, "src/views/components/vendored/user_menu.module.scss");
 
+fn use_user_menu_open() -> RwSignal<bool> {
+    match use_context::<UserMenuOpen>() {
+        Some(c) => c.0,
+        None => panic!("UserMenuTrigger / UserMenuPanel must be inside <UserMenuRoot>"),
+    }
+}
+
 #[component]
-pub fn UserMenu() -> impl IntoView {
-    let session_signal = use_session().signal();
-    let theme = use_theme();
+pub fn UserMenuRoot(children: Children) -> impl IntoView {
     let open = RwSignal::new(false);
+    provide_context(UserMenuOpen(open));
 
-    let user_label = move || match session_signal.get() {
-        Some(ctx) => format!("user #{}", ctx.user_id),
-        None => String::new(),
-    };
-
-    let on_trigger = move |ev: MouseEvent| {
-        ev.prevent_default();
-        open.update(|v| *v = !*v);
-    };
-
-    let on_focusout = move |ev: FocusEvent| {
-        let still_inside = focus_target_within_menu(&ev);
-        match still_inside {
-            true => {}
-            false => open.set(false),
-        }
-    };
-
-    let on_theme_toggle = move |ev: MouseEvent| {
-        ev.prevent_default();
-        theme.set(theme.get().toggled());
+    let on_focusout = move |ev: FocusEvent| match focus_target_within_menu(&ev) {
+        true => {}
+        false => open.set(false),
     };
 
     view! {
         <div class=style::wrap data-user-menu="root" on:focusout=on_focusout>
-            <button
-                type="button"
-                class=style::trigger
-                aria-haspopup="menu"
-                aria-expanded=move || open.get().to_string()
-                on:click=on_trigger
-            >
-                <Icon kind=IconKind::User size=IconSize::Sm/>
-            </button>
-            <Show when=move || open.get() fallback=|| ()>
-                <div class=style::dropdown role="menu" data-user-menu="panel">
-                    <div class=style::header>{user_label}</div>
-                    <button
-                        type="button"
-                        class=style::row
-                        role="menuitem"
-                        on:mousedown=on_theme_toggle
-                    >
-                        {move || match theme.get() {
-                            Theme::Dark => view! {
-                                <Icon kind=IconKind::Sun size=IconSize::Sm/>
-                                <span>"Light mode"</span>
-                            }.into_any(),
-                            Theme::Light => view! {
-                                <Icon kind=IconKind::Moon size=IconSize::Sm/>
-                                <span>"Dark mode"</span>
-                            }.into_any(),
-                        }}
-                    </button>
-                    <div class=style::divider/>
-                    <A href={RouteName::Logout.path().to_string()}>
-                        <span class=style::row role="menuitem">
-                            <Icon kind=IconKind::Logout size=IconSize::Sm/>
-                            <span>"Sign out"</span>
-                        </span>
-                    </A>
-                </div>
-            </Show>
+            {children()}
         </div>
     }
+}
+
+#[component]
+pub fn UserMenuTrigger(children: Children) -> impl IntoView {
+    let open = use_user_menu_open();
+    let on_click = move |ev: MouseEvent| {
+        ev.prevent_default();
+        open.update(|v| *v = !*v);
+    };
+    view! {
+        <button
+            type="button"
+            class=style::trigger
+            aria-haspopup="menu"
+            aria-expanded=move || open.get().to_string()
+            on:click=on_click
+        >
+            {children()}
+        </button>
+    }
+}
+
+#[component]
+pub fn UserMenuPanel(children: Children) -> impl IntoView {
+    let open = use_user_menu_open();
+    view! {
+        <div
+            class=style::dropdown
+            role="menu"
+            data-user-menu="panel"
+            data-open=move || open.get().to_string()
+        >
+            {children()}
+        </div>
+    }
+}
+
+#[component]
+pub fn UserMenuHeader(children: Children) -> impl IntoView {
+    view! { <div class=style::header>{children()}</div> }
+}
+
+#[component]
+pub fn UserMenuLink(#[prop(into)] href: String, children: Children) -> impl IntoView {
+    view! {
+        <A href=href>
+            <span class=style::row role="menuitem">{children()}</span>
+        </A>
+    }
+}
+
+#[component]
+pub fn UserMenuButton(on_click: Callback<MouseEvent>, children: Children) -> impl IntoView {
+    let on_md = move |ev: MouseEvent| {
+        on_click.run(ev);
+    };
+    view! {
+        <button type="button" class=style::row role="menuitem" on:mousedown=on_md>
+            {children()}
+        </button>
+    }
+}
+
+#[component]
+pub fn UserMenuDivider() -> impl IntoView {
+    view! { <div class=style::divider/> }
 }
 
 #[cfg(target_arch = "wasm32")]

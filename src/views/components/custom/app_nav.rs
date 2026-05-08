@@ -1,40 +1,62 @@
 use leptos::prelude::*;
+use leptos_router::hooks::use_location;
 
 use crate::structs::vendored::auth::SessionContext;
-use crate::structs::vendored::leptos::{NavEntry, NavSection};
+use crate::structs::vendored::leptos::{IconSize, NavEntry, NavSection};
 use crate::views::components::generated::nav::NAV_INVENTORY;
+use crate::views::components::vendored::Icon;
 use crate::views::signals::vendored::session::use_session;
 
 #[component]
 pub fn AppNav() -> impl IntoView {
     let session_signal = use_session().signal();
+    let pathname = use_location().pathname;
     view! {
         <nav class="app-nav">
-            {NAV_INVENTORY.iter().map(|section| render_section(section, session_signal)).collect_view()}
+            {NAV_INVENTORY.iter().map(|section| render_section(section, session_signal, pathname)).collect_view()}
         </nav>
     }
 }
 
-fn render_section(section: &'static NavSection, session_signal: Signal<Option<SessionContext>>) -> impl IntoView {
+fn render_section(
+    section: &'static NavSection,
+    session_signal: Signal<Option<SessionContext>>,
+    pathname: Memo<String>,
+) -> impl IntoView {
     let visible = move || section_visible(section, session_signal.get().as_ref());
     view! {
         <Show when=visible fallback=|| ()>
             <section class="app-nav__section" data-section-key={section.key}>
                 <h2 class="app-nav__heading">{section.label}</h2>
                 <ul class="app-nav__list">
-                    {section.entries.iter().map(|entry| render_entry(entry, session_signal)).collect_view()}
+                    {section.entries.iter().map(|entry| render_entry(entry, session_signal, pathname)).collect_view()}
                 </ul>
             </section>
         </Show>
     }
 }
 
-fn render_entry(entry: &'static NavEntry, session_signal: Signal<Option<SessionContext>>) -> impl IntoView {
+fn render_entry(
+    entry: &'static NavEntry,
+    session_signal: Signal<Option<SessionContext>>,
+    pathname: Memo<String>,
+) -> impl IntoView {
     let visible = move || entry_visible(entry, session_signal.get().as_ref());
+    let aria_current = move || match path_matches(&pathname.get(), entry.path) {
+        true => "page",
+        false => "",
+    };
+    let icon = entry.icon;
     view! {
         <Show when=visible fallback=|| ()>
             <li class="app-nav__item">
-                <a class="app-nav__link" href={entry.path}>{entry.label}</a>
+                <a class="app-nav__link" href={entry.path} aria-current=aria_current>
+                    {match icon {
+                        Some(kind) => view! { <Icon kind=kind size=IconSize::Sm/> }.into_any(),
+                        None => ().into_any(),
+                    }}
+                    <span>{entry.label}</span>
+                </a>
             </li>
         </Show>
     }
@@ -55,5 +77,12 @@ fn role_match(allowed: &[crate::structs::generated::UserRole], session: Option<&
     match session {
         Some(s) => allowed.iter().any(|r| *r == s.role),
         None => false,
+    }
+}
+
+fn path_matches(current: &str, entry: &str) -> bool {
+    match current == entry {
+        true => true,
+        false => current.starts_with(entry) && current.as_bytes().get(entry.len()) == Some(&b'/'),
     }
 }

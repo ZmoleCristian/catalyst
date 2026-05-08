@@ -1,46 +1,29 @@
+use std::sync::Arc;
+
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::views::components::custom::AppNav;
-
 import_crate_style!(style, "src/views/components/vendored/app_shell.module.scss");
+
+fn empty_slot() -> ChildrenFn {
+    Arc::new(|| ().into_any())
+}
 
 #[component]
 pub fn AppShell(
-    title: String,
-    #[prop(into, default = String::new())] logo_src: String,
-    topbar_actions: ChildrenFn,
+    #[prop(default = empty_slot())] sidebar: ChildrenFn,
+    #[prop(default = empty_slot())] topbar_left: ChildrenFn,
+    #[prop(default = empty_slot())] topbar_right: ChildrenFn,
     children: Children,
 ) -> impl IntoView {
-    let app_name = crate::cfg().app.name.clone();
-    let app_name_alt = app_name.clone();
-    let logo_view = match logo_src.is_empty() {
-        true => ().into_any(),
-        false => view! { <img class=style::topbar_logo src=logo_src alt=app_name_alt/> }.into_any(),
-    };
     view! {
         <div class=style::shell>
-            <aside class=style::sidebar>
-                <div class=style::brand>
-                    <span class=style::brand_kicker>{app_name}</span>
-                    <h1 class=style::brand_title>"App"</h1>
-                </div>
-                <AppNav/>
-            </aside>
-            <div class=style::main>
-                <header class=style::topbar>
-                    <div class=style::topbar_brand>
-                        {logo_view}
-                        <h2 class=style::topbar_title>{title}</h2>
-                    </div>
-                    <div class=style::topbar_actions>
-                        {topbar_actions()}
-                    </div>
-                </header>
-                <div class=style::content>
-                    {children()}
-                </div>
-            </div>
+            <header class=style::topbar>
+                <div class=style::topbar_left>{topbar_left()}</div>
+                <div class=style::topbar_right>{topbar_right()}</div>
+            </header>
+            <aside class=style::sidebar>{sidebar()}</aside>
+            <main class=style::content>{children()}</main>
         </div>
     }
 }
