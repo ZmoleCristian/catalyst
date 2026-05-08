@@ -9,7 +9,7 @@
     border-radius: var(--app-radius-lg);
     box-shadow: var(--app-shadow-card);
     color: var(--app-color-fg);
-    overflow: hidden;
+    flex-shrink: 0;
 }
 
 .card::before {
@@ -19,6 +19,7 @@
     left: 0;
     right: 0;
     height: 0.1875rem;
+    border-radius: var(--app-radius-lg) var(--app-radius-lg) 0 0;
     background: linear-gradient(90deg, var(--app-color-accent) 0%, var(--app-color-accent-light) 50%, var(--app-color-accent-2) 100%);
     pointer-events: none;
 }
