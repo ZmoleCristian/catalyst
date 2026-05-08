@@ -80,7 +80,6 @@ pub use page_shell::PageShell;
 pub use page_title::PageTitle;
 pub use pagination::Pagination;
 pub use permalink::Permalink;
-pub use public_shell::PublicShell;
 pub use skeleton::Skeleton;
 pub use sort_header::SortHeader;
 pub use status_dot::StatusDot;
