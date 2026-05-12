@@ -1,0 +1,3 @@
+# Local override: leptos = wasm, cranelift can't do wasm32. Force LLVM.
+[profile.dev]
+codegen-backend = "llvm"
