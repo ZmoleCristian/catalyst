@@ -95,7 +95,6 @@ fn ext_for_mime(mime: &str) -> &'static str {
         "image/jpeg" | "image/jpg" => "jpg",
         "image/png" => "png",
         "image/webp" => "webp",
-        "image/gif" => "gif",
         "image/avif" => "avif",
         "image/svg+xml" => "svg",
         "application/pdf" => "pdf",

@@ -12,7 +12,6 @@ pub fn allowed_ext(content_type: &str) -> Result<&'static str, MeltDown> {
         "image/jpeg" | "image/jpg" => Ok("jpg"),
         "image/png" => Ok("png"),
         "image/webp" => Ok("webp"),
-        "image/gif" => Ok("gif"),
         "application/pdf" => Ok("pdf"),
         other => Err(MeltDown::new(
             MeltType::ValidationFailed,
