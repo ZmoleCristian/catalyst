@@ -11,34 +11,37 @@
 .main {
     width: 100%;
     aspect-ratio: 16 / 9;
-    object-fit: cover;
+    object-fit: contain;
+    background: color-mix(in oklch, var(--app-color-fg) 4%, var(--app-color-surface));
     display: block;
 }
 
 .thumbs {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--app-space-2xs, 0.25rem);
     padding: var(--app-space-sm);
     background: color-mix(in oklch, var(--app-color-surface) 80%, var(--app-color-bg));
 }
 
 .thumb {
-    width: 100%;
-    aspect-ratio: 1 / 1;
+    width: 4rem;
+    height: 4rem;
     object-fit: cover;
     border-radius: var(--app-radius-sm);
     border: 0.0625rem solid var(--app-color-border-subtle);
+    opacity: 0.65;
     cursor: pointer;
-    transition: transform 80ms ease, border-color 120ms ease;
+    transition: border-color 120ms ease, opacity 120ms ease;
 
     &:hover {
         border-color: var(--app-color-brand);
-        transform: scale(1.02);
+        opacity: 1;
     }
 }
 
 .thumb_active {
+    opacity: 1;
     border-color: var(--app-color-brand);
     outline: 0.125rem solid var(--app-color-brand);
     outline-offset: 0.0625rem;
