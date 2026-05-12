@@ -89,6 +89,13 @@
     border: 0.0625rem solid var(--app-color-border-subtle);
     background: var(--app-color-bg);
     box-shadow: var(--app-shadow-lg);
+
+    &[data-direction="up"] {
+        top: auto;
+        bottom: 100%;
+        margin-top: 0;
+        margin-bottom: var(--app-space-2xs, 0.125rem);
+    }
 }
 
 .option {

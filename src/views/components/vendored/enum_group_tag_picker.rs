@@ -1,3 +1,4 @@
+use leptos::html;
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
@@ -18,14 +19,24 @@ where
     let query = RwSignal::new(String::new());
     let open = RwSignal::new(false);
     let highlighted: RwSignal<usize> = RwSignal::new(0);
+    let direction_up = RwSignal::new(false);
     let uncategorized_stored = StoredValue::new(uncategorized_label);
+    let wrap_ref: NodeRef<html::Div> = NodeRef::new();
+
+    let recompute_direction = move || {
+        direction_up.set(measure_should_flip_up(wrap_ref));
+    };
 
     let on_input = move |ev: leptos::ev::Event| {
         query.set(event_target_value(&ev));
         highlighted.set(0);
         open.set(true);
+        recompute_direction();
     };
-    let on_focus = move |_| open.set(true);
+    let on_focus = move |_| {
+        open.set(true);
+        recompute_direction();
+    };
     let on_blur = move |_| open.set(false);
 
     let on_keydown = move |ev: leptos::ev::KeyboardEvent| {
@@ -71,7 +82,7 @@ where
     };
 
     view! {
-        <div class=style::wrap>
+        <div class=style::wrap node_ref=wrap_ref>
             <div class=style::field>
                 {move || {
                     let chips = value.with(|vs| vs.iter().copied().collect::<Vec<E>>());
@@ -108,12 +119,49 @@ where
                 />
             </div>
             <Show when=move || open.get() fallback=|| ()>
-                <div class=style::dropdown>
+                <div
+                    class=style::dropdown
+                    data-direction=move || match direction_up.get() {
+                        true => "up",
+                        false => "down",
+                    }
+                >
                     {move || render_filtered::<E>(value, query, open, highlighted, uncategorized_stored.get_value())}
                 </div>
             </Show>
         </div>
     }
+}
+
+#[cfg(target_arch = "wasm32")]
+const DROPDOWN_MAX_HEIGHT_PX: f64 = 288.0;
+
+#[cfg(target_arch = "wasm32")]
+fn measure_should_flip_up(wrap_ref: NodeRef<html::Div>) -> bool {
+    let el = match wrap_ref.get_untracked() {
+        Some(e) => e,
+        None => return false,
+    };
+    let window = match web_sys::window() {
+        Some(w) => w,
+        None => return false,
+    };
+    let Ok(v) = window.inner_height() else {
+        return false;
+    };
+    let viewport_h = match v.as_f64() {
+        Some(h) => h,
+        None => return false,
+    };
+    let rect = el.get_bounding_client_rect();
+    let space_below = viewport_h - rect.bottom();
+    let space_above = rect.top();
+    space_below < DROPDOWN_MAX_HEIGHT_PX && space_above > space_below
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn measure_should_flip_up(_wrap_ref: NodeRef<html::Div>) -> bool {
+    false
 }
 
 fn label_of<E>(value: &E) -> &'static str
