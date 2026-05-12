@@ -18,9 +18,11 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 0.1875rem;
+    height: var(--app-radius-lg);
     border-radius: var(--app-radius-lg) var(--app-radius-lg) 0 0;
     background: linear-gradient(90deg, var(--app-color-accent) 0%, var(--app-color-accent-light) 50%, var(--app-color-accent-2) 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 0.1875rem, transparent 0.1875rem);
+    mask-image: linear-gradient(180deg, #000 0, #000 0.1875rem, transparent 0.1875rem);
     pointer-events: none;
 }
 
