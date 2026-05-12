@@ -27,6 +27,7 @@ pub struct AppMeta {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Features {
     pub email: bool,
+    pub ws: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

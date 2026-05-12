@@ -269,6 +269,9 @@ mod live {
     where
         F: Fn(&str) + 'static + Clone,
     {
+        if !crate::cfg().features.ws {
+            return;
+        }
         let cancelled: Rc<Cell<bool>> = Rc::new(Cell::new(false));
 
         leptos::task::spawn_local({

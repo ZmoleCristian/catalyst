@@ -33,18 +33,26 @@ pub async fn serve(base_ctx: Ctx, exts: RouterExtensions) -> Result<(), MeltDown
 }
 
 fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions, exts: RouterExtensions) -> Router {
-    let registry = ws::Registry::new();
-    let ctx = base_ctx.with_relay(Arc::clone(&registry));
+    let (ctx, ws_router) = match crate::cfg().features.ws {
+        true => {
+            let registry = ws::Registry::new();
+            let ctx = base_ctx.with_relay(Arc::clone(&registry));
+            let router = crate::transport::ws::vendored::router::router(ctx.clone(), Arc::clone(&registry));
+            (ctx, Some(router))
+        }
+        false => (base_ctx, None),
+    };
 
-    Router::new()
-        .nest("/api", crate::transport::http::router(ctx.clone(), exts))
-        .merge(crate::transport::ws::vendored::router::router(ctx.clone(), Arc::clone(&registry)))
-        .merge(crate::transport::leptos::router::router(ctx, leptos_options))
-        .layer(
-            ServiceBuilder::new()
-                .layer(trace::make_trace_layer())
-                .layer(CorsLayer::permissive())
-                .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
-                .layer(from_fn(error_handling_middleware)),
-        )
+    let app = Router::new().nest("/api", crate::transport::http::router(ctx.clone(), exts));
+    let app = match ws_router {
+        Some(r) => app.merge(r),
+        None => app,
+    };
+    app.merge(crate::transport::leptos::router::router(ctx, leptos_options)).layer(
+        ServiceBuilder::new()
+            .layer(trace::make_trace_layer())
+            .layer(CorsLayer::permissive())
+            .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
+            .layer(from_fn(error_handling_middleware)),
+    )
 }

@@ -8,6 +8,7 @@ name = "Catalyst"   # branded everywhere on the FE: <Title>, AppShell/AuthCard k
 
 [features]
 email = false   # set true + uncomment [email] to enable smtp service
+ws = false      # set true to mount /ws relay + wire FE topic subscriptions
 
 [database]
 max_pool_size = 10
