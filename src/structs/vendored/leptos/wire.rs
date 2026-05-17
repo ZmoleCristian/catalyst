@@ -1,34 +1,35 @@
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-use crate::meltdown::MeltType;
+use crate::meltdown::{MeltDown, MeltKind, MeltType};
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct ErrorEnvelope {
-    pub error: ErrorBody,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct ErrorBody {
-    #[serde(rename = "type")]
-    pub melt_type: String,
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WireError {
+    pub code: u16,
+    pub kind: String,
     pub message: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields: BTreeMap<String, Vec<String>>,
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub retry_after_secs: u32,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub context: BTreeMap<String, String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct MeltDownEnvelope {
-    #[serde(default)]
-    pub melt_type: String,
-    #[serde(default)]
-    pub details: String,
-    #[serde(default)]
-    pub message: String,
+fn is_zero_u32(n: &u32) -> bool {
+    *n == 0
 }
 
-impl MeltDownEnvelope {
-    pub fn melt_type_to_meltdown(&self) -> MeltType {
-        match self.melt_type.as_str() {
+pub fn parse_kind(kind: &str) -> MeltType {
+    let custom = kind.strip_prefix("Custom:");
+    match custom {
+        Some(inner) => {
+            let owned = inner.to_string();
+            let leaked: &'static str = Box::leak(owned.into_boxed_str());
+            MeltType::Custom(MeltKind::declare(leaked))
+        }
+        None => match kind {
             "DatabaseConnection" => MeltType::DatabaseConnection,
             "DatabaseError" => MeltType::DatabaseError,
             "RecordNotFound" => MeltType::RecordNotFound,
@@ -58,7 +59,39 @@ impl MeltDownEnvelope {
             "ConfigurationError" => MeltType::ConfigurationError,
             "EnvironmentError" => MeltType::EnvironmentError,
             "ExternalServiceError" => MeltType::ExternalServiceError,
-            _other => MeltType::ExternalServiceError,
+            _unknown => MeltType::ExternalServiceError,
+        },
+    }
+}
+
+impl WireError {
+    pub fn into_meltdown(self) -> MeltDown {
+        let WireError {
+            code,
+            kind,
+            message,
+            fields,
+            retry_after_secs,
+            context,
+        } = self;
+
+        let melt_type = parse_kind(&kind);
+        let melt_type = match melt_type {
+            MeltType::ValidationFailed { .. } => MeltType::ValidationFailed { fields },
+            other => other,
+        };
+
+        let mut md = MeltDown::new(melt_type, "");
+        if !message.is_empty() {
+            md = md.with_inline_message(message);
         }
+        if retry_after_secs > 0 {
+            md = md.retry_after(std::time::Duration::from_secs(retry_after_secs as u64));
+        }
+        for (k, v) in context {
+            md = md.with_context(k, v);
+        }
+        drop(code);
+        md
     }
 }

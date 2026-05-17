@@ -54,7 +54,7 @@ pub use toast::{Toast, ToastKind};
 pub use toast_store::ToastStore;
 pub use query_dialog::QueryDialog;
 pub use user_menu_open::UserMenuOpen;
-pub use wire::{ErrorBody, ErrorEnvelope, MeltDownEnvelope};
+pub use wire::{parse_kind, WireError};
 
 #[cfg(target_arch = "wasm32")]
 pub use polled_state::PolledState;

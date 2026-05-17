@@ -1,7 +1,7 @@
 #[cfg(target_arch = "wasm32")]
 use crate::meltdown::{MeltDown, MeltType};
 #[cfg(target_arch = "wasm32")]
-use crate::structs::vendored::leptos::MeltDownEnvelope;
+use crate::structs::vendored::leptos::WireError;
 #[cfg(target_arch = "wasm32")]
 use serde::{de::DeserializeOwned, Serialize};
 
@@ -73,8 +73,8 @@ async fn http_error(response: ::gloo_net::http::Response) -> MeltDown {
             format!("<failed to read body: {}>", read_err)
         }
     };
-    match ::serde_json::from_str::<MeltDownEnvelope>(&body) {
-        Ok(parsed) => MeltDown::new(parsed.melt_type_to_meltdown(), parsed.details).with_inline_message(parsed.message),
+    match ::serde_json::from_str::<WireError>(&body) {
+        Ok(wire) => wire.into_meltdown(),
         Err(parse_err) => {
             drop(parse_err);
             MeltDown::new(MeltType::ExternalServiceError, format!("HTTP {}: {}", status, body))
@@ -96,4 +96,3 @@ fn serialize_error(err: ::gloo_net::Error) -> MeltDown {
 fn status_is_success(status: u16) -> bool {
     status >= 200 && status < 300
 }
-

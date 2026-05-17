@@ -1,32 +1,8 @@
-use std::collections::BTreeMap;
-
 use gloo_net::http::Request;
 use serde::{de::DeserializeOwned, Serialize};
 
 use crate::meltdown::{MeltDown, MeltType};
-use crate::structs::vendored::leptos::ErrorEnvelope;
-
-fn map_response_error(envelope: ErrorEnvelope) -> MeltDown {
-    let kind = match envelope.error.melt_type.as_str() {
-        "AuthRejected" => MeltType::AuthRejected,
-        "SessionMissing" => MeltType::SessionMissing,
-        "SessionInvalid" => MeltType::SessionInvalid,
-        "SessionExpired" => MeltType::SessionExpired,
-        "InsufficientPermissions" => MeltType::InsufficientPermissions,
-        "ValidationFailed" => MeltType::ValidationFailed { fields: BTreeMap::new() },
-        "RecordNotFound" => MeltType::RecordNotFound,
-        "UniqueViolation" => MeltType::UniqueViolation,
-        "BadRequest" => MeltType::BadRequest,
-        _other => MeltType::ExternalServiceError,
-    };
-    let msg = envelope.error.message;
-    let melt = MeltDown::new(kind, msg.clone());
-    if msg.trim().is_empty() {
-        melt
-    } else {
-        melt.with_inline_message(msg)
-    }
-}
+use crate::structs::vendored::leptos::WireError;
 
 async fn parse_or_envelope_error<T: DeserializeOwned>(resp: gloo_net::http::Response) -> Result<T, MeltDown> {
     if (200..300).contains(&resp.status()) {
@@ -35,8 +11,8 @@ async fn parse_or_envelope_error<T: DeserializeOwned>(resp: gloo_net::http::Resp
             Err(e) => Err(MeltDown::new(MeltType::DeserializationFailed, format!("response decode: {}", e))),
         }
     } else {
-        match resp.json::<ErrorEnvelope>().await {
-            Ok(envelope) => Err(map_response_error(envelope)),
+        match resp.json::<WireError>().await {
+            Ok(wire) => Err(wire.into_meltdown()),
             Err(e) => Err(MeltDown::new(MeltType::ExternalServiceError, format!("non-2xx response and envelope decode failed: {}", e))),
         }
     }
@@ -82,8 +58,8 @@ pub async fn delete(path: &str) -> Result<(), MeltDown> {
     if (200..300).contains(&resp.status()) {
         Ok(())
     } else {
-        match resp.json::<ErrorEnvelope>().await {
-            Ok(envelope) => Err(map_response_error(envelope)),
+        match resp.json::<WireError>().await {
+            Ok(wire) => Err(wire.into_meltdown()),
             Err(decode_err) => Err(MeltDown::new(MeltType::ExternalServiceError, format!("DELETE {}: non-2xx; envelope decode: {}", path, decode_err))),
         }
     }
@@ -97,8 +73,8 @@ pub async fn post_unit(path: &str) -> Result<(), MeltDown> {
     if (200..300).contains(&resp.status()) {
         Ok(())
     } else {
-        match resp.json::<ErrorEnvelope>().await {
-            Ok(envelope) => Err(map_response_error(envelope)),
+        match resp.json::<WireError>().await {
+            Ok(wire) => Err(wire.into_meltdown()),
             Err(decode_err) => Err(MeltDown::new(MeltType::ExternalServiceError, format!("POST {}: non-2xx; envelope decode: {}", path, decode_err))),
         }
     }

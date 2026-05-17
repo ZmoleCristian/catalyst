@@ -15,8 +15,6 @@ use axum::{
 };
 #[cfg(not(target_arch = "wasm32"))]
 use diesel::result::{DatabaseErrorKind, Error as DieselError};
-#[cfg(not(target_arch = "wasm32"))]
-use serde_json::json;
 use thiserror::Error;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -262,6 +260,20 @@ impl MeltDown {
         });
 
         message
+    }
+
+    pub fn wire_kind(&self) -> String {
+        match &self.melt_type {
+            MeltType::Custom(kind) => format!("Custom:{}", kind.as_str()),
+            _other => self.melt_type_str().to_string(),
+        }
+    }
+
+    pub fn wire_fields(&self) -> BTreeMap<String, Vec<String>> {
+        match &self.melt_type {
+            MeltType::ValidationFailed { fields } => fields.clone(),
+            _other => BTreeMap::new(),
+        }
     }
 
     pub fn melt_type_str(&self) -> &'static str {
@@ -526,25 +538,48 @@ impl IntoResponse for MeltDown {
     fn into_response(self) -> Response {
         self.log();
         let status = self.status_code();
-        let body = json!({
-            "error": {
-                "code": status.as_u16(),
-                "type": self.melt_type_str(),
-                "message": self.user_message(),
-                "context": self.context,
+        let retry_after_secs: u32 = match self.retry_after {
+            Some(d) => {
+                let secs = d.as_secs();
+                if secs > u32::MAX as u64 {
+                    u32::MAX
+                } else {
+                    secs as u32
+                }
             }
-        });
+            None => 0,
+        };
+        let mut context_map: BTreeMap<String, String> = BTreeMap::new();
+        match &self.context {
+            Some(m) => {
+                for (k, v) in m {
+                    context_map.insert(k.clone(), v.clone());
+                }
+            }
+            None => {}
+        }
+        let body = crate::structs::vendored::leptos::WireError {
+            code: status.as_u16(),
+            kind: self.wire_kind(),
+            message: self.user_message(),
+            fields: self.wire_fields(),
+            retry_after_secs,
+            context: context_map,
+        };
 
         let mut response = (status, Json(body)).into_response();
 
-        self.retry_after.map(|retry| match retry.as_secs().to_string().parse() {
-            Ok(value) => {
-                response.headers_mut().insert("Retry-After", value);
-            }
-            Err(e) => {
-                cata_log!(Warning, format!("Retry-After header parse failed: {}", e));
-            }
-        });
+        match self.retry_after {
+            Some(retry) => match retry.as_secs().to_string().parse() {
+                Ok(value) => {
+                    response.headers_mut().insert("Retry-After", value);
+                }
+                Err(e) => {
+                    cata_log!(Warning, format!("Retry-After header parse failed: {}", e));
+                }
+            },
+            None => {}
+        }
 
         response
     }
