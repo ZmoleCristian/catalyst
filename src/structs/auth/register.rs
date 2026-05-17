@@ -1,8 +1,8 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::structs::{vendored::auth::SessionContext, UserPublic};
 
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct RegisterInput {
     pub email: String,
     pub password: String,

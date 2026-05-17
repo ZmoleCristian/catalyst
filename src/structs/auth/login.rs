@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::structs::{vendored::auth::SessionContext, UserPublic};
 
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct LoginInput {
     pub email: String,
     pub password: String,
