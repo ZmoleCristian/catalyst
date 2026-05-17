@@ -74,7 +74,7 @@ async fn http_error(response: ::gloo_net::http::Response) -> MeltDown {
         }
     };
     match ::serde_json::from_str::<MeltDownEnvelope>(&body) {
-        Ok(parsed) => MeltDown::new(parsed.melt_type_to_meltdown(), parsed.details).with_user_message(parsed.message),
+        Ok(parsed) => MeltDown::new(parsed.melt_type_to_meltdown(), parsed.details).with_inline_message(parsed.message),
         Err(parse_err) => {
             drop(parse_err);
             MeltDown::new(MeltType::ExternalServiceError, format!("HTTP {}: {}", status, body))

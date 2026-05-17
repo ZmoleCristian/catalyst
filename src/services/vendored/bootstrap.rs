@@ -48,6 +48,10 @@ pub async fn ignite() -> Result<crate::ctx::Ctx, MeltDown> {
 
     install(load_config(Path::new("catalyst.toml"))?)?;
 
+    crate::services::vendored::meltdown::register_provider(Box::new(
+        crate::services::custom::meltdown::AppProvider,
+    ));
+
     cata_log!(Info, "Starting Catalyst bootstrap...");
     run_migrations()?;
     init_pool().await?;

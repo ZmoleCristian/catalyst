@@ -1,4 +1,4 @@
-use std::{collections::HashMap, io::Error as IoError, panic::Location, time::Duration};
+use std::{collections::HashMap, io::Error as IoError, panic::Location, sync::OnceLock, time::Duration};
 
 #[cfg(not(target_arch = "wasm32"))]
 use axum::{
@@ -21,6 +21,36 @@ pub enum MeltCategory {
     Client,
     Server,
     Transient,
+}
+
+#[derive(Debug, Clone, Copy, Eq)]
+pub struct MeltKind(&'static str);
+
+impl MeltKind {
+    pub const fn declare(s: &'static str) -> Self {
+        Self(s)
+    }
+    pub const fn as_str(self) -> &'static str {
+        self.0
+    }
+}
+
+impl PartialEq for MeltKind {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}
+
+pub trait MeltMessageProvider: Send + Sync {
+    fn user_message(&self, m: &MeltDown) -> Option<String>;
+}
+
+static PROVIDER: OnceLock<Box<dyn MeltMessageProvider>> = OnceLock::new();
+
+pub fn register_provider(p: Box<dyn MeltMessageProvider>) {
+    if PROVIDER.set(p).is_err() {
+        panic!("meltdown provider already registered");
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -62,6 +92,7 @@ pub enum MeltType {
     ExternalServiceError,
 
     Unexpected(String),
+    Custom(MeltKind),
 }
 
 #[derive(Debug, Error, Clone)]
@@ -69,7 +100,7 @@ pub enum MeltType {
 pub struct MeltDown {
     pub melt_type: MeltType,
     pub details: String,
-    pub user_message: Option<String>,
+    pub inline_message: Option<String>,
     pub context: Option<HashMap<String, String>>,
     pub retry_after: Option<Duration>,
     pub transient: bool,
@@ -87,7 +118,7 @@ impl MeltDown {
         Self {
             melt_type,
             details: details.into(),
-            user_message: None,
+            inline_message: None,
             context: None,
             retry_after: None,
             transient,
@@ -109,8 +140,8 @@ impl MeltDown {
         self
     }
 
-    pub fn with_user_message(mut self, message: impl Into<String>) -> Self {
-        self.user_message = Some(message.into());
+    pub fn with_inline_message(mut self, message: impl Into<String>) -> Self {
+        self.inline_message = Some(message.into());
         self
     }
 
@@ -130,10 +161,18 @@ impl MeltDown {
     }
 
     pub fn user_message(&self) -> String {
-        let Some(msg) = self.user_message.as_ref() else {
-            return self.default_user_message();
+        match &self.inline_message {
+            Some(msg) => return msg.clone(),
+            None => {}
+        }
+        let from_provider = match PROVIDER.get() {
+            Some(p) => p.user_message(self),
+            None => None,
         };
-        msg.clone()
+        match from_provider {
+            Some(s) => s,
+            None => self.default_user_message(),
+        }
     }
 
     fn default_user_message(&self) -> String {
@@ -193,6 +232,7 @@ impl MeltDown {
             MeltType::ExternalServiceError => "External service error.".to_string(),
 
             MeltType::Unexpected(_) => "An unexpected error occurred.".to_string(),
+            MeltType::Custom(kind) => format!("error: {}", kind.as_str()),
         }
     }
 
@@ -248,6 +288,7 @@ impl MeltDown {
             MeltType::EnvironmentError => "EnvironmentError",
             MeltType::ExternalServiceError => "ExternalServiceError",
             MeltType::Unexpected(_) => "Unexpected",
+            MeltType::Custom(_) => "Custom",
         }
     }
 
@@ -279,7 +320,8 @@ impl MeltDown {
             | MeltType::DeserializationFailed
             | MeltType::ConfigurationError
             | MeltType::EnvironmentError
-            | MeltType::Unexpected(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            | MeltType::Unexpected(_)
+            | MeltType::Custom(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
 }
@@ -389,6 +431,7 @@ impl MeltDown {
     pub fn is(&self, t: MeltType) -> bool {
         match (&self.melt_type, &t) {
             (MeltType::Unexpected(a), MeltType::Unexpected(b)) => a == b,
+            (MeltType::Custom(a), MeltType::Custom(b)) => a == b,
             (melt_a, melt_b) => melt_a == melt_b,
         }
     }
@@ -405,7 +448,7 @@ impl From<std::env::VarError> for MeltDown {
 impl From<JsonRejection> for MeltDown {
     #[track_caller]
     fn from(rej: JsonRejection) -> Self {
-        MeltDown::bad_request(rej.body_text()).with_user_message("Invalid request body.")
+        MeltDown::bad_request(rej.body_text()).with_inline_message("Invalid request body.")
     }
 }
 
@@ -570,7 +613,7 @@ impl MeltDown {
     pub fn validation_failed_field(field: impl Into<String>, message: impl Into<String>) -> Self {
         let field = field.into();
         let message = message.into();
-        Self::new(MeltType::ValidationFailed, message.clone()).with_user_message(message).with_context("field", field)
+        Self::new(MeltType::ValidationFailed, message.clone()).with_inline_message(message).with_context("field", field)
     }
 
     #[track_caller]

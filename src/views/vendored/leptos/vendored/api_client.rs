@@ -22,7 +22,7 @@ fn map_response_error(envelope: ErrorEnvelope) -> MeltDown {
     if msg.trim().is_empty() {
         melt
     } else {
-        melt.with_user_message(msg)
+        melt.with_inline_message(msg)
     }
 }
 
