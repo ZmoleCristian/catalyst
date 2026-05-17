@@ -1,10 +1,7 @@
 use leptos::html;
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::enum_options::EnumOptions;
-
-import_crate_style!(style, "src/views/vendored/components/enum_tag_picker.module.scss");
 
 #[component]
 pub fn EnumGroupTagPicker<E>(
@@ -12,6 +9,7 @@ pub fn EnumGroupTagPicker<E>(
     #[prop(into)] id: String,
     #[prop(into, default = String::from("Add…"))] placeholder: String,
     #[prop(into, default = String::from("Other"))] uncategorized_label: String,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView
 where
     E: EnumOptions + Send + Sync,
@@ -82,8 +80,8 @@ where
     };
 
     view! {
-        <div class=style::wrap node_ref=wrap_ref>
-            <div class=style::field>
+        <div class=format!("enum-tag-picker {class}") node_ref=wrap_ref>
+            <div class="enum-tag-picker-field">
                 {move || {
                     let chips = value.with(|vs| vs.iter().copied().collect::<Vec<E>>());
                     chips.into_iter().map(|chip| {
@@ -94,9 +92,9 @@ where
                             value.update(|vs| vs.retain(|v| *v != chip));
                         };
                         view! {
-                            <span class=style::chip>
+                            <span class="enum-tag-picker-chip">
                                 {label}
-                                <span role="button" tabindex="-1" class=style::chip_remove on:mousedown=on_remove aria-label="Remove">
+                                <span role="button" tabindex="-1" class="enum-tag-picker-chip-remove" on:mousedown=on_remove aria-label="Remove">
                                     <svg viewBox="0 0 16 16" width="0.75rem" height="0.75rem" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round">
                                         <path d="M4 4 L12 12 M12 4 L4 12"/>
                                     </svg>
@@ -108,7 +106,7 @@ where
                 <input
                     id=id
                     type="text"
-                    class=style::input
+                    class="enum-tag-picker-input"
                     placeholder=placeholder
                     autocomplete="off"
                     prop:value=move || query.get()
@@ -120,7 +118,7 @@ where
             </div>
             <Show when=move || open.get() fallback=|| ()>
                 <div
-                    class=style::dropdown
+                    class="enum-tag-picker-dropdown"
                     data-direction=move || match direction_up.get() {
                         true => "up",
                         false => "down",
@@ -215,7 +213,7 @@ where
     let highlight = highlighted.get();
 
     match filtered.is_empty() {
-        true => view! { <div class=style::empty>"No match"</div> }.into_any(),
+        true => view! { <div class="enum-tag-picker-empty">"No match"</div> }.into_any(),
         false => {
             let mut last_cat: Option<String> = None;
             let mut nodes: Vec<leptos::prelude::AnyView> = Vec::new();
@@ -227,7 +225,7 @@ where
                 match new_group {
                     true => {
                         let head = cat.clone();
-                        nodes.push(view! { <div class=style::group_head>{head}</div> }.into_any());
+                        nodes.push(view! { <div class="enum-tag-picker-group-head">{head}</div> }.into_any());
                         last_cat = Some(cat);
                     }
                     false => {}
@@ -241,8 +239,8 @@ where
                     open.set(true);
                 };
                 let cls = match active {
-                    true => format!("{} {}", style::option, style::option_active),
-                    false => style::option.to_string(),
+                    true => "enum-tag-picker-option enum-tag-picker-option-active".to_string(),
+                    false => "enum-tag-picker-option".to_string(),
                 };
                 nodes.push(
                     view! {
