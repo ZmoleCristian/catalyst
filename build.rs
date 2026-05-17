@@ -51,7 +51,7 @@ const ERR_DEFAULT_VALUES: &[&str] = &[
     "=> Ok(Default::default())",
 ];
 
-const LAYER_NAMES: &[&str] = &["transport", "routines", "models", "services", "database", "structs"];
+const LAYER_NAMES: &[&str] = &["routes", "routines", "models", "services", "database", "structs"];
 
 struct Hit {
     rule: &'static str,
@@ -151,32 +151,32 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "LAYER:11" => concat!(
             "transport is the thin entry point. it calls routines for business logic; Crank is inlined here at call sites that genuinely need retry.\n",
-            "    forbidden imports under src/transport/: crate::models, crate::services, crate::database.\n",
+            "    forbidden imports under src/routes/: crate::models, crate::services, crate::database.\n",
             "    one handler → routine call(s) → response. no SQL, no service adapters touched directly.",
         ),
         "LAYER:13" => concat!(
             "routines are atomic capabilities. they call models and services for ONE business action.\n",
-            "    forbidden imports under src/routines/: crate::database, crate::transport.\n",
+            "    forbidden imports under src/routines/: crate::database, crate::routes.\n",
             "    DB ops go through models, conn handed in via &Ctx. Crank inline is allowed for retry-needing external calls.",
         ),
         "LAYER:14" => concat!(
             "models are the only layer that talks to database. SQL lives here.\n",
-            "    forbidden imports under src/models/: crate::services, crate::routines, crate::transport.\n",
+            "    forbidden imports under src/models/: crate::services, crate::routines, crate::routes.\n",
             "    take a Connection or transaction handle, run queries, return Result<T, MeltDown>.",
         ),
         "LAYER:15" => concat!(
             "services are stateless single-shot adapters: crypto, email, storage, external HTTP.\n",
-            "    forbidden imports under src/services/: crate::database, crate::models, crate::routines, crate::transport.\n",
+            "    forbidden imports under src/services/: crate::database, crate::models, crate::routines, crate::routes.\n",
             "    no retry — that's the caller's job. structs only.",
         ),
         "LAYER:16" => concat!(
             "database is the basement: pool, migrations, schema.\n",
-            "    forbidden imports under src/database/: crate::models, crate::services, crate::routines, crate::transport.\n",
+            "    forbidden imports under src/database/: crate::models, crate::services, crate::routines, crate::routes.\n",
             "    structs only.",
         ),
         "LAYER:17" => concat!(
             "structs are inert data definitions. they depend on nothing inside the crate.\n",
-            "    forbidden imports under src/structs/: crate::transport, crate::routines, crate::models, crate::services, crate::database.\n",
+            "    forbidden imports under src/structs/: crate::routes, crate::routines, crate::models, crate::services, crate::database.\n",
             "    stdlib + external crates only.",
         ),
         "ERROR:18" => concat!(
@@ -204,15 +204,15 @@ fn rule_help(rule: &str) -> &'static str {
         "TRANSPORT:23" => concat!(
             "http handler signatures must use `Extension(ctx): Extension<Ctx>` — never `State(ctx): State<Ctx>`.\n",
             "    `request_ctx_middleware` builds the per-request `Ctx` (with session) and inserts it as Extension. `State<Ctx>` returns the global anonymous ctx — `ctx.require_session()` then returns `None` and every protected route silently 401s.\n",
-            "    exempt: src/transport/http/middleware/ (middleware legitimately extracts State<Ctx> to build the per-request Ctx).",
+            "    exempt: src/routes/http/middleware/ (middleware legitimately extracts State<Ctx> to build the per-request Ctx).",
         ),
         "LEPTOS:1" => concat!(
-            "inline `style=` attributes inside `view!` macros are banned in src/transport/leptos/ and src/views/.\n",
+            "inline `style=` attributes inside `view!` macros are banned in src/routes/leptos/ and src/views/.\n",
             "    styling belongs in per-component `.module.scss` via stylance + design tokens (`var(--app-*)`).\n",
             "    fix: define a class in `<file>.module.scss`, reference it via `class=style::FOO`.",
         ),
         "LEPTOS:2" => concat!(
-            "raw color literals (`#abc`, `#abcdef`, `rgb(...)`, `rgba(...)`, `hsl(...)`, `hsla(...)`) are banned in src/transport/leptos/, src/views/, and src/structs/.\n",
+            "raw color literals (`#abc`, `#abcdef`, `rgb(...)`, `rgba(...)`, `hsl(...)`, `hsla(...)`) are banned in src/routes/leptos/, src/views/, and src/structs/.\n",
             "    color values live in `style/tokens.scss` only. consume via `var(--app-color-*)` from a module scss file.",
         ),
         "LEPTOS:3" => concat!(
@@ -220,11 +220,11 @@ fn rule_help(rule: &str) -> &'static str {
             "    use rem-scaled tokens (`var(--app-space-*)`, `var(--app-fs-*)`) instead. allowed exceptions: `0.0625rem` hairlines and `@media` query breakpoints.",
         ),
         "LEPTOS:4" => concat!(
-            "every page component (file under src/transport/leptos/pages/) must wrap its top-level `view!` in `<PageShell layout=...>`.\n",
+            "every page component (file under src/routes/leptos/pages/) must wrap its top-level `view!` in `<PageShell layout=...>`.\n",
             "    pages own no chrome — the shell does. add `<PageShell layout=PageLayout::Cards>...</PageShell>` (or wrap inside `<AuthGuard>` for protected pages).",
         ),
         "LEPTOS:5" => concat!(
-            "hardcoded route paths in `nav(...)` first-arg, `<a href=\"/...\">`, or `<A href=\"/...\">` are banned in src/transport/leptos/ and src/views/.\n",
+            "hardcoded route paths in `nav(...)` first-arg, `<a href=\"/...\">`, or `<A href=\"/...\">` are banned in src/routes/leptos/ and src/views/.\n",
             "    use `RouteName::*.path()` (or `.as_ref()`) instead. compile-checks the route against the typed enum so renames don't silently break links.\n",
             "    allowed externals: `\"#\"`, `mailto:`, `tel:`, `https://`, `//`. lines that already mention `RouteName::` are skipped.",
         ),
@@ -399,7 +399,7 @@ fn verify_layer_resolver_invariants() {
         ("routines/auth/mod.rs", &["crate", "routines", "auth"]),
         ("routines.rs", &["crate", "routines"]),
         ("models/auth/users.rs", &["crate", "models", "auth", "users"]),
-        ("transport/leptos/pages/welcome.rs", &["crate", "transport", "leptos", "pages", "welcome"]),
+        ("routes/leptos/pages/welcome.rs", &["crate", "routes", "leptos", "pages", "welcome"]),
     ];
     for (rel, expected) in cases_mp {
         let got = module_path_for_rel(&PathBuf::from(rel));
@@ -633,10 +633,10 @@ fn check_no_inline_tests(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
 
 fn check_handler_state_ctx(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     let path_str = rel.to_string_lossy().replace('\\', "/");
-    if !path_str.contains("src/transport/http/") {
+    if !path_str.contains("src/routes/http/") {
         return;
     }
-    if path_str.contains("src/transport/http/middleware/") {
+    if path_str.contains("src/routes/http/middleware/") {
         return;
     }
     let mut in_block_comment = false;
@@ -1263,19 +1263,19 @@ fn layer_for_path(rel: &Path) -> Option<&'static str> {
 
 fn banned_for_layer(layer: &str) -> &'static [&'static str] {
     match layer {
-        "transport" => &["crate::models", "crate::services", "crate::database"],
-        "routines" => &["crate::database", "crate::transport"],
-        "models" => &["crate::services", "crate::routines", "crate::transport", "crate::crank"],
-        "services" => &["crate::database", "crate::models", "crate::routines", "crate::transport", "crate::crank"],
-        "database" => &["crate::models", "crate::services", "crate::routines", "crate::transport", "crate::crank"],
-        "structs" => &["crate::transport", "crate::routines", "crate::models", "crate::services", "crate::database", "crate::crank"],
+        "routes" => &["crate::models", "crate::services", "crate::database"],
+        "routines" => &["crate::database", "crate::routes"],
+        "models" => &["crate::services", "crate::routines", "crate::routes", "crate::crank"],
+        "services" => &["crate::database", "crate::models", "crate::routines", "crate::routes", "crate::crank"],
+        "database" => &["crate::models", "crate::services", "crate::routines", "crate::routes", "crate::crank"],
+        "structs" => &["crate::routes", "crate::routines", "crate::models", "crate::services", "crate::database", "crate::crank"],
         _ => &[],
     }
 }
 
 fn rule_id_for_layer(layer: &str) -> &'static str {
     match layer {
-        "transport" => "LAYER:11",
+        "routes" => "LAYER:11",
         "routines" => "LAYER:13",
         "models" => "LAYER:14",
         "services" => "LAYER:15",
@@ -2230,7 +2230,7 @@ fn skip_line_for_leptos_scan(trimmed: &str, in_block_comment: &mut bool) -> bool
 }
 
 fn check_leptos_inline_style(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
+    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2269,7 +2269,7 @@ fn leptos_line_has_inline_style(line: &str) -> bool {
 }
 
 fn check_leptos_hex_colors(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") && !path_under(rel, "structs/") {
+    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") && !path_under(rel, "structs/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2315,7 +2315,7 @@ fn leptos_line_has_color_literal(line: &str) -> bool {
 }
 
 fn check_leptos_px_units(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
+    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2364,7 +2364,7 @@ fn leptos_line_has_px_unit(line: &str) -> bool {
 }
 
 fn check_leptos_page_shell_required(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/pages/") {
+    if !path_under(rel, "routes/leptos/pages/") {
         return;
     }
     let file_name = rel.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
@@ -2459,7 +2459,7 @@ fn check_leptos_icondata_outside_registry(rel: &Path, content: &str, hits: &mut 
 }
 
 fn check_leptos_hardcoded_route_path(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
+    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2571,7 +2571,7 @@ fn nav_first_arg_is_hardcoded_path(line: &str) -> bool {
 }
 
 fn check_leptos_optimistic_update_in_custom(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/pages/") && !path_under(rel, "views/components/") {
+    if !path_under(rel, "routes/leptos/pages/") && !path_under(rel, "views/components/") {
         return;
     }
     let lines: Vec<&str> = content.lines().collect();
@@ -2626,7 +2626,7 @@ fn leptos_line_smells_like_collection_mutation(line: &str) -> bool {
 }
 
 fn check_leptos_loading_spinner_after_first_load(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
+    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") {
         return;
     }
     let lines: Vec<&str> = content.lines().collect();
@@ -2677,7 +2677,7 @@ fn leptos_loading_in_allowed_context(lines: &[&str], line_no: usize) -> bool {
 }
 
 fn check_leptos_local_list_state(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/") && !path_under(rel, "views/") {
+    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") {
         return;
     }
     let path_str = rel.to_string_lossy().replace('\\', "/");
@@ -2697,7 +2697,7 @@ fn check_leptos_local_list_state(rel: &Path, content: &str, hits: &mut Vec<Hit>)
 }
 
 fn check_leptos_local_dialog_state(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "transport/leptos/pages/") && !path_under(rel, "views/components/") {
+    if !path_under(rel, "routes/leptos/pages/") && !path_under(rel, "views/components/") {
         return;
     }
     let lines: Vec<&str> = content.lines().collect();

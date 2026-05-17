@@ -10,7 +10,7 @@ mod models;
 mod routines;
 mod services;
 mod structs;
-mod transport;
+mod routes;
 mod views;
 
 pub use bootstrap::cfg;
@@ -20,5 +20,5 @@ pub use ctx::Ctx;
 async fn main() -> Result<(), meltdown::MeltDown> {
     let ctx = bootstrap::ignite().await?;
     let exts = structs::vendored::middleware::router_extensions::RouterExtensions::new();
-    transport::serve(ctx, exts).await
+    routes::serve(ctx, exts).await
 }

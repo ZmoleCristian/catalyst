@@ -128,5 +128,5 @@ async fn init_pool() -> Result<(), MeltDown> {
 async fn launch_fuses() -> Result<(), MeltDown> {
     cata_log!(Debug, "Launching fuses scheduler");
     let registry = crate::structs::vendored::fuses::registry::FuseRegistry::new();
-    crate::transport::fuses::launch(crate::database::db::pool().clone(), registry).await
+    crate::routes::fuses::launch(crate::database::db::pool().clone(), registry).await
 }
