@@ -1,12 +1,9 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, PageLayout, RouteName};
 use crate::views::components::DocsShell;
 use crate::views::vendored::components::{Icon, PageShell};
-
-import_crate_style!(style, "src/views/pages/welcome.module.scss");
 
 #[component]
 pub fn WelcomePage() -> impl IntoView {
@@ -23,20 +20,20 @@ pub fn WelcomePage() -> impl IntoView {
 #[component]
 fn Hero() -> impl IntoView {
     view! {
-        <section class=style::hero>
-            <span class=style::hero_kicker>"opinionated full-stack rust"</span>
-            <h1 class=style::hero_title>"Build a strict, typed monolith. Stop bikeshedding the stack."</h1>
-            <p class=style::hero_lede>
+        <section class="welcome-hero">
+            <span class="welcome-hero-kicker">"opinionated full-stack rust"</span>
+            <h1 class="welcome-hero-title">"Build a strict, typed monolith. Stop bikeshedding the stack."</h1>
+            <p class="welcome-hero-lede">
                 "Catalyst is the framework — Axum + Diesel + Leptos SSR + WebSockets, glued together with "
                 "compile-enforced layer boundaries, opaque session auth, and a unified error type. "
                 "Blast is the codegen tool that scaffolds resources, runs migrations, and drives the loop."
             </p>
-            <div class=style::hero_cta>
-                <a class={format!("{} {}", style::btn, style::btn_primary)} href={RouteName::Register.path().to_string()}>
+            <div class="welcome-hero-cta">
+                <a class="welcome-btn welcome-btn-primary" href={RouteName::Register.path().to_string()}>
                     "Get started"
                     <Icon kind=IconKind::ArrowRight size=IconSize::Sm/>
                 </a>
-                <a class={format!("{} {}", style::btn, style::btn_ghost)} href="/ui">
+                <a class="welcome-btn welcome-btn-ghost" href="/ui">
                     <Icon kind=IconKind::Palette size=IconSize::Sm/>
                     "Browse UI kit"
                 </a>
@@ -80,24 +77,24 @@ fn Features() -> impl IntoView {
         ),
     ];
     view! {
-        <section class=style::features>
-            <header class=style::features_head>
-                <h2 class=style::features_title>"What you get"</h2>
-                <p class=style::features_lede>
+        <section class="welcome-features">
+            <header class="welcome-features-head">
+                <h2 class="welcome-features-title">"What you get"</h2>
+                <p class="welcome-features-lede">
                     "Defaults are locked. Forking is the answer if you want different — every line of "
                     "every file is yours after `blast new`."
                 </p>
             </header>
-            <div class=style::features_grid>
+            <div class="welcome-features-grid">
                 {features.iter().map(|(icon, title, body)| {
                     let icon = *icon;
                     view! {
-                        <article class=style::feature_card>
-                            <span class=style::feature_icon>
+                        <article class="welcome-feature-card">
+                            <span class="welcome-feature-icon">
                                 <Icon kind=icon size=IconSize::Lg/>
                             </span>
-                            <h3 class=style::feature_title>{*title}</h3>
-                            <p class=style::feature_body>{*body}</p>
+                            <h3 class="welcome-feature-title">{*title}</h3>
+                            <p class="welcome-feature-body">{*body}</p>
                         </article>
                     }
                 }).collect_view()}

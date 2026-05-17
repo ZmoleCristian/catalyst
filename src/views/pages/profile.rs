@@ -1,13 +1,10 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::{AvatarSize, BadgeColor, ButtonKind, PageLayout};
 use crate::views::vendored::components::cells::BadgeCell;
 use crate::views::components::DefaultAppShell;
 use crate::views::vendored::components::{AuthGuard, AuthGuardMode, AvatarCell, Button, Card, CardTitle, PageShell};
 use crate::views::vendored::signals::session::use_session;
-
-import_crate_style!(style, "src/views/pages/profile.module.scss");
 
 #[component]
 pub fn ProfilePage() -> impl IntoView {
@@ -25,30 +22,30 @@ pub fn ProfilePage() -> impl IntoView {
             <PageShell layout=PageLayout::Bleed>
             <DefaultAppShell title="Profile">
                 <Card>
-                    <div class=style::identity>
+                    <div class="profile-identity">
                         <AvatarCell name="You".to_string() size=AvatarSize::Lg/>
-                        <div class=style::identity_meta>
-                            <h3 class=style::identity_name>"Your account"</h3>
-                            <p class=style::identity_email>"Manage your identity and security settings."</p>
+                        <div class="profile-identity-meta">
+                            <h3 class="profile-identity-name">"Your account"</h3>
+                            <p class="profile-identity-email">"Manage your identity and security settings."</p>
                         </div>
                     </div>
                 </Card>
 
                 <Card><CardTitle text="Identity"/>
-                    <div class=style::section>
-                        <div class=style::row>
-                            <span class=style::label>"User ID"</span>
-                            <span class=style::value>{user_id}</span>
+                    <div class="profile-section">
+                        <div class="profile-row">
+                            <span class="profile-label">"User ID"</span>
+                            <span class="profile-value">{user_id}</span>
                         </div>
-                        <div class=style::row>
-                            <span class=style::label>"Role"</span>
-                            <span class=style::value>
+                        <div class="profile-row">
+                            <span class="profile-label">"Role"</span>
+                            <span class="profile-value">
                                 <BadgeCell text=Signal::derive(role) color=BadgeColor::Info/>
                             </span>
                         </div>
-                        <div class=style::row>
-                            <span class=style::label>"Status"</span>
-                            <span class=style::value>
+                        <div class="profile-row">
+                            <span class="profile-label">"Status"</span>
+                            <span class="profile-value">
                                 <BadgeCell text="Active".to_string() color=BadgeColor::Success/>
                             </span>
                         </div>
@@ -56,8 +53,8 @@ pub fn ProfilePage() -> impl IntoView {
                 </Card>
 
                 <Card><CardTitle text="Security"/>
-                    <p class=style::identity_email>"Reset your password or revoke active sessions."</p>
-                    <div class=style::actions>
+                    <p class="profile-identity-email">"Reset your password or revoke active sessions."</p>
+                    <div class="profile-actions">
                         <Button kind=ButtonKind::Secondary>"Change password"</Button>
                         <Button kind=ButtonKind::Danger>"Revoke all sessions"</Button>
                     </div>

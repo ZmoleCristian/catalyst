@@ -1,13 +1,10 @@
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
-use stylance::import_crate_style;
 
 use crate::views::vendored::signals::nav::{schedule_idle, use_nav_store, NavState};
 
-import_crate_style!(style, "src/views/components/nav_progress.module.scss");
-
 #[component]
-pub fn NavProgress() -> impl IntoView {
+pub fn NavProgress(#[prop(optional, into)] class: String) -> impl IntoView {
     let store = use_nav_store();
     let pathname = use_location().pathname;
 
@@ -23,16 +20,17 @@ pub fn NavProgress() -> impl IntoView {
         }
     });
 
-    let class = move || {
+    let extra_class = class;
+    let class_attr = move || {
         let state_class = match store.state.get() {
-            NavState::Idle => style::idle,
-            NavState::Pending(_) => style::pending,
-            NavState::Settled => style::settled,
+            NavState::Idle => "nav-progress-idle",
+            NavState::Pending(_) => "nav-progress-pending",
+            NavState::Settled => "nav-progress-settled",
         };
-        format!("{} {}", style::bar, state_class)
+        format!("nav-progress {} {}", state_class, extra_class)
     };
 
     view! {
-        <div class=class role="progressbar" aria-hidden="true"></div>
+        <div class=class_attr role="progressbar" aria-hidden="true"></div>
     }
 }

@@ -1,4 +1,4 @@
-.row {
+.profile-row {
     display: grid;
     grid-template-columns: 8rem 1fr;
     gap: var(--app-space-md);
@@ -9,48 +9,48 @@
     &:last-child { border-bottom: 0; }
 }
 
-.label {
+.profile-label {
     color: var(--app-color-fg-muted);
     font-size: var(--app-fs-sm);
 }
 
-.value {
+.profile-value {
     color: var(--app-color-fg);
     font-size: var(--app-fs-md);
 }
 
-.section {
+.profile-section {
     display: flex;
     flex-direction: column;
     gap: var(--app-space-sm);
 }
 
-.identity {
+.profile-identity {
     display: flex;
     align-items: center;
     gap: var(--app-space-md);
 }
 
-.identity_meta {
+.profile-identity-meta {
     display: flex;
     flex-direction: column;
     gap: var(--app-space-2xs, 0.125rem);
 }
 
-.identity_name {
+.profile-identity-name {
     margin: 0;
     font-size: var(--app-fs-lg);
     font-weight: 600;
     color: var(--app-color-fg);
 }
 
-.identity_email {
+.profile-identity-email {
     margin: 0;
     color: var(--app-color-fg-muted);
     font-size: var(--app-fs-sm);
 }
 
-.actions {
+.profile-actions {
     display: flex;
     gap: var(--app-space-sm);
     flex-wrap: wrap;

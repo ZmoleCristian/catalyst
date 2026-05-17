@@ -4,7 +4,6 @@ use leptos::callback::Callback;
 use leptos::ev::MouseEvent;
 use leptos::prelude::*;
 use leptos_router::components::A;
-use stylance::import_crate_style;
 
 use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, RouteName, Theme};
@@ -14,17 +13,15 @@ use crate::views::vendored::components::icon::Icon;
 use crate::views::vendored::signals::session::use_session;
 use crate::views::vendored::signals::theme::use_theme;
 
-import_crate_style!(style, "src/views/components/topbar_auth.module.scss");
-
 pub fn topbar_auth_actions() -> ChildrenFn {
     Arc::new(|| view! { <TopbarAuth/> }.into_any())
 }
 
 #[component]
-pub fn TopbarAuth() -> impl IntoView {
+pub fn TopbarAuth(#[prop(optional, into)] class: String) -> impl IntoView {
     let session_signal = use_session().signal();
     view! {
-        <nav class=style::actions>
+        <nav class=format!("topbar-auth {class}")>
             {move || match session_signal.get() {
                 Some(ctx) => {
                     let label = user_label_for(&ctx);
@@ -51,10 +48,10 @@ pub fn TopbarAuth() -> impl IntoView {
                 },
                 None => view! {
                     <A href={RouteName::Login.path().to_string()}>
-                        <span class={format!("{} {}", style::btn, style::btn_ghost)}>"Sign in"</span>
+                        <span class="topbar-auth-btn topbar-auth-btn-ghost">"Sign in"</span>
                     </A>
                     <A href={RouteName::Register.path().to_string()}>
-                        <span class={format!("{} {}", style::btn, style::btn_primary)}>"Get started"</span>
+                        <span class="topbar-auth-btn topbar-auth-btn-primary">"Get started"</span>
                     </A>
                     <DarkModeToggle/>
                 }.into_any(),

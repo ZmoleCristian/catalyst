@@ -1,16 +1,14 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::RouteName;
-
-import_crate_style!(style, "src/views/components/public_shell.module.scss");
 
 #[component]
 pub fn PublicShell(
     #[prop(into)] brand: String,
     #[prop(into, default = String::new())] kicker: String,
     #[prop(into, default = String::new())] logo_src: String,
+    #[prop(optional, into)] class: String,
     topbar_actions: ChildrenFn,
     children: Children,
 ) -> impl IntoView {
@@ -19,31 +17,31 @@ pub fn PublicShell(
         true => {
             let kicker_view = match kicker.is_empty() {
                 true => ().into_any(),
-                false => view! { <span class=style::brand_kicker>{kicker}</span> }.into_any(),
+                false => view! { <span class="public-shell-brand-kicker">{kicker}</span> }.into_any(),
             };
             view! {
-                <span class=style::brand>
+                <span class="public-shell-brand">
                     {kicker_view}
-                    <span class=style::brand_name>{brand}</span>
+                    <span class="public-shell-brand-name">{brand}</span>
                 </span>
             }.into_any()
         }
         false => view! {
-            <img class=style::topbar_logo src=logo_src alt=brand_for_alt/>
+            <img class="public-shell-topbar-logo" src=logo_src alt=brand_for_alt/>
         }.into_any(),
     };
     view! {
-        <div class=style::shell>
-            <header class=style::topbar>
+        <div class=format!("public-shell {class}")>
+            <header class="public-shell-topbar">
                 <A href={RouteName::Welcome.path().to_string()} exact=true>
                     {header_view}
                 </A>
-                <div class=style::topbar_actions>
+                <div class="public-shell-topbar-actions">
                     {topbar_actions()}
                 </div>
             </header>
-            <main class=style::scroll>
-                <div class=style::content>
+            <main class="public-shell-scroll">
+                <div class="public-shell-content">
                     {children()}
                 </div>
             </main>

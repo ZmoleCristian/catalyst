@@ -1,26 +1,24 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
-
-import_crate_style!(style, "src/views/components/auth_card.module.scss");
 
 #[component]
 pub fn AuthCard(
     title: String,
     #[prop(into, default = String::new())] lede: String,
+    #[prop(optional, into)] class: String,
     children: Children,
 ) -> impl IntoView {
     let lede_view = if lede.is_empty() {
         None
     } else {
-        Some(view! { <p class=style::lede>{lede}</p> })
+        Some(view! { <p class="auth-card-lede">{lede}</p> })
     };
     let app_name = crate::cfg().app.name.clone();
     view! {
-        <div class=style::wrap>
-            <div class=style::card>
-                <div class=style::brand>
-                    <span class=style::brand_kicker>{app_name}</span>
-                    <h1 class=style::title>{title}</h1>
+        <div class=format!("auth-card {class}")>
+            <div class="auth-card-card">
+                <div class="auth-card-brand">
+                    <span class="auth-card-brand-kicker">{app_name}</span>
+                    <h1 class="auth-card-title">{title}</h1>
                     {lede_view}
                 </div>
                 {children()}
@@ -30,8 +28,8 @@ pub fn AuthCard(
 }
 
 #[component]
-pub fn AuthCardAlt(children: Children) -> impl IntoView {
+pub fn AuthCardAlt(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
     view! {
-        <p class=style::alt>{children()}</p>
+        <p class=format!("auth-card-alt {class}")>{children()}</p>
     }
 }

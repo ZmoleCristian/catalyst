@@ -2,11 +2,8 @@ use leptos::callback::Callback;
 use leptos::ev::{FocusEvent, MouseEvent};
 use leptos::prelude::*;
 use leptos_router::components::A;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::UserMenuOpen;
-
-import_crate_style!(style, "src/views/components/user_menu.module.scss");
 
 fn use_user_menu_open() -> RwSignal<bool> {
     match use_context::<UserMenuOpen>() {
@@ -16,7 +13,7 @@ fn use_user_menu_open() -> RwSignal<bool> {
 }
 
 #[component]
-pub fn UserMenuRoot(children: Children) -> impl IntoView {
+pub fn UserMenuRoot(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
     let open = RwSignal::new(false);
     provide_context(UserMenuOpen(open));
 
@@ -26,14 +23,14 @@ pub fn UserMenuRoot(children: Children) -> impl IntoView {
     };
 
     view! {
-        <div class=style::wrap data-user-menu="root" on:focusout=on_focusout>
+        <div class=format!("user-menu {class}") data-user-menu="root" on:focusout=on_focusout>
             {children()}
         </div>
     }
 }
 
 #[component]
-pub fn UserMenuTrigger(children: Children) -> impl IntoView {
+pub fn UserMenuTrigger(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
     let open = use_user_menu_open();
     let on_click = move |ev: MouseEvent| {
         ev.prevent_default();
@@ -42,7 +39,7 @@ pub fn UserMenuTrigger(children: Children) -> impl IntoView {
     view! {
         <button
             type="button"
-            class=style::trigger
+            class=format!("user-menu-trigger {class}")
             aria-haspopup="menu"
             aria-expanded=move || open.get().to_string()
             on:click=on_click
@@ -53,11 +50,11 @@ pub fn UserMenuTrigger(children: Children) -> impl IntoView {
 }
 
 #[component]
-pub fn UserMenuPanel(children: Children) -> impl IntoView {
+pub fn UserMenuPanel(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
     let open = use_user_menu_open();
     view! {
         <div
-            class=style::dropdown
+            class=format!("user-menu-dropdown {class}")
             role="menu"
             data-user-menu="panel"
             data-open=move || open.get().to_string()
@@ -68,34 +65,42 @@ pub fn UserMenuPanel(children: Children) -> impl IntoView {
 }
 
 #[component]
-pub fn UserMenuHeader(children: Children) -> impl IntoView {
-    view! { <div class=style::header>{children()}</div> }
+pub fn UserMenuHeader(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
+    view! { <div class=format!("user-menu-header {class}")>{children()}</div> }
 }
 
 #[component]
-pub fn UserMenuLink(#[prop(into)] href: String, children: Children) -> impl IntoView {
+pub fn UserMenuLink(
+    #[prop(into)] href: String,
+    #[prop(optional, into)] class: String,
+    children: Children,
+) -> impl IntoView {
     view! {
         <A href=href>
-            <span class=style::row role="menuitem">{children()}</span>
+            <span class=format!("user-menu-row {class}") role="menuitem">{children()}</span>
         </A>
     }
 }
 
 #[component]
-pub fn UserMenuButton(on_click: Callback<MouseEvent>, children: Children) -> impl IntoView {
+pub fn UserMenuButton(
+    on_click: Callback<MouseEvent>,
+    #[prop(optional, into)] class: String,
+    children: Children,
+) -> impl IntoView {
     let on_md = move |ev: MouseEvent| {
         on_click.run(ev);
     };
     view! {
-        <button type="button" class=style::row role="menuitem" on:mousedown=on_md>
+        <button type="button" class=format!("user-menu-row {class}") role="menuitem" on:mousedown=on_md>
             {children()}
         </button>
     }
 }
 
 #[component]
-pub fn UserMenuDivider() -> impl IntoView {
-    view! { <div class=style::divider/> }
+pub fn UserMenuDivider(#[prop(optional, into)] class: String) -> impl IntoView {
+    view! { <div class=format!("user-menu-divider {class}")/> }
 }
 
 #[cfg(target_arch = "wasm32")]

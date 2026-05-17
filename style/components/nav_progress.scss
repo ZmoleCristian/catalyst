@@ -1,4 +1,4 @@
-.bar {
+.nav-progress {
     position: fixed;
     top: 0;
     left: 0;
@@ -9,29 +9,29 @@
     transform-origin: left center;
 }
 
-.idle {
+.nav-progress-idle {
     display: none;
 }
 
-.pending {
+.nav-progress-pending {
     width: 100%;
     opacity: 1;
-    animation: fill 0.5s ease-out forwards, overrun 1s linear 0.5s infinite;
+    animation: nav-progress-fill 0.5s ease-out forwards, nav-progress-overrun 1s linear 0.5s infinite;
 }
 
-.settled {
+.nav-progress-settled {
     width: 100%;
     transform: scaleX(1);
     opacity: 0;
     transition: opacity 0.2s ease-out;
 }
 
-@keyframes fill {
+@keyframes nav-progress-fill {
     from { transform: scaleX(0); }
     to   { transform: scaleX(1); }
 }
 
-@keyframes overrun {
+@keyframes nav-progress-overrun {
     0%   { opacity: 1; }
     50%  { opacity: 0.4; }
     100% { opacity: 1; }

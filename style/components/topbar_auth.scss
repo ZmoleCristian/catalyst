@@ -1,10 +1,10 @@
-.actions {
+.topbar-auth {
     display: flex;
     align-items: center;
     gap: var(--app-space-sm);
 }
 
-.user_chip {
+.topbar-auth-user-chip {
     display: inline-flex;
     align-items: center;
     gap: var(--app-space-xs);
@@ -16,7 +16,7 @@
     border: 0.0625rem solid var(--app-color-border-subtle);
 }
 
-.btn {
+.topbar-auth-btn {
     display: inline-flex;
     align-items: center;
     padding: var(--app-space-sm) var(--app-space-lg);
@@ -34,7 +34,7 @@
     }
 }
 
-.btn_ghost {
+.topbar-auth-btn-ghost {
     background: transparent;
     border-color: transparent;
     color: var(--app-color-fg-muted);
@@ -45,7 +45,7 @@
     }
 }
 
-.btn_primary {
+.topbar-auth-btn-primary {
     background: var(--app-color-brand);
     color: var(--app-color-bg);
     border-color: transparent;

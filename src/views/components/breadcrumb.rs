@@ -1,24 +1,24 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::leptos::BreadcrumbItem;
 
-import_crate_style!(style, "src/views/components/breadcrumb.module.scss");
-
 #[component]
-pub fn Breadcrumb(items: Vec<BreadcrumbItem>) -> impl IntoView {
+pub fn Breadcrumb(
+    items: Vec<BreadcrumbItem>,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
     let last_idx = items.len().saturating_sub(1);
     view! {
-        <nav class=style::wrap aria-label="breadcrumb">
-            <ol class=style::list>
+        <nav class=format!("breadcrumb {class}") aria-label="breadcrumb">
+            <ol class="breadcrumb-list">
                 {items.into_iter().enumerate().map(|(idx, item)| {
                     let is_last = idx == last_idx;
                     let show_chevron = idx > 0;
                     view! {
-                        <li class=style::item>
+                        <li class="breadcrumb-item">
                             <Show when=move || show_chevron fallback=|| ()>
-                                <span class=style::sep aria-hidden="true">"\u{203A}"</span>
+                                <span class="breadcrumb-sep" aria-hidden="true">"\u{203A}"</span>
                             </Show>
                             {render_crumb(item.clone(), is_last)}
                         </li>
@@ -40,15 +40,14 @@ fn render_crumb(item: BreadcrumbItem, is_last: bool) -> AnyView {
             let href = route.path().to_string();
             view! {
                 <A href=href>
-                    <span class=style::link>{label}</span>
+                    <span class="breadcrumb-link">{label}</span>
                 </A>
             }
             .into_any()
         }
         None => view! {
-            <span class=style::current aria-current="page">{label}</span>
+            <span class="breadcrumb-current" aria-current="page">{label}</span>
         }
         .into_any(),
     }
 }
-

@@ -1,34 +1,31 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::{DocsNavEntry, RouteName};
 use crate::views::components::topbar_auth::TopbarAuth;
 
-import_crate_style!(style, "src/views/components/docs_shell.module.scss");
-
 #[component]
-pub fn DocsShell(children: Children) -> impl IntoView {
+pub fn DocsShell(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
     let entries = vec![
         DocsNavEntry::new(RouteName::Welcome, "Home").exact(),
         DocsNavEntry::new(RouteName::Ui, "UI kit"),
     ];
     let app_name = crate::cfg().app.name.clone();
     view! {
-        <div class=style::shell>
-            <header class=style::topbar>
+        <div class=format!("docs-shell {class}")>
+            <header class="docs-shell-topbar">
                 <A href={RouteName::Welcome.path().to_string()} exact=true>
-                    <span class=style::brand>
-                        <span class=style::brand_kicker>"the rust framework"</span>
-                        <span class=style::brand_name>{app_name}</span>
+                    <span class="docs-shell-brand">
+                        <span class="docs-shell-brand-kicker">"the rust framework"</span>
+                        <span class="docs-shell-brand-name">{app_name}</span>
                     </span>
                 </A>
                 <TopbarAuth/>
             </header>
-            <aside class=style::sidebar>
+            <aside class="docs-shell-sidebar">
                 <DocsNavSection label="Project" entries=entries/>
             </aside>
-            <main class=style::content>
+            <main class="docs-shell-content">
                 {children()}
             </main>
         </div>
@@ -36,18 +33,22 @@ pub fn DocsShell(children: Children) -> impl IntoView {
 }
 
 #[component]
-fn DocsNavSection(label: &'static str, entries: Vec<DocsNavEntry>) -> impl IntoView {
+fn DocsNavSection(
+    label: &'static str,
+    entries: Vec<DocsNavEntry>,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
     view! {
-        <div class=style::nav_section>
-            <h3 class=style::nav_section_label>{label}</h3>
-            <ul class=style::nav_list>
+        <div class=format!("docs-shell-nav-section {class}")>
+            <h3 class="docs-shell-nav-section-label">{label}</h3>
+            <ul class="docs-shell-nav-list">
                 {entries.into_iter().map(|entry| {
                     let DocsNavEntry { route, label, exact } = entry;
                     let href = route.path().to_string();
                     view! {
-                        <li class=style::nav_item>
+                        <li class="docs-shell-nav-item">
                             <A href=href exact=exact>
-                                <span class=style::nav_link>{label}</span>
+                                <span class="docs-shell-nav-link">{label}</span>
                             </A>
                         </li>
                     }

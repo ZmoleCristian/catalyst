@@ -1,4 +1,4 @@
-.shell {
+.public-shell {
     display: grid;
     grid-template-rows: auto 1fr;
     width: 100%;
@@ -7,7 +7,7 @@
     color: var(--app-color-fg);
 }
 
-.topbar {
+.public-shell-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -25,45 +25,45 @@
     }
 }
 
-.brand {
+.public-shell-brand {
     display: flex;
     flex-direction: column;
     gap: var(--app-space-2xs, 0.125rem);
     line-height: 1;
 }
 
-.brand_kicker {
+.public-shell-brand-kicker {
     font-size: var(--app-fs-2xs);
     color: var(--app-color-fg-muted);
     text-transform: uppercase;
     letter-spacing: 0.08em;
 }
 
-.brand_name {
+.public-shell-brand-name {
     font-size: var(--app-fs-xl);
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--app-color-fg);
 }
 
-.topbar_logo {
+.public-shell-topbar-logo {
     display: block;
     height: calc(var(--app-topbar-height) - var(--app-space-xs) * 2);
     width: auto;
 }
 
-.topbar_actions {
+.public-shell-topbar-actions {
     display: flex;
     align-items: center;
     gap: var(--app-space-sm);
 }
 
-.scroll {
+.public-shell-scroll {
     overflow-y: auto;
     min-height: 0;
 }
 
-.content {
+.public-shell-content {
     padding: var(--app-space-2xl) var(--app-space-xl);
     max-width: 80rem;
     width: 100%;

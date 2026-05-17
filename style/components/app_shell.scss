@@ -1,4 +1,4 @@
-.shell {
+.app-shell {
     display: grid;
     grid-template-rows: var(--app-topbar-height) 1fr;
     grid-template-columns: var(--app-sidebar-width) 1fr;
@@ -10,7 +10,7 @@
     background: var(--app-color-page);
 }
 
-.topbar {
+.app-shell-topbar {
     grid-area: topbar;
     position: relative;
     display: flex;
@@ -24,20 +24,20 @@
     z-index: 1;
 }
 
-.topbar_left {
+.app-shell-topbar-left {
     display: flex;
     align-items: center;
     gap: var(--app-space-md);
     min-width: 0;
 }
 
-.topbar_right {
+.app-shell-topbar-right {
     display: flex;
     align-items: center;
     gap: var(--app-space-sm);
 }
 
-.sidebar {
+.app-shell-sidebar {
     grid-area: sidebar;
     position: relative;
     display: flex;
@@ -50,7 +50,7 @@
     overflow-y: auto;
 }
 
-.sidebar::after {
+.app-shell-sidebar::after {
     content: "";
     position: absolute;
     top: 0;
@@ -61,7 +61,7 @@
     pointer-events: none;
 }
 
-.content {
+.app-shell-content {
     grid-area: content;
     display: flex;
     flex-direction: column;
