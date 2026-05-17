@@ -1,7 +1,14 @@
+pub mod bootstrap;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod crank;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod crypto;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod ctx;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod email;
+pub mod log;
+pub mod meltdown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod external_http;
 #[cfg(not(target_arch = "wasm32"))]

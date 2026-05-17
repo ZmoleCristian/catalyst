@@ -199,7 +199,7 @@ fn rule_help(rule: &str) -> &'static str {
         "STRUCTS:22" => concat!(
             "data definitions (`struct`, `enum`) live in src/structs/.\n",
             "    declaring `struct` or `enum` inside a layer dir scatters the data model. move the type to src/structs/<resource>/<file>.rs and import it where needed.\n",
-            "    exempt: src/structs/, src/models/generated/ (codegen'd query-builder structs tied to Diesel internals), src/meltdown.rs, src/ctx.rs, src/crank.rs, src/cata_log.rs, src/bootstrap.rs, src/lib.rs, src/main.rs, src/database/schema.rs.",
+            "    exempt: src/structs/, src/models/generated/ (codegen'd query-builder structs tied to Diesel internals), src/services/vendored/ (framework plumbing types like Ctx/MeltDown/Crank/Bootstrap), src/lib.rs, src/main.rs, src/database/schema.rs.",
         ),
         "TRANSPORT:23" => concat!(
             "http handler signatures must use `Extension(ctx): Extension<Ctx>` — never `State(ctx): State<Ctx>`.\n",
@@ -2184,7 +2184,10 @@ fn is_data_definition_allowed_file(rel: &Path) -> bool {
     if s.starts_with("models/generated/") || s.starts_with("models\\generated\\") {
         return true;
     }
-    matches!(s.as_ref(), "meltdown.rs" | "ctx.rs" | "crank.rs" | "cata_log.rs" | "bootstrap.rs" | "lib.rs" | "main.rs" | "database/schema.rs")
+    if s.starts_with("services/vendored/") || s.starts_with("services\\vendored\\") {
+        return true;
+    }
+    matches!(s.as_ref(), "lib.rs" | "main.rs" | "database/schema.rs")
 }
 
 fn is_struct_or_enum_def(trimmed: &str) -> bool {

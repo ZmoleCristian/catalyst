@@ -1,20 +1,9 @@
 #![recursion_limit = "2048"]
 
-pub mod meltdown;
 pub mod structs;
 pub mod routes;
-
-pub mod cata_log;
-
-pub mod bootstrap;
-
-pub use bootstrap::cfg;
-
-#[cfg(not(target_arch = "wasm32"))]
-pub mod crank;
-
-#[cfg(not(target_arch = "wasm32"))]
-pub mod ctx;
+pub mod services;
+pub mod views;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod database;
@@ -25,9 +14,16 @@ pub mod models;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod routines;
 
-pub mod services;
+pub use services::vendored::bootstrap;
+pub use services::vendored::log as cata_log;
+pub use services::vendored::meltdown;
+pub use bootstrap::cfg;
 
-pub mod views;
+#[cfg(not(target_arch = "wasm32"))]
+pub use services::vendored::crank;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use services::vendored::ctx;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use bootstrap::ignite;

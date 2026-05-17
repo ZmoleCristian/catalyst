@@ -1,17 +1,18 @@
 #![recursion_limit = "2048"]
 
-mod bootstrap;
-mod cata_log;
-mod crank;
-mod ctx;
 mod database;
-mod meltdown;
 mod models;
 mod routines;
+mod routes;
 mod services;
 mod structs;
-mod routes;
 mod views;
+
+pub use services::vendored::bootstrap;
+pub use services::vendored::crank;
+pub use services::vendored::ctx;
+pub use services::vendored::log as cata_log;
+pub use services::vendored::meltdown;
 
 pub use bootstrap::cfg;
 pub use ctx::Ctx;
