@@ -6,7 +6,6 @@ pub mod enums;
 pub mod leptos;
 pub mod list_query;
 pub mod services;
-pub mod users;
 pub mod validators;
 pub mod views;
 
@@ -22,4 +21,3 @@ pub mod middleware;
 pub mod ws;
 
 pub use enums::UserRole;
-pub use users::UserPublic;
