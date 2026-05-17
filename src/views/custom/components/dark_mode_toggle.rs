@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::custom::icons::IconKind;
+use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, Theme};
 use crate::views::vendored::components::Icon;
 use crate::views::vendored::signals::theme::use_theme;

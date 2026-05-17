@@ -5,8 +5,8 @@ use crate::{
     models::auth::{sessions, users as auth_users},
     services::vendored::{crypto, time},
     structs::{
+        auth::{LoginInput, LoginOutput},
         vendored::auth::SessionContext,
-        custom::auth::{LoginInput, LoginOutput},
         UserPublic,
     },
     Ctx,

@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 use stylance::import_crate_style;
 
-use crate::structs::custom::icons::IconKind;
+use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, RouteName, Theme};
 use crate::views::custom::components::dark_mode_toggle::DarkModeToggle;
 use crate::views::custom::components::user_menu::{UserMenuButton, UserMenuDivider, UserMenuHeader, UserMenuLink, UserMenuPanel, UserMenuRoot, UserMenuTrigger};

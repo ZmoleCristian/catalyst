@@ -12,7 +12,7 @@ use crate::{
     meltdown::*,
     routines::auth,
     structs::{
-        custom::auth::{LoginBody, LoginInput, RegisterBody, RegisterInput},
+        auth::{LoginBody, LoginInput, RegisterBody, RegisterInput},
         vendored::auth::SessionContext,
     },
     routes::http::middleware::rate_limit::with_auth_rate_limit,

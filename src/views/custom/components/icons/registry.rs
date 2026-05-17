@@ -1,4 +1,4 @@
-use crate::structs::custom::icons::IconKind;
+use crate::structs::icons::IconKind;
 use crate::views::vendored::components::icon::Iconic;
 
 impl Iconic for IconKind {

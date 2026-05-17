@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::structs::custom::config::UserConfig;
+use crate::structs::config::UserConfig;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct AppConfig {

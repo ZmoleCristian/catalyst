@@ -4,7 +4,7 @@ use leptos_router::components::A;
 use serde_json::json;
 use stylance::import_crate_style;
 
-use crate::structs::custom::icons::IconKind;
+use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{
     AlertKind, BadgeColor, BoolVariant, BreadcrumbItem, Currency, DateFormat, DrawerSide, IconSize, PageLayout, RouteName, SkeletonVariant, StatusKind, StepItem, StepStatus, TabItem,
 };

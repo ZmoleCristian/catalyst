@@ -1,4 +1,4 @@
-use crate::structs::custom::icons::IconKind;
+use crate::structs::icons::IconKind;
 use crate::structs::vendored::UserRole;
 use crate::structs::vendored::leptos::{NavEntry, NavSection};
 

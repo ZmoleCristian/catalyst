@@ -1,7 +1,7 @@
 use catalyst::{
     meltdown::MeltDown,
     routines::auth::{login, register},
-    structs::custom::auth::{LoginInput, RegisterInput},
+    structs::auth::{LoginInput, RegisterInput},
     Ctx,
 };
 use diesel_async::{

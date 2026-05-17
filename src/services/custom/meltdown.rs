@@ -1,4 +1,4 @@
-pub use crate::structs::custom::meltdown::AppProvider;
+pub use crate::structs::meltdown::AppProvider;
 
 use crate::services::vendored::meltdown::{MeltDown, MeltMessageProvider};
 

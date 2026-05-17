@@ -1,6 +1,6 @@
 use crate::meltdown::*;
 use crate::structs::vendored::auth::SessionContext;
-use crate::structs::custom::auth::{LoginInput, RegisterInput};
+use crate::structs::auth::{LoginInput, RegisterInput};
 
 pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
     #[cfg(not(target_arch = "wasm32"))]
@@ -9,7 +9,7 @@ pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
         let ctx = expect_context::<crate::Ctx>();
         let out = crate::routines::auth::login::run(
             &ctx,
-            crate::structs::custom::auth::LoginInput {
+            crate::structs::auth::LoginInput {
                 email: input.email,
                 password: input.password,
             },
@@ -30,7 +30,7 @@ pub async fn do_register(input: RegisterInput) -> Result<SessionContext, MeltDow
         let ctx = expect_context::<crate::Ctx>();
         let out = crate::routines::auth::register::run(
             &ctx,
-            crate::structs::custom::auth::RegisterInput {
+            crate::structs::auth::RegisterInput {
                 email: input.email,
                 password: input.password,
                 first_name: input.first_name,

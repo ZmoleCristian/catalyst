@@ -1,6 +1,6 @@
 use leptos::prelude::*;
 
-use crate::structs::custom::icons::IconKind;
+use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, RouteName};
 use crate::views::vendored::components::{Icon, PageLayout, PageShell};
 

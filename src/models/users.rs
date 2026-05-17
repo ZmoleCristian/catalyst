@@ -1,7 +1,7 @@
 #![allow(unused_imports, dead_code, clippy::needless_borrow)]
 
 use ::diesel::{BoolExpressionMethods, ExpressionMethods, JoinOnDsl, NullableExpressionMethods, PgTextExpressionMethods, QueryDsl};
-use crate::structs::custom::users::{User, UserInsertable};
+use crate::structs::user::{User, UserInsertable};
 
 pub async fn get(
     conn: &mut ::diesel_async::AsyncPgConnection,
