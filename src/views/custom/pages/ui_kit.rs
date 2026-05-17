@@ -6,13 +6,13 @@ use stylance::import_crate_style;
 
 use crate::structs::custom::icons::IconKind;
 use crate::structs::vendored::leptos::{
-    AlertKind, BadgeColor, BoolVariant, BreadcrumbItem, Currency, DateFormat, DrawerSide, FilterDef, IconSize, PageLayout, RouteName, SkeletonVariant, StatusKind, StepItem, StepStatus, TabItem,
+    AlertKind, BadgeColor, BoolVariant, BreadcrumbItem, Currency, DateFormat, DrawerSide, IconSize, PageLayout, RouteName, SkeletonVariant, StatusKind, StepItem, StepStatus, TabItem,
 };
 use crate::structs::vendored::validators::Validate;
 use crate::structs::vendored::views::forms_demo::ContactFormDemo;
 use crate::views::vendored::components::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
 use crate::views::vendored::components::{
-    Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, DarkModeToggle, DocsShell, Drawer, EmptyState, FieldError, FilterBar, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, PageShell, Pagination, Skeleton, SortHeader, StatusDot, Stepper, Tabs, ValidatedInput,
+    Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, DarkModeToggle, DocsShell, Drawer, EmptyState, FieldError, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, PageShell, Skeleton, StatusDot, Stepper, Tabs, ValidatedInput,
 };
 use crate::views::vendored::signals::toast::use_toast;
 
@@ -426,24 +426,11 @@ fn LayoutSection() -> impl IntoView {
         StepItem::new("Invite", StepStatus::Pending),
         StepItem::new("Done", StepStatus::Pending),
     ];
-    let filters = vec![
-        FilterDef::text("name", "Name").with_placeholder("Search by name"),
-        FilterDef::select(
-            "role",
-            "Role",
-            vec![
-                ("admin".to_string(), "Admin".to_string()),
-                ("editor".to_string(), "Editor".to_string()),
-                ("viewer".to_string(), "Viewer".to_string()),
-            ],
-        ),
-        FilterDef::bool("active", "Active"),
-    ];
     view! {
         <section id="layout" class=style::section>
             <header class=style::section_head>
                 <h2 class=style::section_title>"Layout"</h2>
-                <p class=style::section_lede>"Cards, breadcrumbs, tabs, steppers, pagination, filter bars."</p>
+                <p class=style::section_lede>"Cards, breadcrumbs, tabs, steppers."</p>
             </header>
 
             <div class=style::subsection>
@@ -485,19 +472,6 @@ fn LayoutSection() -> impl IntoView {
                 </div>
             </div>
 
-            <div class=style::subsection>
-                <h3 class=style::subsection_title>"Pagination"</h3>
-                <div class=style::demo_panel>
-                    <Pagination total_pages=10 current_page=3/>
-                </div>
-            </div>
-
-            <div class=style::subsection>
-                <h3 class=style::subsection_title>"Filter bar"</h3>
-                <div class=style::demo_panel>
-                    <FilterBar filters=filters/>
-                </div>
-            </div>
         </section>
     }
 }
@@ -575,24 +549,6 @@ fn CellsSection() -> impl IntoView {
                 </div>
             </div>
 
-            <div class=style::subsection>
-                <h3 class=style::subsection_title>"Sort header"</h3>
-                <div class=style::demo_panel>
-                    <table class=style::cell_table>
-                        <thead>
-                            <tr>
-                                <SortHeader col="name" label="Name"/>
-                                <SortHeader col="created" label="Created"/>
-                                <SortHeader col="status" label="Status"/>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td>"Catalyst"</td><td><DateCell value=now format=DateFormat::Short/></td><td><BadgeCell text="Active".to_string() color=BadgeColor::Success/></td></tr>
-                            <tr><td>"Powerplant"</td><td><DateCell value=earlier format=DateFormat::Short/></td><td><BadgeCell text="Pending".to_string() color=BadgeColor::Warning/></td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
         </section>
     }
 }

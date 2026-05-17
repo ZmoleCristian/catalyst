@@ -1,20 +1,20 @@
-use crate::structs::vendored::list_query::sort::Sort;
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ListQuery {
-    pub page: u32,
-    pub page_size: u32,
-    pub sort: Vec<Sort>,
-    pub filter: Vec<(String, String)>,
+use crate::structs::vendored::list_query::Pagination;
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ListQuery<F, S> {
+    pub filter: F,
+    pub sort: S,
+    pub pagination: Pagination,
 }
 
-impl Default for ListQuery {
+impl<F: Default, S: Default> Default for ListQuery<F, S> {
     fn default() -> Self {
         Self {
-            page: 1,
-            page_size: 25,
-            sort: Vec::new(),
-            filter: Vec::new(),
+            filter: F::default(),
+            sort: S::default(),
+            pagination: Pagination::Offset { page: 1, size: 25 },
         }
     }
 }

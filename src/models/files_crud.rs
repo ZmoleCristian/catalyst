@@ -505,7 +505,7 @@ impl FileQueryPaginated {
 
 impl ::std::future::IntoFuture for FileQueryPaginated {
     type Output = ::std::result::Result<
-        crate::structs::list_query::ListResponse<File>,
+        crate::structs::vendored::list_query::Page<File>,
         crate::meltdown::MeltDown,
     >;
     type IntoFuture =
@@ -523,12 +523,12 @@ impl ::std::future::IntoFuture for FileQueryPaginated {
                 .select(<File as ::diesel::SelectableHelper<::diesel::pg::Pg>>::as_select())
                 .load::<File>(&mut conn)
                 .await?;
-            let total = items.len() as u64;
-            Ok(crate::structs::list_query::ListResponse::new(
+            let total = items.len() as i64;
+            Ok(crate::structs::vendored::list_query::Page::offset(
                 items,
+                total,
                 self.page,
                 self.page_size,
-                total,
             ))
         })
     }

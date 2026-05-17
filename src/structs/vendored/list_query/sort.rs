@@ -1,9 +1,16 @@
 use serde::{Deserialize, Serialize};
 
-use crate::structs::vendored::list_query::direction::SortDirection;
+use crate::structs::vendored::derives::SortFields;
+use crate::structs::vendored::list_query::SortDir;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Sort {
-    pub column: String,
-    pub direction: SortDirection,
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Sort<T: SortFields> {
+    pub field: T::Field,
+    pub dir: SortDir,
+}
+
+impl<T: SortFields> Sort<T> {
+    pub const fn new(field: T::Field, dir: SortDir) -> Self {
+        Self { field, dir }
+    }
 }
