@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use crate::views::custom::components::{topbar_auth_actions, AppNav, AppShell};
+use crate::views::components::{topbar_auth_actions, AppNav, AppShell};
 use crate::views::vendored::components::PageTitle;
 
 #[component]

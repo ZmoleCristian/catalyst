@@ -8,13 +8,13 @@ use stylance::import_crate_style;
 
 use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, RouteName, Theme};
-use crate::views::custom::components::dark_mode_toggle::DarkModeToggle;
-use crate::views::custom::components::user_menu::{UserMenuButton, UserMenuDivider, UserMenuHeader, UserMenuLink, UserMenuPanel, UserMenuRoot, UserMenuTrigger};
+use crate::views::components::dark_mode_toggle::DarkModeToggle;
+use crate::views::components::user_menu::{UserMenuButton, UserMenuDivider, UserMenuHeader, UserMenuLink, UserMenuPanel, UserMenuRoot, UserMenuTrigger};
 use crate::views::vendored::components::icon::Icon;
 use crate::views::vendored::signals::session::use_session;
 use crate::views::vendored::signals::theme::use_theme;
 
-import_crate_style!(style, "src/views/custom/components/topbar_auth.module.scss");
+import_crate_style!(style, "src/views/components/topbar_auth.module.scss");
 
 pub fn topbar_auth_actions() -> ChildrenFn {
     Arc::new(|| view! { <TopbarAuth/> }.into_any())

@@ -3,11 +3,11 @@ use stylance::import_crate_style;
 
 use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{AlertKind, BadgeColor, Currency, IconSize, PageLayout, StatusKind};
-use crate::views::custom::components::DefaultAppShell;
+use crate::views::components::DefaultAppShell;
 use crate::views::vendored::components::cells::{BadgeCell, MoneyCell, RelativeDateCell};
 use crate::views::vendored::components::{Alert, AuthGuard, AuthGuardMode, Card, CardTitle, Icon, PageShell, StatusDot};
 
-import_crate_style!(style, "src/views/custom/pages/dashboard.module.scss");
+import_crate_style!(style, "src/views/pages/dashboard.module.scss");
 
 #[component]
 pub fn DashboardPage() -> impl IntoView {

@@ -11,13 +11,13 @@ use crate::structs::vendored::leptos::{
 use crate::structs::vendored::validators::Validate;
 use crate::structs::vendored::views::forms_demo::ContactFormDemo;
 use crate::views::vendored::components::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
-use crate::views::custom::components::{Breadcrumb, DarkModeToggle, DocsShell};
+use crate::views::components::{Breadcrumb, DarkModeToggle, DocsShell};
 use crate::views::vendored::components::{
     Alert, AvatarCell, Card, CardTitle, ConfirmDialog, Drawer, EmptyState, FieldError, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, PageShell, Skeleton, StatusDot, Stepper, Tabs, ValidatedInput,
 };
 use crate::views::vendored::signals::toast::use_toast;
 
-import_crate_style!(style, "src/views/custom/pages/ui_kit.module.scss");
+import_crate_style!(style, "src/views/pages/ui_kit.module.scss");
 
 #[component]
 pub fn UiKitPage() -> impl IntoView {

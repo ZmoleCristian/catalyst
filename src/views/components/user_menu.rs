@@ -6,7 +6,7 @@ use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::UserMenuOpen;
 
-import_crate_style!(style, "src/views/custom/components/user_menu.module.scss");
+import_crate_style!(style, "src/views/components/user_menu.module.scss");
 
 fn use_user_menu_open() -> RwSignal<bool> {
     match use_context::<UserMenuOpen>() {

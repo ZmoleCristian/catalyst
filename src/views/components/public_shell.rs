@@ -4,7 +4,7 @@ use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::RouteName;
 
-import_crate_style!(style, "src/views/custom/components/public_shell.module.scss");
+import_crate_style!(style, "src/views/components/public_shell.module.scss");
 
 #[component]
 pub fn PublicShell(

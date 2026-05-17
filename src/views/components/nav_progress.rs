@@ -4,7 +4,7 @@ use stylance::import_crate_style;
 
 use crate::views::vendored::signals::nav::{schedule_idle, use_nav_store, NavState};
 
-import_crate_style!(style, "src/views/custom/components/nav_progress.module.scss");
+import_crate_style!(style, "src/views/components/nav_progress.module.scss");
 
 #[component]
 pub fn NavProgress() -> impl IntoView {

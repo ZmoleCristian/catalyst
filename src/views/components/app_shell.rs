@@ -3,7 +3,7 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-import_crate_style!(style, "src/views/custom/components/app_shell.module.scss");
+import_crate_style!(style, "src/views/components/app_shell.module.scss");
 
 fn empty_slot() -> ChildrenFn {
     Arc::new(|| ().into_any())

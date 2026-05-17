@@ -3,11 +3,11 @@ use stylance::import_crate_style;
 
 use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, PageLayout};
-use crate::views::custom::components::DefaultAppShell;
+use crate::views::components::DefaultAppShell;
 use crate::views::vendored::components::Skeleton;
 use crate::views::vendored::components::{AuthGuard, AuthGuardMode, Card, CardTitle, Icon, PageShell};
 
-import_crate_style!(style, "src/views/custom/pages/admin.module.scss");
+import_crate_style!(style, "src/views/pages/admin.module.scss");
 
 #[component]
 pub fn AdminPage() -> impl IntoView {

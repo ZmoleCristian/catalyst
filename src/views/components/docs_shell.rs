@@ -3,9 +3,9 @@ use leptos_router::components::A;
 use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::{DocsNavEntry, RouteName};
-use crate::views::custom::components::topbar_auth::TopbarAuth;
+use crate::views::components::topbar_auth::TopbarAuth;
 
-import_crate_style!(style, "src/views/custom/components/docs_shell.module.scss");
+import_crate_style!(style, "src/views/components/docs_shell.module.scss");
 
 #[component]
 pub fn DocsShell(children: Children) -> impl IntoView {

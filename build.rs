@@ -203,7 +203,7 @@ fn rule_help(rule: &str) -> &'static str {
         "ERROR:30" => concat!(
             ".user_message() formats the human-facing string. that's a transport/views concern.\n",
             "    allowed in: src/routes/, src/views/, src/services/meltdown.rs (provider self-routing), tests/.\n",
-            "    banned in: src/models/, src/routines/, src/services/vendored/, src/services/ (non-custom-meltdown.rs), src/structs/. lower layers propagate with ? — they don't render for humans.",
+            "    banned in: src/models/, src/routines/, src/services/vendored/, src/services/ (non-meltdown.rs), src/structs/. lower layers propagate with ? — they don't render for humans.",
         ),
         "ERROR:31" => concat!(
             "register_provider(Box::new(AppProvider)) MUST be called at boot.\n",
@@ -211,7 +211,7 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "ERROR:32" => concat!(
             "`MeltType::Custom(\"inline_str\")` bypasses the MeltKind sealed-newtype catalogue.\n",
-            "    use `MeltType::Custom(crate::services::custom::meltdown::FOO)` where `FOO` is a `MeltKind` const declared via `MeltKind::declare(\"foo\")` in services/meltdown.rs.",
+            "    use `MeltType::Custom(crate::services::meltdown::FOO)` where `FOO` is a `MeltKind` const declared via `MeltKind::declare(\"foo\")` in services/meltdown.rs.",
         ),
         "DEAD:21" => concat!(
             "every form of comment (//, ///, //!, /* */, /** */, /*! */) is banned in src/.\n",
@@ -242,7 +242,7 @@ fn rule_help(rule: &str) -> &'static str {
             "    use rem-scaled tokens (`var(--app-space-*)`, `var(--app-fs-*)`) instead. allowed exceptions: `0.0625rem` hairlines and `@media` query breakpoints.",
         ),
         "LEPTOS:4" => concat!(
-            "every page component (file under src/views/custom/pages/) must wrap its top-level `view!` in `<PageShell layout=...>`.\n",
+            "every page component (file under src/views/pages/) must wrap its top-level `view!` in `<PageShell layout=...>`.\n",
             "    pages own no chrome — the shell does. add `<PageShell layout=PageLayout::Cards>...</PageShell>` (or wrap inside `<AuthGuard>` for protected pages).",
         ),
         "LEPTOS:5" => concat!(
@@ -274,9 +274,9 @@ fn rule_help(rule: &str) -> &'static str {
             "    fix: use `font-size: var(--app-fs-md)` (or any other `--app-fs-*` token) or `font-size: inherit`.",
         ),
         "LEPTOS:11" => concat!(
-            "`icondata::` or `leptos_icons::` outside src/views/custom/components/icons/ bypasses the icon registry.\n",
-            "    every icon must come through the user-owned `IconKind` enum so usage is auditable + consistent. add a variant in src/structs/custom/icons/icon_kind.rs and wire it in src/views/custom/components/icons/registry.rs, then render via `<Icon kind=IconKind::Foo/>`.\n",
-            "    exempt: src/views/custom/components/icons/, src/views/vendored/components/icon.rs (the trait declaration site).",
+            "`icondata::` or `leptos_icons::` outside src/views/components/icons/ bypasses the icon registry.\n",
+            "    every icon must come through the user-owned `IconKind` enum so usage is auditable + consistent. add a variant in src/structs/icons/icon_kind.rs and wire it in src/views/components/icons/registry.rs, then render via `<Icon kind=IconKind::Foo/>`.\n",
+            "    exempt: src/views/components/icons/, src/views/vendored/components/icon.rs (the trait declaration site).",
         ),
         "TESTS:1" => concat!(
             "no inline `#[cfg(test)] mod tests` blocks under src/.\n",
@@ -442,7 +442,7 @@ fn verify_layer_resolver_invariants() {
         ("routines/auth/mod.rs", &["crate", "routines", "auth"]),
         ("routines.rs", &["crate", "routines"]),
         ("models/auth/users.rs", &["crate", "models", "auth", "users"]),
-        ("views/custom/pages/welcome.rs", &["crate", "views", "custom", "pages", "welcome"]),
+        ("views/pages/welcome.rs", &["crate", "views", "pages", "welcome"]),
     ];
     for (rel, expected) in cases_mp {
         let got = module_path_for_rel(&PathBuf::from(rel));
@@ -2505,7 +2505,7 @@ fn leptos_line_has_px_unit(line: &str) -> bool {
 }
 
 fn check_leptos_page_shell_required(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "views/custom/pages/") {
+    if !path_under(rel, "views/pages/") {
         return;
     }
     let file_name = rel.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
@@ -2581,7 +2581,7 @@ fn line_declares_page_component(trimmed: &str) -> bool {
 }
 
 fn check_leptos_icondata_outside_registry(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if path_under(rel, "views/custom/components/icons/") {
+    if path_under(rel, "views/components/icons/") {
         return;
     }
     if rel.ends_with("views/vendored/components/icon.rs") {

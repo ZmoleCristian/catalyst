@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-import_crate_style!(style, "src/views/custom/components/auth_card.module.scss");
+import_crate_style!(style, "src/views/components/auth_card.module.scss");
 
 #[component]
 pub fn AuthCard(

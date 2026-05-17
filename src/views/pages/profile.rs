@@ -3,11 +3,11 @@ use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::{AvatarSize, BadgeColor, ButtonKind, PageLayout};
 use crate::views::vendored::components::cells::BadgeCell;
-use crate::views::custom::components::DefaultAppShell;
+use crate::views::components::DefaultAppShell;
 use crate::views::vendored::components::{AuthGuard, AuthGuardMode, AvatarCell, Button, Card, CardTitle, PageShell};
 use crate::views::vendored::signals::session::use_session;
 
-import_crate_style!(style, "src/views/custom/pages/profile.module.scss");
+import_crate_style!(style, "src/views/pages/profile.module.scss");
 
 #[component]
 pub fn ProfilePage() -> impl IntoView {

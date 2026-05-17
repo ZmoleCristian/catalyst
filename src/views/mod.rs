@@ -1,2 +1,3 @@
-pub mod custom;
+pub mod components;
+pub mod pages;
 pub mod vendored;

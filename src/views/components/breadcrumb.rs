@@ -4,7 +4,7 @@ use stylance::import_crate_style;
 
 pub use crate::structs::vendored::leptos::BreadcrumbItem;
 
-import_crate_style!(style, "src/views/custom/components/breadcrumb.module.scss");
+import_crate_style!(style, "src/views/components/breadcrumb.module.scss");
 
 #[component]
 pub fn Breadcrumb(items: Vec<BreadcrumbItem>) -> impl IntoView {

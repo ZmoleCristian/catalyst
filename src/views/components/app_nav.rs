@@ -3,7 +3,7 @@ use leptos_router::hooks::use_location;
 
 use crate::structs::vendored::auth::SessionContext;
 use crate::structs::vendored::leptos::{IconSize, NavEntry, NavSection};
-use crate::views::custom::components::nav_inventory::NAV_INVENTORY;
+use crate::views::components::nav_inventory::NAV_INVENTORY;
 use crate::views::vendored::components::Icon;
 use crate::views::vendored::signals::session::use_session;
 

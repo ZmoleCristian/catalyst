@@ -3,10 +3,10 @@ use stylance::import_crate_style;
 
 use crate::structs::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, PageLayout, RouteName};
-use crate::views::custom::components::DocsShell;
+use crate::views::components::DocsShell;
 use crate::views::vendored::components::{Icon, PageShell};
 
-import_crate_style!(style, "src/views/custom/pages/welcome.module.scss");
+import_crate_style!(style, "src/views/pages/welcome.module.scss");
 
 #[component]
 pub fn WelcomePage() -> impl IntoView {
