@@ -4,11 +4,8 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use serde::Serialize;
 use serde_json::{to_value, Value};
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::views::builders::{StatBuilder, StatField, StatFormatter};
-
-import_crate_style!(style, "src/views/vendored/builders/stat.module.scss");
 
 const DEFAULT_EMPTY_TEXT: &str = "No stats.";
 
@@ -85,10 +82,10 @@ where
             _other => return render_empty(&self.empty_text),
         };
 
-        let grid_class = merge_class(style::grid, self.class_grid.as_deref());
-        let card_class = merge_class(style::card, self.class_card.as_deref());
-        let label_class = merge_class(style::label, self.class_label.as_deref());
-        let value_class = merge_class(style::value, self.class_value.as_deref());
+        let grid_class = merge_class("stat-grid", self.class_grid.as_deref());
+        let card_class = merge_class("stat-card", self.class_card.as_deref());
+        let label_class = merge_class("stat-label", self.class_label.as_deref());
+        let value_class = merge_class("stat-value", self.class_value.as_deref());
 
         let formatters = self.formatters.clone();
 
@@ -137,8 +134,7 @@ fn fallback_value(value: &Value) -> AnyView {
 
 fn render_empty(message: &str) -> AnyView {
     let msg = message.to_string();
-    let cls = style::empty.to_string();
-    view! { <p class=cls>{msg}</p> }.into_any()
+    view! { <p class="stat-empty">{msg}</p> }.into_any()
 }
 
 fn merge_class(base: &str, extra: Option<&str>) -> String {

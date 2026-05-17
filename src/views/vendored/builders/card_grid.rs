@@ -2,15 +2,12 @@ use std::future::Future;
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::meltdown::MeltDown;
 use crate::structs::vendored::list_query::{ListQuery, Page, Pagination};
 pub use crate::structs::vendored::views::builders::{
     CardGridBuilder, CardGridFetcher, CardGridRender,
 };
-
-import_crate_style!(style, "src/views/vendored/builders/card_grid.module.scss");
 
 impl<T, F, S> CardGridBuilder<T, F, S>
 where
@@ -90,21 +87,21 @@ where
             }
         });
 
-        let grid_class = format!("{} {}", style::grid, grid_class);
+        let grid_class = format!("card-grid-grid {}", grid_class);
         let render_arc = render.clone();
 
         view! {
             <div class=grid_class.clone()>
-                <Suspense fallback=move || view! { <div class=style::skeleton>"Loading..."</div> }>
+                <Suspense fallback=move || view! { <div class="card-grid-skeleton">"Loading..."</div> }>
                     {move || {
                         let render_arc = render_arc.clone();
                         match resource.get() {
                             None => ().into_any(),
                             Some(result) => match result.take() {
-                                Err(err) => view! { <div class=style::error>{err.to_string()}</div> }.into_any(),
+                                Err(err) => view! { <div class="card-grid-error">{err.to_string()}</div> }.into_any(),
                                 Ok(page_result) => {
                                     if page_result.items.is_empty() {
-                                        return view! { <div class=style::empty>"No items."</div> }.into_any();
+                                        return view! { <div class="card-grid-empty">"No items."</div> }.into_any();
                                     }
                                     let cards = page_result
                                         .items

@@ -2,7 +2,6 @@ use std::future::Future;
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::views::builders::{
     CellAlign, Col, ColRender, RowClassFn, TableBuilder, TableFetcher,
@@ -11,8 +10,6 @@ pub use crate::structs::vendored::views::builders::{
 use crate::meltdown::MeltDown;
 use crate::structs::vendored::derives::{EnumIter, SortFields};
 use crate::structs::vendored::list_query::{ListQuery, Page, Pagination, Sort, SortDir};
-
-import_crate_style!(style, "src/views/vendored/builders/table.module.scss");
 
 impl<T> Col<T>
 where
@@ -134,8 +131,8 @@ where
         let body_row_class = row_class.clone();
 
         view! {
-            <table class=style::table>
-                <thead class=style::thead>
+            <table class="table">
+                <thead class="table-thead">
                     <tr>
                         {move || {
                             let s = sort_rw.get();
@@ -148,7 +145,7 @@ where
                 </thead>
                 <tbody>
                     <Suspense fallback=move || view! {
-                        <tr><td colspan="99" class=style::skeleton>"Loading..."</td></tr>
+                        <tr><td colspan="99" class="table-skeleton">"Loading..."</td></tr>
                     }>
                         {move || {
                             let cols_for_body = body_cols.clone();
@@ -157,12 +154,12 @@ where
                                 None => ().into_any(),
                                 Some(result) => match result.take() {
                                     Err(err) => view! {
-                                        <tr><td colspan="99" class=style::error>{err.to_string()}</td></tr>
+                                        <tr><td colspan="99" class="table-error">{err.to_string()}</td></tr>
                                     }.into_any(),
                                     Ok(page_result) => {
                                         if page_result.items.is_empty() {
                                             return view! {
-                                                <tr><td colspan="99" class=style::empty>"No items."</td></tr>
+                                                <tr><td colspan="99" class="table-empty">"No items."</td></tr>
                                             }.into_any();
                                         }
                                         page_result
@@ -190,7 +187,7 @@ fn header_cell<T: SortFields + Send + Sync + 'static>(
 ) -> AnyView {
     let label = col.label.clone();
     let align = align_class(col.align);
-    let header_class = format!("{} {}", style::th, align);
+    let header_class = format!("table-th {}", align);
 
     match col.sort_field {
         None => view! { <th class=header_class>{label}</th> }.into_any(),
@@ -202,7 +199,7 @@ fn header_cell<T: SortFields + Send + Sync + 'static>(
                 },
                 false => "",
             };
-            let cls = format!("{} {}", header_class, style::th_sortable);
+            let cls = format!("{} table-th-sortable", header_class);
             view! {
                 <th
                     class=cls
@@ -230,12 +227,12 @@ fn body_row<T: SortFields>(
     row_class: &RowClassFn<T>,
 ) -> AnyView {
     let cls = (row_class)(row);
-    let tr_class = format!("{} {}", style::tr, cls);
+    let tr_class = format!("table-tr {}", cls);
     let cells = columns
         .iter()
         .map(|col| {
             let align = align_class(col.align);
-            let td_class = format!("{} {}", style::td, align);
+            let td_class = format!("table-td {}", align);
             let rendered = (col.render)(row);
             view! { <td class=td_class>{rendered}</td> }.into_any()
         })
@@ -245,9 +242,9 @@ fn body_row<T: SortFields>(
 
 fn align_class(a: CellAlign) -> &'static str {
     match a {
-        CellAlign::Start => style::align_start,
-        CellAlign::Center => style::align_center,
-        CellAlign::End => style::align_end,
+        CellAlign::Start => "table-align-start",
+        CellAlign::Center => "table-align-center",
+        CellAlign::End => "table-align-end",
     }
 }
 

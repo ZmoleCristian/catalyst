@@ -6,11 +6,8 @@ use leptos::prelude::*;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{Map, Number, Value};
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::views::builders::{FieldMeta, FormBuilder, FormPlanEntry, InputKind};
-
-import_crate_style!(style, "src/views/vendored/builders/form.module.scss");
 
 const PASSWORD_HIDE_SUFFIXES: &[&str] = &["password", "pwd", "_hash"];
 const DATETIME_SUFFIXES: &[&str] = &["_at", "_on"];
@@ -132,9 +129,9 @@ where
         let bool_signals_for_submit = bool_signals.clone();
         let on_submit_cb = self.on_submit.clone();
 
-        let form_class = compose_class(style::form, &self.class_form);
-        let field_class = compose_class(style::field, &self.class_field);
-        let submit_class = compose_class(style::submit, &self.class_submit);
+        let form_class = compose_class("form", &self.class_form);
+        let field_class = compose_class("form-field", &self.class_field);
+        let submit_class = compose_class("form-submit", &self.class_submit);
 
         let submit_label = self.submit_label.clone();
 

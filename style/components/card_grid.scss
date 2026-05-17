@@ -1,18 +1,18 @@
-.grid {
+.card-grid-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
     gap: var(--app-space-lg);
 }
 
-.skeleton,
-.empty,
-.error {
+.card-grid-skeleton,
+.card-grid-empty,
+.card-grid-error {
     grid-column: 1 / -1;
     padding: var(--app-space-xl);
     text-align: center;
     color: var(--app-color-fg-muted);
 }
 
-.error {
+.card-grid-error {
     color: var(--app-color-danger);
 }

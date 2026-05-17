@@ -4,11 +4,8 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use serde::Serialize;
 use serde_json::{to_value, Value};
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::views::builders::{DetailBuilder, DetailFormatter};
-
-import_crate_style!(style, "src/views/vendored/builders/detail.module.scss");
 
 const DEFAULT_EMPTY_TEXT: &str = "No details.";
 
@@ -88,9 +85,9 @@ where
             return render_empty(&self.empty_text);
         }
 
-        let card_class = merge_class(style::card, self.class_card.as_deref());
-        let label_class = merge_class(style::label, self.class_label.as_deref());
-        let value_class = merge_class(style::value, self.class_value.as_deref());
+        let card_class = merge_class("detail-card", self.class_card.as_deref());
+        let label_class = merge_class("detail-label", self.class_label.as_deref());
+        let value_class = merge_class("detail-value", self.class_value.as_deref());
 
         let labels = self.labels.clone();
         let formatters = self.formatters.clone();
@@ -132,8 +129,7 @@ fn fallback_value(value: &Value) -> AnyView {
 
 fn render_empty(message: &str) -> AnyView {
     let msg = message.to_string();
-    let cls = style::empty.to_string();
-    view! { <p class=cls>{msg}</p> }.into_any()
+    view! { <p class="detail-empty">{msg}</p> }.into_any()
 }
 
 fn merge_class(base: &str, extra: Option<&str>) -> String {

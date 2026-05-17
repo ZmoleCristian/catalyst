@@ -1,11 +1,8 @@
 use leptos::prelude::*;
 use serde::Serialize;
 use serde_json::{to_value, Value};
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::views::builders::SelectBuilder;
-
-import_crate_style!(style, "src/views/vendored/builders/select.module.scss");
 
 const DEFAULT_EMPTY_TEXT: &str = "No options.";
 
@@ -72,8 +69,8 @@ where
             Err(err) => return render_empty(&format!("render error: {}", err)),
         };
 
-        let select_class = merge_class(style::select, self.class_select.as_deref());
-        let option_class = merge_class(style::option, self.class_option.as_deref());
+        let select_class = merge_class("select", self.class_select.as_deref());
+        let option_class = merge_class("select-option", self.class_option.as_deref());
         let label_field = self.label_field.clone();
         let value_field = self.value_field.clone();
 
@@ -149,8 +146,7 @@ fn value_to_string(value: &Value) -> String {
 
 fn render_empty(message: &str) -> AnyView {
     let msg = message.to_string();
-    let cls = style::empty.to_string();
-    view! { <p class=cls>{msg}</p> }.into_any()
+    view! { <p class="select-empty">{msg}</p> }.into_any()
 }
 
 fn merge_class(base: &str, extra: Option<&str>) -> String {

@@ -3,11 +3,8 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use serde::Serialize;
 use serde_json::{to_value, Value};
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::views::builders::{ListBuilder, ListItemTemplate, ListType};
-
-import_crate_style!(style, "src/views/vendored/builders/list.module.scss");
 
 const DEFAULT_EMPTY_TEXT: &str = "No items.";
 
@@ -61,17 +58,17 @@ where
 
     pub fn into_view(self) -> AnyView {
         if self.items.is_empty() {
-            return render_empty(&self.empty_text, merge_class(style::empty, None));
+            return render_empty(&self.empty_text, merge_class("list-empty", None));
         }
 
         let serialized: Result<Vec<Value>, serde_json::Error> = self.items.iter().map(to_value).collect();
         let rows = match serialized {
             Ok(rs) => rs,
-            Err(err) => return render_empty(&format!("render error: {}", err), merge_class(style::empty, None)),
+            Err(err) => return render_empty(&format!("render error: {}", err), merge_class("list-empty", None)),
         };
 
-        let list_class = merge_class(style::list, self.class_list.as_deref());
-        let item_class = merge_class(style::item, self.class_item.as_deref());
+        let list_class = merge_class("list", self.class_list.as_deref());
+        let item_class = merge_class("list-item", self.class_item.as_deref());
 
         let template = self.item_template.clone();
         let ignore = self.ignore.clone();
