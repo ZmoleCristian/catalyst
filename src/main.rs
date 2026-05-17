@@ -5,7 +5,6 @@ mod cata_log;
 mod crank;
 mod ctx;
 mod database;
-mod flows;
 mod meltdown;
 mod models;
 mod routines;

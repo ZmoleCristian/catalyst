@@ -51,7 +51,7 @@ const ERR_DEFAULT_VALUES: &[&str] = &[
     "=> Ok(Default::default())",
 ];
 
-const LAYER_NAMES: &[&str] = &["transport", "flows", "routines", "models", "services", "database", "structs"];
+const LAYER_NAMES: &[&str] = &["transport", "routines", "models", "services", "database", "structs"];
 
 struct Hit {
     rule: &'static str,
@@ -84,9 +84,6 @@ fn category_for(rule: &str) -> &'static str {
     if rule.starts_with("LEPTOS:") {
         return "LEPTOS";
     }
-    if rule.starts_with("FLOW:") {
-        return "FLOW";
-    }
     if rule.starts_with("TESTS:") {
         return "TESTS";
     }
@@ -102,11 +99,10 @@ fn category_spirit(cat: &str) -> &'static str {
         "ERROR" => "propagate or crash. there is no third option. if an operation failed, the caller must know.",
         "TYPE" => "the type signature is the contract. if the error type is erased, the contract is worthless.",
         "DEAD" => "code that isn't serving the program right now is noise. noise misleads. delete it.",
-        "LAYER" => "the chain is law. transport → flow → routine → models/services → database. only models reach the basement. you may import down, never up, never sideways across siblings.",
+        "LAYER" => "the chain is law. transport → routine → models/services → database. only models reach the basement. you may import down, never up, never sideways across siblings.",
         "STRUCTS" => "data shapes belong in src/structs/. behavior layers are for behavior; defining types inline scatters the data model and gives codegen one more place to look.",
         "TRANSPORT" => "every http handler runs through `request_ctx_middleware`, which builds a per-request `Ctx` (with session loaded if a token was sent) and inserts it as `Extension<Ctx>`. handlers MUST extract `Extension<Ctx>` so `ctx.require_session()` sees the loaded session. `State<Ctx>` returns the global anonymous ctx — silently fails auth.",
         "LEPTOS" => "the leptos UI is the BE's dumb relayer. styling lives in tokens + module scss; pages wear PageShell. inline styles, hex colors, raw px, and naked page bodies are drift — caught here before they spread.",
-        "FLOW" => "every flow declares its retry policy explicitly via a `Crank::*` invocation. convention without enforcement decays. the crank is the contract — written, not assumed.",
         "TESTS" => "tests live under tests/ as integration tests. exercising the public API forces the code to expose seams that real callers need; reaching into private helpers via super::* lets implementations rot behind a green test suite.",
         "LOG" => "views are display-only. errors render via signals or toasts; logging belongs at the surface (transport / fuses / explicit spawn site). a log call inside a view component runs on both SSR and wasm, double-counts, and leaks user-facing strings into ops dashboards.",
         _ => "",
@@ -154,38 +150,33 @@ fn rule_help(rule: &str) -> &'static str {
             "    either implement it now or remove the function. half-built code that compiles is worse than missing code.",
         ),
         "LAYER:11" => concat!(
-            "transport is the thin entry point. it calls flows ONLY.\n",
-            "    forbidden imports under src/transport/: crate::routines, crate::models, crate::services, crate::database.\n",
-            "    one handler → one flow call → response. no shortcuts, no business branching.",
-        ),
-        "LAYER:12" => concat!(
-            "flows compose routines under a Crank policy. they are the capability inventory.\n",
-            "    forbidden imports under src/flows/: crate::models, crate::services, crate::database, crate::transport, crate::flows.\n",
-            "    no flow → flow either: shared work belongs in a routine, not in another flow.",
+            "transport is the thin entry point. it calls routines for business logic; Crank is inlined here at call sites that genuinely need retry.\n",
+            "    forbidden imports under src/transport/: crate::models, crate::services, crate::database.\n",
+            "    one handler → routine call(s) → response. no SQL, no service adapters touched directly.",
         ),
         "LAYER:13" => concat!(
             "routines are atomic capabilities. they call models and services for ONE business action.\n",
-            "    forbidden imports under src/routines/: crate::database, crate::flows, crate::transport, crate::routines.\n",
-            "    no routine → routine: chained ops are flows. no direct database: DB ops go through models, conn handed in via &Ctx.",
+            "    forbidden imports under src/routines/: crate::database, crate::transport.\n",
+            "    DB ops go through models, conn handed in via &Ctx. Crank inline is allowed for retry-needing external calls.",
         ),
         "LAYER:14" => concat!(
             "models are the only layer that talks to database. SQL lives here.\n",
-            "    forbidden imports under src/models/: crate::services, crate::routines, crate::flows, crate::transport.\n",
+            "    forbidden imports under src/models/: crate::services, crate::routines, crate::transport.\n",
             "    take a Connection or transaction handle, run queries, return Result<T, MeltDown>.",
         ),
         "LAYER:15" => concat!(
             "services are stateless single-shot adapters: crypto, email, storage, external HTTP.\n",
-            "    forbidden imports under src/services/: crate::database, crate::models, crate::routines, crate::flows, crate::transport.\n",
-            "    no retry — that's the flow's job. structs only.",
+            "    forbidden imports under src/services/: crate::database, crate::models, crate::routines, crate::transport.\n",
+            "    no retry — that's the caller's job. structs only.",
         ),
         "LAYER:16" => concat!(
             "database is the basement: pool, migrations, schema.\n",
-            "    forbidden imports under src/database/: crate::models, crate::services, crate::routines, crate::flows, crate::transport.\n",
+            "    forbidden imports under src/database/: crate::models, crate::services, crate::routines, crate::transport.\n",
             "    structs only.",
         ),
         "LAYER:17" => concat!(
             "structs are inert data definitions. they depend on nothing inside the crate.\n",
-            "    forbidden imports under src/structs/: crate::transport, crate::flows, crate::routines, crate::models, crate::services, crate::database.\n",
+            "    forbidden imports under src/structs/: crate::transport, crate::routines, crate::models, crate::services, crate::database.\n",
             "    stdlib + external crates only.",
         ),
         "ERROR:18" => concat!(
@@ -265,11 +256,6 @@ fn rule_help(rule: &str) -> &'static str {
             "    every icon must come through the user-owned `IconKind` enum so usage is auditable + consistent. add a variant in src/structs/custom/icons/icon_kind.rs and wire it in src/views/components/custom/icons/registry.rs, then render via `<Icon kind=IconKind::Foo/>`.\n",
             "    exempt: src/views/components/custom/icons/, src/views/components/vendored/icon.rs (the trait declaration site).",
         ),
-        "FLOW:24" => concat!(
-            "every `pub async fn run(...)` under src/flows/ must invoke `Crank::*` somewhere in its body — `Crank::none()`, `Crank::backoff(...)`, `Crank::fixed(...)`, or `Crank::new(...)`.\n",
-            "    SPEC_FLOWS: a flow's retry policy is part of its contract; `Crank::none()` means \"this op is non-idempotent or single-shot — don't retry\" and is just as much a declaration as `backoff(...)`.\n",
-            "    fix: pick the right policy and wrap the routine call: `Crank::none().run(|| routines::<x>::run(ctx, args)).await`.",
-        ),
         "TESTS:1" => concat!(
             "no inline `#[cfg(test)] mod tests` blocks under src/.\n",
             "    every test lives under tests/ as an integration test — exercises the public API, no `super::*` reach into private helpers.\n",
@@ -294,7 +280,7 @@ fn rule_help(rule: &str) -> &'static str {
     }
 }
 
-const CATEGORY_ORDER: &[&str] = &["DECOMPOSITION", "LAYER", "STRUCTS", "TRANSPORT", "LEPTOS", "FLOW", "TESTS", "LOG", "ERROR", "TYPE", "DEAD"];
+const CATEGORY_ORDER: &[&str] = &["DECOMPOSITION", "LAYER", "STRUCTS", "TRANSPORT", "LEPTOS", "TESTS", "LOG", "ERROR", "TYPE", "DEAD"];
 
 fn format_report(hits: &[Hit]) -> String {
     let mut by_rule: BTreeMap<&str, Vec<String>> = BTreeMap::new();
@@ -344,7 +330,6 @@ fn main() {
     // build hard-fails here BEFORE silently letting layer escapes through.
     verify_layer_resolver_invariants();
     verify_cfg_test_scope_invariants();
-    verify_flow_crank_invariants();
 
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let src_dir = manifest_dir.join("src");
@@ -407,46 +392,12 @@ fn verify_cfg_test_scope_invariants() {
     assert_eq!(end, 2, "single-line block item ends at idx 2 (next line)");
 }
 
-fn verify_flow_crank_invariants() {
-    fn run_check(rel: &str, content: &str) -> Vec<Hit> {
-        let mut hits = Vec::new();
-        check_flow_crank_declaration(&PathBuf::from(rel), content, &mut hits);
-        hits
-    }
-
-    let with_none = "use crate::crank::Crank;\npub async fn run(ctx: &Ctx) -> Result<(), MeltDown> {\n    Crank::none().run(|| async { Ok(()) }).await\n}\n";
-    assert!(run_check("flows/auth/login.rs", with_none).is_empty(), "flow w/ Crank::none must pass");
-
-    let with_backoff = "pub async fn run(ctx: &Ctx) -> Result<(), MeltDown> {\n    Crank::backoff(2, std::time::Duration::from_millis(50)).run(|| async { Ok(()) }).await\n}\n";
-    assert!(run_check("flows/sessions/resolve.rs", with_backoff).is_empty(), "flow w/ Crank::backoff must pass");
-
-    let no_crank = "pub async fn run(ctx: &Ctx) -> Result<(), MeltDown> {\n    routines::auth::login::run(ctx).await\n}\n";
-    let hits = run_check("flows/auth/probe.rs", no_crank);
-    assert_eq!(hits.len(), 1, "flow w/o Crank must hit FLOW:24");
-    assert_eq!(hits[0].rule, "FLOW:24");
-
-    let non_flow_path = "pub async fn run(ctx: &Ctx) -> Result<(), MeltDown> {\n    Ok(())\n}\n";
-    assert!(run_check("transport/http/auth.rs", non_flow_path).is_empty(), "non-flow path must skip");
-
-    let mod_rs = "pub mod login;\npub mod logout;\n";
-    assert!(run_check("flows/auth/mod.rs", mod_rs).is_empty(), "mod.rs under flows must skip");
-
-    let generated = "pub async fn run(ctx: &Ctx) -> Result<(), MeltDown> {\n    Ok(())\n}\n";
-    assert!(!run_check("flows/generated/users/list.rs", generated).is_empty(), "FLOW:24 fires uniformly under generated/ — codegen must emit Crank::*");
-
-    let no_run_fn = "pub fn helper() {}\n";
-    assert!(run_check("flows/auth/probe.rs", no_run_fn).is_empty(), "no `pub async fn run` → no hit");
-
-    let crank_in_helper = "fn make_policy() -> Crank<Immediate> { Crank::none() }\npub async fn run(ctx: &Ctx) -> Result<(), MeltDown> {\n    make_policy().run(|| async { Ok(()) }).await\n}\n";
-    assert!(run_check("flows/auth/login.rs", crank_in_helper).is_empty(), "Crank invoked via helper still passes (substring search is whole-file)");
-}
-
 fn verify_layer_resolver_invariants() {
     // module_path_for_rel — file path → canonical module segments.
     let cases_mp: &[(&str, &[&str])] = &[
-        ("flows/auth/login.rs", &["crate", "flows", "auth", "login"]),
-        ("flows/auth/mod.rs", &["crate", "flows", "auth"]),
-        ("flows.rs", &["crate", "flows"]),
+        ("routines/auth/login.rs", &["crate", "routines", "auth", "login"]),
+        ("routines/auth/mod.rs", &["crate", "routines", "auth"]),
+        ("routines.rs", &["crate", "routines"]),
         ("models/auth/users.rs", &["crate", "models", "auth", "users"]),
         ("transport/leptos/pages/welcome.rs", &["crate", "transport", "leptos", "pages", "welcome"]),
     ];
@@ -456,20 +407,20 @@ fn verify_layer_resolver_invariants() {
         assert_eq!(got, want, "module_path_for_rel({:?}) wrong", rel);
     }
 
-    // resolve_to_crate_path — anchored to a flows/auth/login.rs viewpoint.
-    let mp_login: Vec<String> = ["crate", "flows", "auth", "login"].iter().map(|s| s.to_string()).collect();
+    // resolve_to_crate_path — anchored to a routines/auth/login.rs viewpoint.
+    let mp_login: Vec<String> = ["crate", "routines", "auth", "login"].iter().map(|s| s.to_string()).collect();
     let cases_resolve: &[(&str, Option<&str>)] = &[
         // Absolute crate paths passthrough.
         ("crate", Some("crate")),
         ("crate::models::Foo", Some("crate::models::Foo")),
-        ("crate::flows::*", Some("crate::flows::*")),
+        ("crate::routines::*", Some("crate::routines::*")),
         // self::
-        ("self", Some("crate::flows::auth::login")),
-        ("self::Bar", Some("crate::flows::auth::login::Bar")),
+        ("self", Some("crate::routines::auth::login")),
+        ("self::Bar", Some("crate::routines::auth::login::Bar")),
         // super:: chains — this is the LAYER bypass FIX-010 closes.
-        ("super", Some("crate::flows::auth")),
-        ("super::Foo", Some("crate::flows::auth::Foo")),
-        ("super::super::models::Foo", Some("crate::flows::models::Foo")),
+        ("super", Some("crate::routines::auth")),
+        ("super::Foo", Some("crate::routines::auth::Foo")),
+        ("super::super::models::Foo", Some("crate::routines::models::Foo")),
         ("super::super::super::models::Foo", Some("crate::models::Foo")),
         ("super::super::super", Some("crate")),
         // 4 supers from len-4 mod_path overshoots crate root → None.
@@ -493,8 +444,8 @@ fn verify_layer_resolver_invariants() {
     }
 
     // From a shorter mod_path (len 2): super::super → walks past crate root → None.
-    let mp_flows: Vec<String> = ["crate", "flows"].iter().map(|s| s.to_string()).collect();
-    let edge_got = resolve_to_crate_path("super::super", &mp_flows);
+    let mp_routines: Vec<String> = ["crate", "routines"].iter().map(|s| s.to_string()).collect();
+    let edge_got = resolve_to_crate_path("super::super", &mp_routines);
     assert_eq!(edge_got, None, "super::super from len-2 mod_path must overshoot to None");
 }
 
@@ -664,7 +615,6 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
     check_leptos_loading_spinner_after_first_load(rel, &content, hits);
     check_leptos_local_list_state(rel, &content, hits);
     check_leptos_local_dialog_state(rel, &content, hits);
-    check_flow_crank_declaration(rel, &content, hits);
     check_no_inline_tests(rel, &content, hits);
 }
 
@@ -679,25 +629,6 @@ fn check_no_inline_tests(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
             hit(hits, "TESTS:1", rel, idx + 1);
         }
     }
-}
-
-fn check_flow_crank_declaration(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    let path_str = rel.to_string_lossy().replace('\\', "/");
-    if !path_str.starts_with("flows/") {
-        return;
-    }
-    let file_name = rel.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
-    if file_name == "mod.rs" {
-        return;
-    }
-    let Some(run_pos) = content.find("pub async fn run(") else {
-        return;
-    };
-    if content.contains("Crank::") {
-        return;
-    }
-    let line_no = content[..run_pos].lines().count();
-    hit(hits, "FLOW:24", rel, line_no);
 }
 
 fn check_handler_state_ctx(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
@@ -1332,13 +1263,12 @@ fn layer_for_path(rel: &Path) -> Option<&'static str> {
 
 fn banned_for_layer(layer: &str) -> &'static [&'static str] {
     match layer {
-        "transport" => &["crate::routines", "crate::models", "crate::services", "crate::database", "crate::crank"],
-        "flows" => &["crate::models", "crate::services", "crate::database", "crate::transport", "crate::flows"],
-        "routines" => &["crate::database", "crate::flows", "crate::transport", "crate::routines", "crate::crank"],
-        "models" => &["crate::services", "crate::routines", "crate::flows", "crate::transport", "crate::crank"],
-        "services" => &["crate::database", "crate::models", "crate::routines", "crate::flows", "crate::transport", "crate::crank"],
-        "database" => &["crate::models", "crate::services", "crate::routines", "crate::flows", "crate::transport", "crate::crank"],
-        "structs" => &["crate::transport", "crate::flows", "crate::routines", "crate::models", "crate::services", "crate::database", "crate::crank"],
+        "transport" => &["crate::models", "crate::services", "crate::database"],
+        "routines" => &["crate::database", "crate::transport"],
+        "models" => &["crate::services", "crate::routines", "crate::transport", "crate::crank"],
+        "services" => &["crate::database", "crate::models", "crate::routines", "crate::transport", "crate::crank"],
+        "database" => &["crate::models", "crate::services", "crate::routines", "crate::transport", "crate::crank"],
+        "structs" => &["crate::transport", "crate::routines", "crate::models", "crate::services", "crate::database", "crate::crank"],
         _ => &[],
     }
 }
@@ -1346,7 +1276,6 @@ fn banned_for_layer(layer: &str) -> &'static [&'static str] {
 fn rule_id_for_layer(layer: &str) -> &'static str {
     match layer {
         "transport" => "LAYER:11",
-        "flows" => "LAYER:12",
         "routines" => "LAYER:13",
         "models" => "LAYER:14",
         "services" => "LAYER:15",
@@ -1806,8 +1735,8 @@ fn cfg_test_line_mask(content: &str) -> Vec<bool> {
 }
 
 /// Compute the canonical `crate::a::b::c` module path for a source file
-/// relative to `src/`. `flows/auth/login.rs` → `["crate","flows","auth","login"]`,
-/// `flows/auth/mod.rs` → `["crate","flows","auth"]`, `flows.rs` → `["crate","flows"]`.
+/// relative to `src/`. `routines/auth/login.rs` → `["crate","routines","auth","login"]`,
+/// `routines/auth/mod.rs` → `["crate","routines","auth"]`, `routines.rs` → `["crate","routines"]`.
 fn module_path_for_rel(rel: &Path) -> Vec<String> {
     let s = rel.to_string_lossy();
     let stem = s.strip_suffix(".rs").unwrap_or(&s);

@@ -4,10 +4,13 @@ use axum::{
     http::{header::AUTHORIZATION, request::Parts},
 };
 
+use std::time::Duration;
+
 use crate::{
     cata_log,
-    flows::vendored::auth::resolve,
+    crank::Crank,
     meltdown::*,
+    routines,
     structs::{
         vendored::auth::SessionContext,
         generated::UserRole,
@@ -58,7 +61,9 @@ async fn extract_session(parts: &Parts, ctx: &Ctx) -> Result<SessionContext, Mel
         .map(str::to_string)
         .ok_or_else(MeltDown::session_missing)?;
 
-    resolve::run(ctx, &raw_token).await
+    Crank::backoff(2, Duration::from_millis(50))
+        .run(|| routines::vendored::auth::resolve::run(ctx, &raw_token))
+        .await
 }
 
 #[async_trait]

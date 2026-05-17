@@ -20,9 +20,6 @@ pub mod ctx;
 pub mod database;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub mod flows;
-
-#[cfg(not(target_arch = "wasm32"))]
 pub mod models;
 
 #[cfg(not(target_arch = "wasm32"))]

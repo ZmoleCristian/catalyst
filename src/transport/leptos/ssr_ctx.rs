@@ -1,8 +1,10 @@
 #![cfg(not(target_arch = "wasm32"))]
 
+use std::time::Duration;
+
 use axum::http::HeaderMap;
 
-use crate::{bootstrap::cfg, cata_log, ctx::Ctx, flows};
+use crate::{bootstrap::cfg, cata_log, crank::Crank, ctx::Ctx, routines};
 
 pub fn resolve_request_ctx(base: &Ctx) -> Ctx {
     let parts = match leptos::context::use_context::<axum::http::request::Parts>() {
@@ -17,7 +19,10 @@ pub fn resolve_request_ctx(base: &Ctx) -> Ctx {
     let session_opt = tokio::task::block_in_place(|| {
         tokio::runtime::Handle::current().block_on(async {
             let lookup_ctx = Ctx::anonymous(pool.clone());
-            match flows::vendored::auth::resolve::run(&lookup_ctx, &token).await {
+            match Crank::backoff(2, Duration::from_millis(50))
+                .run(|| routines::vendored::auth::resolve::run(&lookup_ctx, &token))
+                .await
+            {
                 Ok(session) => Some(session),
                 Err(err) => {
                     cata_log!(Debug, format!("ssr cookie session resolve failed: {}", err));

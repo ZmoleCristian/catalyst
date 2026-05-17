@@ -9,10 +9,10 @@ use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 use crate::{
     bootstrap::cfg,
     cata_log,
-    flows::generated::auth,
     meltdown::*,
+    routines::generated::auth,
     structs::{
-        generated::auth::{LoginBody, RegisterBody},
+        generated::auth::{LoginBody, LoginInput, RegisterBody, RegisterInput},
         vendored::auth::SessionContext,
     },
     transport::http::vendored::middleware::rate_limit::with_auth_rate_limit,
@@ -28,7 +28,7 @@ async fn register_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, bo
     cata_log!(Info, format!("Register attempt for email: {}", body.email));
     let output = auth::register::run(
         &ctx,
-        auth::register::RegisterInput {
+        RegisterInput {
             email: body.email,
             password: body.password,
             first_name: body.first_name,
@@ -45,7 +45,7 @@ async fn login_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, body:
     cata_log!(Info, format!("Login attempt for email: {}", body.email));
     let output = auth::login::run(
         &ctx,
-        auth::login::LoginInput {
+        LoginInput {
             email: body.email,
             password: body.password,
         },
