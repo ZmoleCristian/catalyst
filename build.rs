@@ -207,12 +207,12 @@ fn rule_help(rule: &str) -> &'static str {
             "    exempt: src/routes/http/middleware/ (middleware legitimately extracts State<Ctx> to build the per-request Ctx).",
         ),
         "LEPTOS:1" => concat!(
-            "inline `style=` attributes inside `view!` macros are banned in src/routes/leptos/ and src/views/.\n",
+            "inline `style=` attributes inside `view!` macros are banned in src/views/.\n",
             "    styling belongs in per-component `.module.scss` via stylance + design tokens (`var(--app-*)`).\n",
             "    fix: define a class in `<file>.module.scss`, reference it via `class=style::FOO`.",
         ),
         "LEPTOS:2" => concat!(
-            "raw color literals (`#abc`, `#abcdef`, `rgb(...)`, `rgba(...)`, `hsl(...)`, `hsla(...)`) are banned in src/routes/leptos/, src/views/, and src/structs/.\n",
+            "raw color literals (`#abc`, `#abcdef`, `rgb(...)`, `rgba(...)`, `hsl(...)`, `hsla(...)`) are banned in src/views/ and src/structs/.\n",
             "    color values live in `style/tokens.scss` only. consume via `var(--app-color-*)` from a module scss file.",
         ),
         "LEPTOS:3" => concat!(
@@ -220,11 +220,11 @@ fn rule_help(rule: &str) -> &'static str {
             "    use rem-scaled tokens (`var(--app-space-*)`, `var(--app-fs-*)`) instead. allowed exceptions: `0.0625rem` hairlines and `@media` query breakpoints.",
         ),
         "LEPTOS:4" => concat!(
-            "every page component (file under src/routes/leptos/pages/) must wrap its top-level `view!` in `<PageShell layout=...>`.\n",
+            "every page component (file under src/views/custom/pages/) must wrap its top-level `view!` in `<PageShell layout=...>`.\n",
             "    pages own no chrome — the shell does. add `<PageShell layout=PageLayout::Cards>...</PageShell>` (or wrap inside `<AuthGuard>` for protected pages).",
         ),
         "LEPTOS:5" => concat!(
-            "hardcoded route paths in `nav(...)` first-arg, `<a href=\"/...\">`, or `<A href=\"/...\">` are banned in src/routes/leptos/ and src/views/.\n",
+            "hardcoded route paths in `nav(...)` first-arg, `<a href=\"/...\">`, or `<A href=\"/...\">` are banned in src/views/.\n",
             "    use `RouteName::*.path()` (or `.as_ref()`) instead. compile-checks the route against the typed enum so renames don't silently break links.\n",
             "    allowed externals: `\"#\"`, `mailto:`, `tel:`, `https://`, `//`. lines that already mention `RouteName::` are skipped.",
         ),
@@ -238,7 +238,7 @@ fn rule_help(rule: &str) -> &'static str {
             "    after first load, refetch silently. use `RwSignal<Option<...>>` + cfg-gated Effect; SSR placeholder only on cold-load. once you have data, never blank the screen on refresh.",
         ),
         "LEPTOS:8" => concat!(
-            "`ListQuery::default()` outside src/views/signals/vendored/url.rs scatters list state into local components.\n",
+            "`ListQuery::default()` outside src/views/vendored/signals/url.rs scatters list state into local components.\n",
             "    use `use_url_list_state()` (signals/url.rs) so pagination/sort/filter live in the URL — refresh-survivable, back-button correct, deep-linkable.",
         ),
         "LEPTOS:9" => concat!(
@@ -252,9 +252,9 @@ fn rule_help(rule: &str) -> &'static str {
             "    fix: use `font-size: var(--app-fs-md)` (or any other `--app-fs-*` token) or `font-size: inherit`.",
         ),
         "LEPTOS:11" => concat!(
-            "`icondata::` or `leptos_icons::` outside src/views/components/custom/icons/ bypasses the icon registry.\n",
-            "    every icon must come through the user-owned `IconKind` enum so usage is auditable + consistent. add a variant in src/structs/custom/icons/icon_kind.rs and wire it in src/views/components/custom/icons/registry.rs, then render via `<Icon kind=IconKind::Foo/>`.\n",
-            "    exempt: src/views/components/custom/icons/, src/views/components/vendored/icon.rs (the trait declaration site).",
+            "`icondata::` or `leptos_icons::` outside src/views/custom/components/icons/ bypasses the icon registry.\n",
+            "    every icon must come through the user-owned `IconKind` enum so usage is auditable + consistent. add a variant in src/structs/custom/icons/icon_kind.rs and wire it in src/views/custom/components/icons/registry.rs, then render via `<Icon kind=IconKind::Foo/>`.\n",
+            "    exempt: src/views/custom/components/icons/, src/views/vendored/components/icon.rs (the trait declaration site).",
         ),
         "TESTS:1" => concat!(
             "no inline `#[cfg(test)] mod tests` blocks under src/.\n",
@@ -399,7 +399,7 @@ fn verify_layer_resolver_invariants() {
         ("routines/auth/mod.rs", &["crate", "routines", "auth"]),
         ("routines.rs", &["crate", "routines"]),
         ("models/auth/users.rs", &["crate", "models", "auth", "users"]),
-        ("routes/leptos/pages/welcome.rs", &["crate", "routes", "leptos", "pages", "welcome"]),
+        ("views/custom/pages/welcome.rs", &["crate", "views", "custom", "pages", "welcome"]),
     ];
     for (rel, expected) in cases_mp {
         let got = module_path_for_rel(&PathBuf::from(rel));
@@ -2240,7 +2240,7 @@ fn skip_line_for_leptos_scan(trimmed: &str, in_block_comment: &mut bool) -> bool
 }
 
 fn check_leptos_inline_style(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") {
+    if !path_under(rel, "views/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2279,7 +2279,7 @@ fn leptos_line_has_inline_style(line: &str) -> bool {
 }
 
 fn check_leptos_hex_colors(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") && !path_under(rel, "structs/") {
+    if !path_under(rel, "views/") && !path_under(rel, "structs/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2325,7 +2325,7 @@ fn leptos_line_has_color_literal(line: &str) -> bool {
 }
 
 fn check_leptos_px_units(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") {
+    if !path_under(rel, "views/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2374,7 +2374,7 @@ fn leptos_line_has_px_unit(line: &str) -> bool {
 }
 
 fn check_leptos_page_shell_required(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "routes/leptos/pages/") {
+    if !path_under(rel, "views/custom/pages/") {
         return;
     }
     let file_name = rel.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
@@ -2450,10 +2450,10 @@ fn line_declares_page_component(trimmed: &str) -> bool {
 }
 
 fn check_leptos_icondata_outside_registry(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if path_under(rel, "views/components/custom/icons/") {
+    if path_under(rel, "views/custom/components/icons/") {
         return;
     }
-    if rel.ends_with("views/components/vendored/icon.rs") {
+    if rel.ends_with("views/vendored/components/icon.rs") {
         return;
     }
     let mut in_block_comment = false;
@@ -2469,7 +2469,7 @@ fn check_leptos_icondata_outside_registry(rel: &Path, content: &str, hits: &mut 
 }
 
 fn check_leptos_hardcoded_route_path(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") {
+    if !path_under(rel, "views/") {
         return;
     }
     let mut in_block_comment = false;
@@ -2581,7 +2581,7 @@ fn nav_first_arg_is_hardcoded_path(line: &str) -> bool {
 }
 
 fn check_leptos_optimistic_update_in_custom(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "routes/leptos/pages/") && !path_under(rel, "views/components/") {
+    if !path_under(rel, "views/") {
         return;
     }
     let lines: Vec<&str> = content.lines().collect();
@@ -2636,7 +2636,7 @@ fn leptos_line_smells_like_collection_mutation(line: &str) -> bool {
 }
 
 fn check_leptos_loading_spinner_after_first_load(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") {
+    if !path_under(rel, "views/") {
         return;
     }
     let lines: Vec<&str> = content.lines().collect();
@@ -2687,11 +2687,11 @@ fn leptos_loading_in_allowed_context(lines: &[&str], line_no: usize) -> bool {
 }
 
 fn check_leptos_local_list_state(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "routes/leptos/") && !path_under(rel, "views/") {
+    if !path_under(rel, "views/") {
         return;
     }
     let path_str = rel.to_string_lossy().replace('\\', "/");
-    if path_str.ends_with("views/signals/vendored/url.rs") {
+    if path_str.ends_with("views/vendored/signals/url.rs") {
         return;
     }
     let mut in_block_comment = false;
@@ -2707,7 +2707,7 @@ fn check_leptos_local_list_state(rel: &Path, content: &str, hits: &mut Vec<Hit>)
 }
 
 fn check_leptos_local_dialog_state(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
-    if !path_under(rel, "routes/leptos/pages/") && !path_under(rel, "views/components/") {
+    if !path_under(rel, "views/") {
         return;
     }
     let lines: Vec<&str> = content.lines().collect();

@@ -3,11 +3,11 @@ use leptos::task::spawn_local;
 
 use crate::meltdown::MeltDown;
 use crate::structs::vendored::leptos::{ButtonKind, LoginInput, PageLayout, RouteName};
-use crate::views::components::{AuthCard, AuthCardAlt, AuthGuard, AuthGuardMode, Button, ErrorBanner, FormGroup, PageShell};
+use crate::views::vendored::components::{AuthCard, AuthCardAlt, AuthGuard, AuthGuardMode, Button, ErrorBanner, FormGroup, PageShell};
 use crate::views::vendored::leptos::data::auth::do_login;
-use crate::views::signals::nav::use_blocking_navigate;
-use crate::views::signals::session::use_session;
-use crate::views::signals::toast::use_toast;
+use crate::views::vendored::signals::nav::use_blocking_navigate;
+use crate::views::vendored::signals::session::use_session;
+use crate::views::vendored::signals::toast::use_toast;
 
 #[component]
 pub fn LoginPage() -> impl IntoView {

@@ -3,7 +3,7 @@ use stylance::import_crate_style;
 
 use crate::structs::custom::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, PageLayout, RouteName};
-use crate::views::components::vendored::{DocsShell, Icon, PageShell};
+use crate::views::vendored::components::{DocsShell, Icon, PageShell};
 
 import_crate_style!(style, "src/views/custom/pages/welcome.module.scss");
 

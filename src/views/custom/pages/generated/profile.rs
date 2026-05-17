@@ -2,10 +2,10 @@ use leptos::prelude::*;
 use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::{AvatarSize, BadgeColor, ButtonKind, PageLayout};
-use crate::views::components::cells::BadgeCell;
-use crate::views::components::custom::DefaultAppShell;
-use crate::views::components::{AuthGuard, AuthGuardMode, AvatarCell, Button, Card, PageShell};
-use crate::views::signals::session::use_session;
+use crate::views::vendored::components::cells::BadgeCell;
+use crate::views::custom::components::DefaultAppShell;
+use crate::views::vendored::components::{AuthGuard, AuthGuardMode, AvatarCell, Button, Card, PageShell};
+use crate::views::vendored::signals::session::use_session;
 
 import_crate_style!(style, "src/views/custom/pages/generated/profile.module.scss");
 

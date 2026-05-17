@@ -10,11 +10,11 @@ use crate::structs::vendored::leptos::{
 };
 use crate::structs::vendored::validators::Validate;
 use crate::structs::vendored::views::forms_demo::ContactFormDemo;
-use crate::views::components::vendored::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
-use crate::views::components::vendored::{
+use crate::views::vendored::components::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
+use crate::views::vendored::components::{
     Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, DarkModeToggle, DocsShell, Drawer, EmptyState, FieldError, FilterBar, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, PageShell, Pagination, Skeleton, SortHeader, StatusDot, Stepper, Tabs, ValidatedInput,
 };
-use crate::views::signals::vendored::toast::use_toast;
+use crate::views::vendored::signals::toast::use_toast;
 
 import_crate_style!(style, "src/views/custom/pages/ui_kit.module.scss");
 

@@ -5,13 +5,13 @@ use leptos_router::path;
 
 use crate::views::custom::pages::generated::{LoginPage, LogoutPage, ProfilePage, RegisterPage};
 use crate::views::vendored::leptos::routes::generated::GeneratedRoutes;
-use crate::views::components::vendored::{NavProgress, ToastHost};
+use crate::views::vendored::components::{NavProgress, ToastHost};
 use crate::views::custom::pages::{AdminPage, DashboardPage, NotFoundPage, UiKitPage, WelcomePage};
-use crate::views::signals::vendored::hydration::provide_hydration_store;
-use crate::views::signals::vendored::nav::provide_nav_store;
-use crate::views::signals::vendored::session::{provide_session_store, ssr_session_payload};
-use crate::views::signals::vendored::theme::{provide_theme_store, ssr_theme_attr};
-use crate::views::signals::vendored::toast::provide_toast_store;
+use crate::views::vendored::signals::hydration::provide_hydration_store;
+use crate::views::vendored::signals::nav::provide_nav_store;
+use crate::views::vendored::signals::session::{provide_session_store, ssr_session_payload};
+use crate::views::vendored::signals::theme::{provide_theme_store, ssr_theme_attr};
+use crate::views::vendored::signals::toast::provide_toast_store;
 
 pub fn shell(options: leptos::prelude::LeptosOptions) -> impl IntoView {
     let css_href = format!("/pkg/{}.css", options.output_name.as_ref());
