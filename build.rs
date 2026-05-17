@@ -191,6 +191,28 @@ fn rule_help(rule: &str) -> &'static str {
             "`.map_err(|_| ...)` discards the original error's context — source, message, chain all lost.\n",
             "    bind it: `.map_err(|e| MeltDown::from(e))` or `.map_err(|e| MeltDown::new(...).with_source(e))`.",
         ),
+        "ERROR:28" => concat!(
+            "MeltKind::declare(...) is the app's error-kind catalogue mint.\n",
+            "    allowed ONLY in src/services/custom/meltdown.rs. minting kinds at construction sites fragments the catalogue and hides it from review.\n",
+            "    declare the kind there as `pub const FOO: MeltKind = MeltKind::declare(\"foo\");` and reference the const elsewhere.",
+        ),
+        "ERROR:29" => concat!(
+            "`impl MeltMessageProvider for` is the app-wide user-message router. exactly one provider per app.\n",
+            "    allowed ONLY in src/services/custom/meltdown.rs. multi-provider chaos (priority interleaving, registration races) is prevented by construction.",
+        ),
+        "ERROR:30" => concat!(
+            ".user_message() formats the human-facing string. that's a transport/views concern.\n",
+            "    allowed in: src/routes/, src/views/, src/services/custom/meltdown.rs (provider self-routing), tests/.\n",
+            "    banned in: src/models/, src/routines/, src/services/vendored/, src/services/ (non-custom-meltdown.rs), src/structs/. lower layers propagate with ? — they don't render for humans.",
+        ),
+        "ERROR:31" => concat!(
+            "register_provider(Box::new(AppProvider)) MUST be called at boot.\n",
+            "    expected at src/services/vendored/bootstrap.rs or src/main.rs. without it, every error falls through to the framework default — silent feature degradation.",
+        ),
+        "ERROR:32" => concat!(
+            "`MeltType::Custom(\"inline_str\")` bypasses the MeltKind sealed-newtype catalogue.\n",
+            "    use `MeltType::Custom(crate::services::custom::meltdown::FOO)` where `FOO` is a `MeltKind` const declared via `MeltKind::declare(\"foo\")` in services/custom/meltdown.rs.",
+        ),
         "DEAD:21" => concat!(
             "every form of comment (//, ///, //!, /* */, /** */, /*! */) is banned in src/.\n",
             "    names, types, and commit messages are the documentation. if a reader needs a comment to follow the code, refactor: smaller fns, better names, named constants.\n",
@@ -341,9 +363,30 @@ fn main() {
         scan_dir(&manifest_dir, &src_dir, &mut hits);
     }
 
+    check_meltdown_provider_registered(&manifest_dir, &mut hits);
+
     if !hits.is_empty() {
         panic!("\n{}", format_report(&hits));
     }
+}
+
+fn check_meltdown_provider_registered(manifest_dir: &Path, hits: &mut Vec<Hit>) {
+    let candidates: &[&str] = &[
+        "src/services/vendored/bootstrap.rs",
+        "src/main.rs",
+    ];
+    for candidate in candidates {
+        let p = manifest_dir.join(candidate);
+        let content = match fs::read_to_string(&p) {
+            Ok(c) => c,
+            Err(_missing) => continue,
+        };
+        if content.contains("register_provider(") {
+            return;
+        }
+    }
+    let placeholder = PathBuf::from("services/vendored/bootstrap.rs");
+    hit(hits, "ERROR:31", &placeholder, 0);
 }
 
 fn verify_cfg_test_scope_invariants() {
@@ -605,6 +648,10 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
     check_no_comments(rel, &content, hits);
     check_inline_data_definitions(rel, &content, hits);
     check_handler_state_ctx(rel, &content, hits);
+    check_meltdown_kind_declare_locality(rel, &content, hits);
+    check_meltdown_provider_impl_locality(rel, &content, hits);
+    check_meltdown_user_message_scope(rel, &content, hits);
+    check_meltdown_inline_string_kind(rel, &content, hits);
     check_leptos_inline_style(rel, &content, hits);
     check_leptos_hex_colors(rel, &content, hits);
     check_leptos_px_units(rel, &content, hits);
@@ -616,6 +663,90 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
     check_leptos_local_list_state(rel, &content, hits);
     check_leptos_local_dialog_state(rel, &content, hits);
     check_no_inline_tests(rel, &content, hits);
+}
+
+fn check_meltdown_kind_declare_locality(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    let path_str = rel.to_string_lossy().replace('\\', "/");
+    let allowed = path_str == "services/custom/meltdown.rs"
+        || path_str == "services/vendored/meltdown.rs"
+        || path_str == "structs/vendored/leptos/wire.rs";
+    if allowed {
+        return;
+    }
+    let mut in_block_comment = false;
+    for (idx, raw) in content.lines().enumerate() {
+        let trimmed = raw.trim();
+        if skip_line_for_leptos_scan(trimmed, &mut in_block_comment) {
+            continue;
+        }
+        if trimmed.contains("MeltKind::declare(") {
+            hit(hits, "ERROR:28", rel, idx + 1);
+        }
+    }
+}
+
+fn check_meltdown_provider_impl_locality(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    let path_str = rel.to_string_lossy().replace('\\', "/");
+    let allowed = path_str == "services/custom/meltdown.rs";
+    if allowed {
+        return;
+    }
+    let mut in_block_comment = false;
+    for (idx, raw) in content.lines().enumerate() {
+        let trimmed = raw.trim();
+        if skip_line_for_leptos_scan(trimmed, &mut in_block_comment) {
+            continue;
+        }
+        if trimmed.contains("impl MeltMessageProvider for") {
+            hit(hits, "ERROR:29", rel, idx + 1);
+        }
+    }
+}
+
+fn check_meltdown_user_message_scope(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    let path_str = rel.to_string_lossy().replace('\\', "/");
+    let exempt = path_str == "services/custom/meltdown.rs"
+        || path_str == "services/vendored/meltdown.rs"
+        || path_str == "structs/vendored/leptos/wire.rs";
+    let banned = (path_str.starts_with("models/")
+        || path_str.starts_with("routines/")
+        || path_str.starts_with("structs/")
+        || path_str.starts_with("services/"))
+        && !exempt;
+    if !banned {
+        return;
+    }
+    let mut in_block_comment = false;
+    for (idx, raw) in content.lines().enumerate() {
+        let trimmed = raw.trim();
+        if skip_line_for_leptos_scan(trimmed, &mut in_block_comment) {
+            continue;
+        }
+        if trimmed.contains(".user_message()") {
+            hit(hits, "ERROR:30", rel, idx + 1);
+        }
+    }
+}
+
+fn check_meltdown_inline_string_kind(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    let mut in_block_comment = false;
+    for (idx, raw) in content.lines().enumerate() {
+        let trimmed = raw.trim();
+        if skip_line_for_leptos_scan(trimmed, &mut in_block_comment) {
+            continue;
+        }
+        let lookup = trimmed.find("MeltType::Custom(");
+        match lookup {
+            Some(start) => {
+                let rest = &trimmed[start + "MeltType::Custom(".len()..];
+                let after_ws = rest.trim_start();
+                if after_ws.starts_with('"') {
+                    hit(hits, "ERROR:32", rel, idx + 1);
+                }
+            }
+            None => {}
+        }
+    }
 }
 
 fn check_no_inline_tests(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
