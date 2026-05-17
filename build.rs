@@ -139,7 +139,7 @@ fn rule_help(rule: &str) -> &'static str {
         "DEAD:8" => concat!(
             "#[allow(dead_code/unused)] tapes over the check engine light.\n",
             "    the compiler says it's dead. trust it. delete the code — git has it if you ever need it back.\n",
-            "    exempt: src/models/vendored/ — codegen emits CRUD verbs the consumer may not have wired yet.",
+            "    exempt: src/models/ — codegen emits CRUD verbs the consumer may not have wired yet.",
         ),
         "DEAD:9" => concat!(
             "commented-out code rots, misleads, and makes grep lie to you.\n",
@@ -194,12 +194,12 @@ fn rule_help(rule: &str) -> &'static str {
         "DEAD:21" => concat!(
             "every form of comment (//, ///, //!, /* */, /** */, /*! */) is banned in src/.\n",
             "    names, types, and commit messages are the documentation. if a reader needs a comment to follow the code, refactor: smaller fns, better names, named constants.\n",
-            "    exception: files under src/models/vendored/ may carry rust doc comments (`///`, `//!`, `/** */`, `/*! */`) — codegen treats those dirs as a library API surface. plain `//` and `/* */` comments stay banned everywhere.",
+            "    exception: files under src/models/ may carry rust doc comments (`///`, `//!`, `/** */`, `/*! */`) — codegen treats those dirs as a library API surface. plain `//` and `/* */` comments stay banned everywhere.",
         ),
         "STRUCTS:22" => concat!(
             "data definitions (`struct`, `enum`) live in src/structs/.\n",
             "    declaring `struct` or `enum` inside a layer dir scatters the data model. move the type to src/structs/<resource>/<file>.rs and import it where needed.\n",
-            "    exempt: src/structs/, src/models/vendored/ (codegen'd query-builder structs tied to Diesel internals), src/services/vendored/ (framework plumbing types like Ctx/MeltDown/Crank/Bootstrap), src/lib.rs, src/main.rs, src/database/schema.rs.",
+            "    exempt: src/structs/, src/models/ (codegen'd query-builder structs tied to Diesel internals), src/services/vendored/ (framework plumbing types like Ctx/MeltDown/Crank/Bootstrap), src/lib.rs, src/main.rs, src/database/schema.rs.",
         ),
         "TRANSPORT:23" => concat!(
             "http handler signatures must use `Extension(ctx): Extension<Ctx>` — never `State(ctx): State<Ctx>`.\n",
@@ -798,7 +798,7 @@ fn check_dead_code_suppression(rel: &Path, line_no: usize, trimmed: &str, hits: 
 
 fn is_dead_code_exempt(rel: &Path) -> bool {
     let s = rel.to_string_lossy().replace('\\', "/");
-    s.starts_with("models/generated/")
+    s.starts_with("models/")
 }
 
 fn check_commented_out_code(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
@@ -2135,7 +2135,7 @@ fn is_diesel_schema_file(rel: &Path) -> bool {
 
 fn is_generated_file(rel: &Path) -> bool {
     let s = rel.to_string_lossy().replace('\\', "/");
-    s.starts_with("models/vendored/")
+    s.starts_with("models/")
 }
 
 fn is_doc_line_comment(bytes: &[u8], i: usize) -> bool {
@@ -2188,7 +2188,7 @@ fn is_data_definition_allowed_file(rel: &Path) -> bool {
     if s.starts_with("testing/") || s.starts_with("testing\\") {
         return true;
     }
-    if s.starts_with("models/vendored/") || s.starts_with("models\\vendored\\") {
+    if s.starts_with("models/") || s.starts_with("models\\") {
         return true;
     }
     if s.starts_with("services/vendored/") || s.starts_with("services\\vendored\\") {

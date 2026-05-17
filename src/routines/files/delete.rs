@@ -1,7 +1,7 @@
 use crate::{
     cata_log,
     meltdown::*,
-    models::vendored::files::files as files_model,
+    models::files::files as files_model,
     services::vendored::storage,
     structs::vendored::file_rows::File,
     Ctx,

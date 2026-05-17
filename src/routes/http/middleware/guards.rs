@@ -62,7 +62,7 @@ async fn extract_session(parts: &Parts, ctx: &Ctx) -> Result<SessionContext, Mel
         .ok_or_else(MeltDown::session_missing)?;
 
     Crank::backoff(2, Duration::from_millis(50))
-        .run(|| routines::vendored::auth::resolve::run(ctx, &raw_token))
+        .run(|| routines::auth::resolve::run(ctx, &raw_token))
         .await
 }
 

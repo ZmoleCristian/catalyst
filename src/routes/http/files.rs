@@ -61,29 +61,29 @@ async fn upload_handler(Extension(ctx): Extension<Ctx>, mut multipart: Multipart
     }
 
     cata_log!(Info, format!("file upload: filename={} size={}", filename, bytes.len()));
-    let file: File = routines::vendored::files::upload::run(&ctx, UploadInput { filename, bytes }).await?;
+    let file: File = routines::files::upload::run(&ctx, UploadInput { filename, bytes }).await?;
     Ok(Json(FilePublic::from(file)))
 }
 
 async fn serve_handler(Extension(ctx): Extension<Ctx>, Path(file_id): Path<i64>) -> Result<Response, MeltDown> {
-    let ServeOutput { file, bytes } = routines::vendored::files::serve::run(&ctx, file_id).await?;
+    let ServeOutput { file, bytes } = routines::files::serve::run(&ctx, file_id).await?;
     build_blob_response(&file.mime, &file.visibility, bytes)
 }
 
 async fn serve_variant_handler(Extension(ctx): Extension<Ctx>, Path((file_id, variant)): Path<(i64, String)>) -> Result<Response, MeltDown> {
-    let ServeVariantOutput { file, bytes, .. } = routines::vendored::files::serve_variant::run(&ctx, file_id, variant).await?;
+    let ServeVariantOutput { file, bytes, .. } = routines::files::serve_variant::run(&ctx, file_id, variant).await?;
     let variant_mime = mime_for_path(&file.mime);
     build_blob_response(&variant_mime, &file.visibility, bytes)
 }
 
 async fn update_handler(Extension(ctx): Extension<Ctx>, Path(file_id): Path<i64>, body: Result<Json<FileUpdateBody>, JsonRejection>) -> Result<Json<FilePublic>, MeltDown> {
     let Json(body) = body?;
-    let updated = routines::vendored::files::set_visibility::run(&ctx, SetVisibilityInput { file_id, visibility: body.visibility }).await?;
+    let updated = routines::files::set_visibility::run(&ctx, SetVisibilityInput { file_id, visibility: body.visibility }).await?;
     Ok(Json(FilePublic::from(updated)))
 }
 
 async fn delete_handler(Extension(ctx): Extension<Ctx>, Path(file_id): Path<i64>) -> Result<StatusCode, MeltDown> {
-    routines::vendored::files::delete::run(&ctx, file_id).await?;
+    routines::files::delete::run(&ctx, file_id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

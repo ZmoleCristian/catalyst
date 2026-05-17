@@ -6,7 +6,7 @@ use tokio::sync::mpsc::error::TrySendError;
 use crate::{
     cata_log,
     structs::vendored::ws::{publisher::Channel, registry::{Registry, SubscriberId}},
-    routes::ws::vendored::protocol::ServerMessage,
+    routes::ws::protocol::ServerMessage,
 };
 
 pub fn publish<T: Serialize>(registry: &Registry, topic: &str, event: &T) -> usize {

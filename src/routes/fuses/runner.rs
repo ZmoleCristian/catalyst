@@ -11,7 +11,7 @@ use crate::{
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
     structs::vendored::fuses::{registry::{FuseFn, FuseRegistry}, running_guard::RunningGuard},
-    routes::fuses::vendored::schedule::schedule_from_row,
+    routes::fuses::schedule::schedule_from_row,
 };
 
 pub type Pool_ = Pool<AsyncPgConnection>;

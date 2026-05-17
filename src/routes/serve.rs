@@ -13,7 +13,7 @@ use crate::{
     meltdown::{MeltDown, MeltType},
     structs::vendored::middleware::router_extensions::RouterExtensions,
     routes::{
-        http::vendored::middleware::{error_handler::error_handling_middleware, trace},
+        http::middleware::{error_handler::error_handling_middleware, trace},
         ws,
     },
 };
@@ -37,7 +37,7 @@ fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions, exts: RouterExtension
         true => {
             let registry = ws::Registry::new();
             let ctx = base_ctx.with_relay(Arc::clone(&registry));
-            let router = crate::routes::ws::vendored::router::router(ctx.clone(), Arc::clone(&registry));
+            let router = crate::routes::ws::router::router(ctx.clone(), Arc::clone(&registry));
             (ctx, Some(router))
         }
         false => (base_ctx, None),

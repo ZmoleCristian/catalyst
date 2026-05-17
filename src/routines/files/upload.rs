@@ -6,7 +6,7 @@ use crate::{
     cata_log,
     ctx::CtxPool,
     meltdown::*,
-    models::{vendored::files_crud as files_gen, vendored::files::files as files_model},
+    models::{files_crud as files_gen, files::files as files_model},
     services::vendored::{file_processor, storage},
     structs::{
         vendored::file_rows::{File, FileInsertable},

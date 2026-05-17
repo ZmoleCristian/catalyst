@@ -1,6 +1,6 @@
 use crate::{
     meltdown::*,
-    models::vendored::files::files as files_model,
+    models::files::files as files_model,
     services::vendored::storage,
     structs::vendored::files::ServeOutput,
     Ctx,

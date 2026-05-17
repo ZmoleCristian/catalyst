@@ -2,7 +2,7 @@ use crate::{
     cata_log,
     bootstrap::cfg,
     meltdown::*,
-    models::{vendored::users, vendored::auth::{sessions, users as auth_users}},
+    models::{users, auth::{sessions, users as auth_users}},
     services::vendored::{crypto, time},
     structs::{
         vendored::auth::{RegisterInput, RegisterOutput, SessionContext},

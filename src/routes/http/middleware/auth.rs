@@ -62,7 +62,7 @@ pub async fn request_ctx_middleware(State(ctx): State<Ctx>, mut request: Request
     let request_ctx = match extract_token(&request) {
         None => ctx.clone(),
         Some(raw_token) => match Crank::backoff(2, Duration::from_millis(50))
-            .run(|| routines::vendored::auth::resolve::run(&ctx, &raw_token))
+            .run(|| routines::auth::resolve::run(&ctx, &raw_token))
             .await
         {
             Ok(session_ctx) => {

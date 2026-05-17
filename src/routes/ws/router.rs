@@ -11,8 +11,8 @@ use axum::{
 use crate::{
     meltdown::MeltDown,
     routes::{
-        http::vendored::middleware::auth::request_ctx_middleware,
-        ws::vendored::{registry::Registry, route::ws_upgrade},
+        http::middleware::auth::request_ctx_middleware,
+        ws::{registry::Registry, route::ws_upgrade},
     },
     Ctx,
 };

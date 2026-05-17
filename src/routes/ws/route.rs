@@ -6,7 +6,7 @@ use axum::{
 };
 
 use crate::{
-    routes::ws::vendored::{connection::handle_socket, registry::Registry},
+    routes::ws::{connection::handle_socket, registry::Registry},
     Ctx,
 };
 

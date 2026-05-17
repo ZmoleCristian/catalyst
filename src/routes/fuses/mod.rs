@@ -1,7 +1,8 @@
-pub mod custom;
-pub mod vendored;
+pub mod registry;
+pub mod runner;
+pub mod schedule;
 
-pub use vendored::runner::launch;
+pub use runner::launch;
 
 pub use crate::{
     ctx::Ctx,

@@ -8,7 +8,7 @@ use crate::{cata_log, meltdown::*, structs::vendored::config::AppConfig};
 static APP_CONFIG: OnceLock<AppConfig> = OnceLock::new();
 
 #[cfg(target_arch = "wasm32")]
-const BAKED_TOML: &str = include_str!("../catalyst.toml");
+const BAKED_TOML: &str = include_str!("../../../catalyst.toml");
 
 #[cfg(not(target_arch = "wasm32"))]
 const MIGRATIONS: diesel_migrations::EmbeddedMigrations = diesel_migrations::embed_migrations!("src/database/migrations");

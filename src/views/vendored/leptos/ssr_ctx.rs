@@ -20,7 +20,7 @@ pub fn resolve_request_ctx(base: &Ctx) -> Ctx {
         tokio::runtime::Handle::current().block_on(async {
             let lookup_ctx = Ctx::anonymous(pool.clone());
             match Crank::backoff(2, Duration::from_millis(50))
-                .run(|| routines::vendored::auth::resolve::run(&lookup_ctx, &token))
+                .run(|| routines::auth::resolve::run(&lookup_ctx, &token))
                 .await
             {
                 Ok(session) => Some(session),

@@ -62,7 +62,7 @@ impl Ctx {
     pub fn publish<T: serde::Serialize>(&self, topic: &str, event: &T) {
         match self.relay.as_ref() {
             Some(r) => {
-                crate::routes::ws::vendored::publisher::publish(r, topic, event);
+                crate::routes::ws::publisher::publish(r, topic, event);
             }
             None => {}
         }
