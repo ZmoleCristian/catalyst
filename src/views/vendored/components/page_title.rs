@@ -1,9 +1,9 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
-
-import_crate_style!(style, "src/views/vendored/components/page_title.module.scss");
 
 #[component]
-pub fn PageTitle(#[prop(into)] text: String) -> impl IntoView {
-    view! { <h2 class=style::title>{text}</h2> }
+pub fn PageTitle(
+    #[prop(into)] text: String,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
+    view! { <h2 class=format!("page-title {class}")>{text}</h2> }
 }

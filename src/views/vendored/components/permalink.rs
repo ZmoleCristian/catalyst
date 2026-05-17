@@ -1,13 +1,14 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 #[cfg(target_arch = "wasm32")]
 use crate::views::vendored::signals::toast;
 
-import_crate_style!(style, "src/views/vendored/components/permalink.module.scss");
-
 #[component]
-pub fn Permalink(#[prop(into)] to: String, #[prop(into, default = "Copy link".to_string())] label: String) -> impl IntoView {
+pub fn Permalink(
+    #[prop(into)] to: String,
+    #[prop(into, default = "Copy link".to_string())] label: String,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
     #[cfg(target_arch = "wasm32")]
     let on_click = {
         let to = to.clone();
@@ -16,8 +17,8 @@ pub fn Permalink(#[prop(into)] to: String, #[prop(into, default = "Copy link".to
     #[cfg(not(target_arch = "wasm32"))]
     let on_click = |_ev: leptos::ev::MouseEvent| {};
     view! {
-        <a class=style::permalink href=to on:click=on_click>
-            <span class=style::label>{label}</span>
+        <a class=format!("permalink {class}") href=to on:click=on_click>
+            <span class="permalink-label">{label}</span>
         </a>
     }
 }

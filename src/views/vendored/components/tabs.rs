@@ -1,11 +1,8 @@
 use leptos::prelude::*;
 use leptos_router::hooks::{use_location, use_navigate, use_query_map};
 use leptos_router::NavigateOptions;
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::leptos::TabItem;
-
-import_crate_style!(style, "src/views/vendored/components/tabs.module.scss");
 
 fn first_tab_key(items: &[TabItem]) -> String {
     let mut out = String::new();
@@ -79,7 +76,10 @@ fn render_qs(pairs: &[(String, String)]) -> String {
 }
 
 #[component]
-pub fn Tabs(items: Vec<TabItem>) -> impl IntoView {
+pub fn Tabs(
+    items: Vec<TabItem>,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
     let default_key = first_tab_key(&items);
     let default_for_active = default_key.clone();
     let query_map = use_query_map();
@@ -91,8 +91,8 @@ pub fn Tabs(items: Vec<TabItem>) -> impl IntoView {
     let stored_items = StoredValue::new(items);
 
     view! {
-        <div class=style::wrap>
-            <div class=style::tablist role="tablist">
+        <div class=format!("tabs {class}")>
+            <div class="tabs-tablist" role="tablist">
                 {move || {
                     let active_key = active.get();
                     stored_items.with_value(|items| items.clone()).into_iter().map(|item| {
@@ -106,8 +106,8 @@ pub fn Tabs(items: Vec<TabItem>) -> impl IntoView {
                             move |_| navigate_to_tab(&target_key)
                         };
                         let class_fn = move || match key_for_class == active_for_class {
-                            true => format!("{} {}", style::tab, style::tab_active),
-                            false => style::tab.to_string(),
+                            true => "tabs-tab tabs-tab-active".to_string(),
+                            false => "tabs-tab".to_string(),
                         };
                         let aria_selected = move || match key_for_aria == active_for_aria {
                             true => "true",
@@ -145,4 +145,3 @@ fn navigate_to_tab(key: &str) {
     };
     navigate(&new_url, opts);
 }
-

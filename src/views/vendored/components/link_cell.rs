@@ -1,18 +1,18 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::leptos::RouteName;
 
-import_crate_style!(style, "src/views/vendored/components/link_cell.module.scss");
-
 #[component]
-pub fn LinkCell(to: RouteName, text: String) -> impl IntoView {
+pub fn LinkCell(
+    to: RouteName,
+    text: String,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
     let href = to.path().to_string();
     view! {
         <A href=href>
-            <span class=style::link>{text}</span>
+            <span class=format!("link-cell {class}")>{text}</span>
         </A>
     }
 }
-

@@ -1,10 +1,10 @@
-.wrap {
+.tabs {
     display: flex;
     flex-direction: column;
     color: var(--app-color-fg);
 }
 
-.tablist {
+.tabs-tablist {
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
@@ -12,7 +12,7 @@
     border-bottom: 0.0625rem solid var(--app-color-border-subtle);
 }
 
-.tab {
+.tabs-tab {
     padding: var(--app-space-sm) var(--app-space-md);
     background: transparent;
     border: 0;
@@ -29,7 +29,7 @@
     }
 }
 
-.tab_active {
+.tabs-tab-active {
     color: var(--app-color-brand);
     border-bottom-color: var(--app-color-brand);
     font-weight: 600;

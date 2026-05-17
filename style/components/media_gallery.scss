@@ -1,4 +1,4 @@
-.gallery {
+.media-gallery {
     display: grid;
     grid-template-columns: 1fr;
     gap: var(--app-space-sm);
@@ -8,7 +8,7 @@
     background: var(--app-color-surface);
 }
 
-.main {
+.media-gallery-main {
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: contain;
@@ -16,7 +16,7 @@
     display: block;
 }
 
-.thumbs {
+.media-gallery-thumbs {
     display: flex;
     flex-wrap: wrap;
     gap: var(--app-space-2xs, 0.25rem);
@@ -24,7 +24,7 @@
     background: color-mix(in oklch, var(--app-color-surface) 80%, var(--app-color-bg));
 }
 
-.thumb {
+.media-gallery-thumb {
     width: 4rem;
     height: 4rem;
     object-fit: cover;
@@ -40,14 +40,14 @@
     }
 }
 
-.thumb_active {
+.media-gallery-thumb-active {
     opacity: 1;
     border-color: var(--app-color-brand);
     outline: 0.125rem solid var(--app-color-brand);
     outline-offset: 0.0625rem;
 }
 
-.empty {
+.media-gallery-empty {
     display: flex;
     align-items: center;
     justify-content: center;

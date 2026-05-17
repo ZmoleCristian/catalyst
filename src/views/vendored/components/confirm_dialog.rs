@@ -1,9 +1,6 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::views::vendored::signals::url::use_query_dialog;
-
-import_crate_style!(style, "src/views/vendored/components/confirm_dialog.module.scss");
 
 #[component]
 pub fn ConfirmDialog(
@@ -12,6 +9,7 @@ pub fn ConfirmDialog(
     message: String,
     confirm_label: String,
     on_confirm: Callback<()>,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView {
     let dialog = use_query_dialog(name);
     let visible = dialog.visible;
@@ -32,13 +30,13 @@ pub fn ConfirmDialog(
 
     view! {
         <Show when=move || visible.get() fallback=|| ()>
-            <div class=style::overlay on:click=on_overlay></div>
-            <div class=style::dialog role="dialog" aria-modal="true">
-                <h2 class=style::title>{title_stored.get_value()}</h2>
-                <p class=style::message>{message_stored.get_value()}</p>
-                <div class=style::actions>
-                    <button class=style::cancel on:click=on_cancel>"Cancel"</button>
-                    <button class=style::confirm on:click=on_confirm_click>
+            <div class="confirm-dialog-overlay" on:click=on_overlay></div>
+            <div class=format!("confirm-dialog {class}") role="dialog" aria-modal="true">
+                <h2 class="confirm-dialog-title">{title_stored.get_value()}</h2>
+                <p class="confirm-dialog-message">{message_stored.get_value()}</p>
+                <div class="confirm-dialog-actions">
+                    <button class="confirm-dialog-cancel" on:click=on_cancel>"Cancel"</button>
+                    <button class="confirm-dialog-confirm" on:click=on_confirm_click>
                         {confirm_label_stored.get_value()}
                     </button>
                 </div>

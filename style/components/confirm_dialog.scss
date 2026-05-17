@@ -1,11 +1,11 @@
-.overlay {
+.confirm-dialog-overlay {
     position: fixed;
     inset: 0;
     background: var(--app-color-overlay);
     z-index: var(--app-z-overlay);
 }
 
-.dialog {
+.confirm-dialog {
     position: fixed;
     top: 50%;
     left: 50%;
@@ -23,28 +23,28 @@
     gap: var(--app-space-md);
 }
 
-.title {
+.confirm-dialog-title {
     margin: 0;
     font-size: var(--app-fs-xl);
     font-weight: 600;
 }
 
-.message {
+.confirm-dialog-message {
     margin: 0;
     font-size: var(--app-fs-md);
     line-height: var(--app-line-height-base);
     color: var(--app-color-fg);
 }
 
-.actions {
+.confirm-dialog-actions {
     display: flex;
     justify-content: flex-end;
     gap: var(--app-space-sm);
     margin-top: var(--app-space-md);
 }
 
-.cancel,
-.confirm {
+.confirm-dialog-cancel,
+.confirm-dialog-confirm {
     padding: var(--app-space-sm) var(--app-space-lg);
     border-radius: var(--app-radius-md);
     border: 0.0625rem solid var(--app-color-border-subtle);
@@ -54,7 +54,7 @@
     color: var(--app-color-fg);
 }
 
-.confirm {
+.confirm-dialog-confirm {
     background: var(--app-color-brand);
     color: oklch(0.98 0 0);
     border-color: var(--app-color-brand);

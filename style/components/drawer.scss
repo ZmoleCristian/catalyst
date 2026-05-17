@@ -1,4 +1,4 @@
-.overlay {
+.drawer-overlay {
     position: fixed;
     inset: 0;
     background: var(--app-color-overlay);
@@ -47,7 +47,7 @@
     }
 }
 
-.header {
+.drawer-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -55,13 +55,13 @@
     border-bottom: 0.0625rem solid var(--app-color-border-subtle);
 }
 
-.title {
+.drawer-title {
     margin: 0;
     font-size: var(--app-fs-lg);
     font-weight: 600;
 }
 
-.close {
+.drawer-close {
     background: transparent;
     border: 0;
     font-size: var(--app-fs-xl);
@@ -71,7 +71,7 @@
     padding: 0 var(--app-space-xs);
 }
 
-.body {
+.drawer-body {
     padding: var(--app-space-lg);
     overflow: auto;
     flex: 1;

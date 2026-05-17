@@ -1,4 +1,4 @@
-.host {
+.toast-host {
     position: fixed;
     bottom: var(--app-space-xl);
     right: var(--app-space-xl);
@@ -10,7 +10,7 @@
     pointer-events: none;
 }
 
-.toast {
+.toast-host-toast {
     display: flex;
     align-items: center;
     gap: var(--app-space-sm);
@@ -34,19 +34,19 @@
     }
 }
 
-.success {
+.toast-host-success {
     background: var(--app-color-success);
 }
 
-.error {
+.toast-host-error {
     background: var(--app-color-danger);
 }
 
-.info {
+.toast-host-info {
     background: var(--app-color-info);
 }
 
-.warning {
+.toast-host-warning {
     background: var(--app-color-warning);
     color: oklch(0.18 0 0);
 }
