@@ -4,7 +4,7 @@ use leptos_router::components::{Route, Router, Routes};
 use leptos_router::path;
 
 use crate::views::custom::pages::generated::{LoginPage, LogoutPage, ProfilePage, RegisterPage};
-use crate::routes::leptos::routes::generated::GeneratedRoutes;
+use crate::views::vendored::leptos::routes::generated::GeneratedRoutes;
 use crate::views::components::vendored::{NavProgress, ToastHost};
 use crate::views::custom::pages::{AdminPage, DashboardPage, NotFoundPage, UiKitPage, WelcomePage};
 use crate::views::signals::vendored::hydration::provide_hydration_store;

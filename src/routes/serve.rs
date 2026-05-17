@@ -48,7 +48,7 @@ fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions, exts: RouterExtension
         Some(r) => app.merge(r),
         None => app,
     };
-    app.merge(crate::routes::leptos::router::router(ctx, leptos_options)).layer(
+    app.merge(crate::views::vendored::leptos::router::router(ctx, leptos_options)).layer(
         ServiceBuilder::new()
             .layer(trace::make_trace_layer())
             .layer(CorsLayer::permissive())

@@ -3,7 +3,7 @@ use leptos::task::spawn_local;
 
 use crate::structs::vendored::leptos::RouteName;
 use crate::views::components::{AuthGuardMode, AuthGuard, ErrorBanner, PageLayout, PageShell};
-use crate::routes::leptos::data::auth::do_logout;
+use crate::views::vendored::leptos::data::auth::do_logout;
 use crate::views::signals::nav::use_blocking_navigate;
 use crate::views::signals::session::use_session;
 use crate::views::signals::toast::use_toast;

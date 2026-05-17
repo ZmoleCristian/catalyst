@@ -19,7 +19,7 @@ pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::routes::leptos::vendored::api_client::post_json("/api/auth/login", &input).await
+        crate::views::vendored::leptos::vendored::api_client::post_json("/api/auth/login", &input).await
     }
 }
 
@@ -42,7 +42,7 @@ pub async fn do_register(input: RegisterInput) -> Result<SessionContext, MeltDow
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::routes::leptos::vendored::api_client::post_json("/api/auth/register", &input).await
+        crate::views::vendored::leptos::vendored::api_client::post_json("/api/auth/register", &input).await
     }
 }
 
@@ -56,7 +56,7 @@ pub async fn do_logout() -> Result<(), MeltDown> {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::routes::leptos::vendored::api_client::post_unit("/api/auth/logout").await
+        crate::views::vendored::leptos::vendored::api_client::post_unit("/api/auth/logout").await
     }
 }
 

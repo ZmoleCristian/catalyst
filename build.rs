@@ -1219,6 +1219,9 @@ fn check_views_no_log(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     if !path_str.starts_with("views/") {
         return;
     }
+    if path_str.starts_with("views/vendored/leptos/") {
+        return;
+    }
     let mut in_block_comment = false;
     for (idx, raw) in content.lines().enumerate() {
         let trimmed = raw.trim();

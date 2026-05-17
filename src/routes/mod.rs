@@ -1,5 +1,3 @@
-pub mod leptos;
-
 #[cfg(not(target_arch = "wasm32"))]
 pub mod fuses;
 
