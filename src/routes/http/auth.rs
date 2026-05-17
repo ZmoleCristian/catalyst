@@ -11,7 +11,10 @@ use crate::{
     cata_log,
     meltdown::*,
     routines::auth,
-    structs::vendored::auth::{LoginBody, LoginInput, RegisterBody, RegisterInput, SessionContext},
+    structs::{
+        custom::auth::{LoginBody, LoginInput, RegisterBody, RegisterInput},
+        vendored::auth::SessionContext,
+    },
     routes::http::middleware::rate_limit::with_auth_rate_limit,
     Ctx,
 };

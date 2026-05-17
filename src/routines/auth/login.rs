@@ -6,7 +6,7 @@ use crate::{
     services::vendored::{crypto, time},
     structs::{
         vendored::auth::SessionContext,
-        vendored::auth::{LoginInput, LoginOutput},
+        custom::auth::{LoginInput, LoginOutput},
         UserPublic,
     },
     Ctx,

@@ -9,7 +9,7 @@ pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
         let ctx = expect_context::<crate::Ctx>();
         let out = crate::routines::auth::login::run(
             &ctx,
-            crate::structs::vendored::auth::LoginInput {
+            crate::structs::custom::auth::LoginInput {
                 email: input.email,
                 password: input.password,
             },
@@ -30,7 +30,7 @@ pub async fn do_register(input: RegisterInput) -> Result<SessionContext, MeltDow
         let ctx = expect_context::<crate::Ctx>();
         let out = crate::routines::auth::register::run(
             &ctx,
-            crate::structs::vendored::auth::RegisterInput {
+            crate::structs::custom::auth::RegisterInput {
                 email: input.email,
                 password: input.password,
                 first_name: input.first_name,

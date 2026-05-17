@@ -5,7 +5,8 @@ use crate::{
     models::{users, auth::{sessions, users as auth_users}},
     services::vendored::{crypto, time},
     structs::{
-        vendored::auth::{RegisterInput, RegisterOutput, SessionContext},
+        vendored::auth::SessionContext,
+        custom::auth::{RegisterInput, RegisterOutput},
         custom::users::UserInsertable,
         UserPublic,
     },
