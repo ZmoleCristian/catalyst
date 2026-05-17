@@ -1,5 +1,5 @@
 use crate::{
-    structs::generated::{enums::FileVisibility, files::File},
+    structs::vendored::{enums::FileVisibility, file_rows::File},
     Ctx,
 };
 

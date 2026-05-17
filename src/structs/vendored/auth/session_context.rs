@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::structs::generated::UserRole;
+use crate::structs::vendored::UserRole;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SessionContext {

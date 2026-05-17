@@ -3,7 +3,7 @@ use crate::{
     meltdown::*,
     models::vendored::files::files as files_model,
     services::vendored::storage,
-    structs::generated::files::File,
+    structs::vendored::file_rows::File,
     Ctx,
 };
 

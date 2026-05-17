@@ -4,7 +4,7 @@ use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use crate::{
     database::schema::users::dsl as users_dsl,
     meltdown::*,
-    structs::{generated::UserRole, User},
+    structs::{vendored::UserRole, User},
 };
 
 pub async fn find_by_email(conn: &mut AsyncPgConnection, email: &str) -> Result<Option<User>, MeltDown> {

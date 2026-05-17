@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::structs::generated::{enums::FileVisibility, files::File};
+use crate::structs::vendored::{enums::FileVisibility, file_rows::File};
 
 pub struct UploadInput {
     pub filename: String,

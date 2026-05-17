@@ -5,7 +5,7 @@ use async_trait::async_trait;
 
 use crate::{
     meltdown::MeltDown,
-    structs::{generated::files::File, vendored::services::storage::Storage},
+    structs::{vendored::file_rows::File, vendored::services::storage::Storage},
 };
 
 pub struct ProcessCtx<'a> {

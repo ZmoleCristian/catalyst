@@ -20,7 +20,7 @@ pub struct File {
     pub size: i64,
     pub updated_at: i64,
     pub variants: String,
-    pub visibility: crate::structs::generated::enums::FileVisibility,
+    pub visibility: crate::structs::vendored::enums::FileVisibility,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -38,7 +38,7 @@ pub struct FileInsertable {
 #[cfg_attr(not(target_arch = "wasm32"), diesel(table_name = files))]
 pub struct FilePatch {
     pub variants: Option<String>,
-    pub visibility: Option<crate::structs::generated::enums::FileVisibility>,
+    pub visibility: Option<crate::structs::vendored::enums::FileVisibility>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,7 +50,7 @@ pub struct FilePublic {
     pub path: String,
     pub size: i64,
     pub variants: String,
-    pub visibility: crate::structs::generated::enums::FileVisibility,
+    pub visibility: crate::structs::vendored::enums::FileVisibility,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -64,7 +64,7 @@ pub struct FileAdmin {
     pub size: i64,
     pub updated_at: i64,
     pub variants: String,
-    pub visibility: crate::structs::generated::enums::FileVisibility,
+    pub visibility: crate::structs::vendored::enums::FileVisibility,
 }
 
 #[cfg(not(target_arch = "wasm32"))]

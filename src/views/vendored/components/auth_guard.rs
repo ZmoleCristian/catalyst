@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 use leptos_router::components::Redirect;
 
-use crate::structs::generated::UserRole;
+use crate::structs::vendored::UserRole;
 use crate::structs::vendored::leptos::{AuthGuardMode, RouteName};
 use crate::views::vendored::signals::session::use_session;
 

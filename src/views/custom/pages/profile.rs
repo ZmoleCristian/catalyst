@@ -7,7 +7,7 @@ use crate::views::custom::components::DefaultAppShell;
 use crate::views::vendored::components::{AuthGuard, AuthGuardMode, AvatarCell, Button, Card, PageShell};
 use crate::views::vendored::signals::session::use_session;
 
-import_crate_style!(style, "src/views/custom/pages/generated/profile.module.scss");
+import_crate_style!(style, "src/views/custom/pages/profile.module.scss");
 
 #[component]
 pub fn ProfilePage() -> impl IntoView {

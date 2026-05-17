@@ -7,9 +7,9 @@ pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
     {
         use leptos::prelude::expect_context;
         let ctx = expect_context::<crate::Ctx>();
-        let out = crate::routines::generated::auth::login::run(
+        let out = crate::routines::vendored::auth::login::run(
             &ctx,
-            crate::structs::generated::auth::LoginInput {
+            crate::structs::vendored::auth::LoginInput {
                 email: input.email,
                 password: input.password,
             },
@@ -28,9 +28,9 @@ pub async fn do_register(input: RegisterInput) -> Result<SessionContext, MeltDow
     {
         use leptos::prelude::expect_context;
         let ctx = expect_context::<crate::Ctx>();
-        let out = crate::routines::generated::auth::register::run(
+        let out = crate::routines::vendored::auth::register::run(
             &ctx,
-            crate::structs::generated::auth::RegisterInput {
+            crate::structs::vendored::auth::RegisterInput {
                 email: input.email,
                 password: input.password,
                 first_name: input.first_name,
@@ -52,7 +52,7 @@ pub async fn do_logout() -> Result<(), MeltDown> {
         use leptos::prelude::expect_context;
         let ctx = expect_context::<crate::Ctx>();
         let session = ctx.require_session_pending_ok()?;
-        crate::routines::generated::auth::logout::run(&ctx, session).await
+        crate::routines::vendored::auth::logout::run(&ctx, session).await
     }
     #[cfg(target_arch = "wasm32")]
     {

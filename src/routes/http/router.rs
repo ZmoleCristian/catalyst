@@ -5,10 +5,10 @@ use crate::routes::http::vendored::middleware::auth::request_ctx_middleware;
 use crate::Ctx;
 
 pub fn router(ctx: Ctx, mut exts: RouterExtensions) -> Router {
-    let base: Router<Ctx> = crate::routes::http::generated::auth::router()
+    let base: Router<Ctx> = crate::routes::http::vendored::auth::router()
         .merge(crate::routes::http::vendored::healthz::router())
         .merge(crate::routes::http::vendored::files::router())
-        .merge(crate::routes::http::generated::router());
+        .merge(crate::routes::http::vendored::router::router());
 
     let extended = match exts.api_transform.take() {
         Some(transform) => transform(base),

@@ -1,5 +1,5 @@
 use crate::structs::custom::icons::IconKind;
-use crate::structs::generated::UserRole;
+use crate::structs::vendored::UserRole;
 
 pub struct NavSection {
     pub key: &'static str,

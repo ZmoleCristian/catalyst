@@ -12,7 +12,8 @@ use crate::{
     meltdown::*,
     routines,
     structs::{
-        generated::{enums::FileVisibility, files::{File, FilePublic}},
+        vendored::enums::FileVisibility,
+        vendored::file_rows::{File, FilePublic},
         vendored::files::{FileUpdateBody, ServeOutput, ServeVariantOutput, SetVisibilityInput, UploadInput},
     },
     Ctx,

@@ -1,7 +1,7 @@
 #![allow(unused_imports, dead_code, clippy::needless_borrow)]
 
 use ::diesel::{BoolExpressionMethods, ExpressionMethods, JoinOnDsl, NullableExpressionMethods, PgTextExpressionMethods, QueryDsl};
-use crate::structs::generated::users::{User, UserInsertable};
+use crate::structs::vendored::users::{User, UserInsertable};
 
 pub async fn get(
     conn: &mut ::diesel_async::AsyncPgConnection,
@@ -339,7 +339,7 @@ impl UserQuery {
         self
     }
     /// Filter to rows whose `role` matches the given enum variant.
-    pub fn where_role(mut self, v: crate::structs::generated::enums::UserRole) -> Self {
+    pub fn where_role(mut self, v: crate::structs::vendored::enums::UserRole) -> Self {
         use crate::database::schema::users::dsl as schema;
         self.inner = self.inner.filter(schema::role.eq(v));
         self

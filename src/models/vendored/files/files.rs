@@ -4,7 +4,7 @@ use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use crate::{
     database::schema::files::dsl as files_dsl,
     meltdown::*,
-    structs::generated::{enums::FileVisibility, files::File},
+    structs::vendored::{enums::FileVisibility, file_rows::File},
 };
 
 pub async fn find_by_id_active(conn: &mut AsyncPgConnection, id: i64) -> Result<Option<File>, MeltDown> {

@@ -18,7 +18,7 @@ pub struct User {
     pub id: i64,
     pub last_name: String,
     pub password_hash: String,
-    pub role: crate::structs::generated::enums::UserRole,
+    pub role: crate::structs::vendored::enums::UserRole,
     pub updated_at: i64,
 }
 
@@ -39,7 +39,7 @@ pub struct UserPatch {
     pub email: Option<String>,
     pub first_name: Option<String>,
     pub last_name: Option<String>,
-    pub role: Option<crate::structs::generated::enums::UserRole>,
+    pub role: Option<crate::structs::vendored::enums::UserRole>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -49,7 +49,7 @@ pub struct UserPublic {
     pub first_name: String,
     pub id: i64,
     pub last_name: String,
-    pub role: crate::structs::generated::enums::UserRole,
+    pub role: crate::structs::vendored::enums::UserRole,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -60,7 +60,7 @@ pub struct UserAdmin {
     pub first_name: String,
     pub id: i64,
     pub last_name: String,
-    pub role: crate::structs::generated::enums::UserRole,
+    pub role: crate::structs::vendored::enums::UserRole,
     pub updated_at: i64,
 }
 

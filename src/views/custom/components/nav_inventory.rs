@@ -1,5 +1,5 @@
 use crate::structs::custom::icons::IconKind;
-use crate::structs::generated::UserRole;
+use crate::structs::vendored::UserRole;
 use crate::structs::vendored::leptos::{NavEntry, NavSection};
 
 pub static NAV_INVENTORY: &[NavSection] = &[

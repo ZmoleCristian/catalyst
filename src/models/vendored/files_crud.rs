@@ -1,7 +1,7 @@
 #![allow(unused_imports, dead_code, clippy::needless_borrow)]
 
 use ::diesel::{BoolExpressionMethods, ExpressionMethods, JoinOnDsl, NullableExpressionMethods, PgTextExpressionMethods, QueryDsl};
-use crate::structs::generated::files::{File, FileInsertable};
+use crate::structs::vendored::file_rows::{File, FileInsertable};
 
 pub async fn get(
     conn: &mut ::diesel_async::AsyncPgConnection,
@@ -409,7 +409,7 @@ impl FileQuery {
         self
     }
     /// Filter to rows whose `visibility` matches the given enum variant.
-    pub fn where_visibility(mut self, v: crate::structs::generated::enums::FileVisibility) -> Self {
+    pub fn where_visibility(mut self, v: crate::structs::vendored::enums::FileVisibility) -> Self {
         use crate::database::schema::files::dsl as schema;
         self.inner = self.inner.filter(schema::visibility.eq(v));
         self

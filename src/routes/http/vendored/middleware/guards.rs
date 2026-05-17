@@ -13,7 +13,7 @@ use crate::{
     routines,
     structs::{
         vendored::auth::SessionContext,
-        generated::UserRole,
+        vendored::UserRole,
         vendored::middleware::guards::{AdminGuard, Referer, UserGuard},
     },
     Ctx,

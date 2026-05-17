@@ -6,10 +6,10 @@ use crate::{
     cata_log,
     ctx::CtxPool,
     meltdown::*,
-    models::{generated::files as files_gen, vendored::files::files as files_model},
+    models::{vendored::files_crud as files_gen, vendored::files::files as files_model},
     services::vendored::{file_processor, storage},
     structs::{
-        generated::files::{File, FileInsertable},
+        vendored::file_rows::{File, FileInsertable},
         vendored::{
             files::UploadInput,
             services::file_processor::{FileProcessor, ProcessCtx},
