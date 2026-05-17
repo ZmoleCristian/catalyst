@@ -5,7 +5,7 @@ use crate::structs::custom::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, PageLayout, RouteName};
 use crate::views::components::vendored::{DocsShell, Icon, PageShell};
 
-import_crate_style!(style, "src/routes/leptos/pages/welcome.module.scss");
+import_crate_style!(style, "src/views/custom/pages/welcome.module.scss");
 
 #[component]
 pub fn WelcomePage() -> impl IntoView {

@@ -7,7 +7,7 @@ use crate::views::components::custom::DefaultAppShell;
 use crate::views::components::vendored::cells::{BadgeCell, MoneyCell, RelativeDateCell};
 use crate::views::components::vendored::{Alert, AuthGuard, AuthGuardMode, Card, Icon, PageShell, StatusDot};
 
-import_crate_style!(style, "src/routes/leptos/pages/dashboard.module.scss");
+import_crate_style!(style, "src/views/custom/pages/dashboard.module.scss");
 
 #[component]
 pub fn DashboardPage() -> impl IntoView {

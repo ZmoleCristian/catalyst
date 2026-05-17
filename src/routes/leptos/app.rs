@@ -3,10 +3,10 @@ use leptos_meta::{provide_meta_context, MetaTags, Title};
 use leptos_router::components::{Route, Router, Routes};
 use leptos_router::path;
 
-use crate::routes::leptos::pages::generated::{LoginPage, LogoutPage, ProfilePage, RegisterPage};
+use crate::views::custom::pages::generated::{LoginPage, LogoutPage, ProfilePage, RegisterPage};
 use crate::routes::leptos::routes::generated::GeneratedRoutes;
 use crate::views::components::vendored::{NavProgress, ToastHost};
-use crate::routes::leptos::pages::{AdminPage, DashboardPage, NotFoundPage, UiKitPage, WelcomePage};
+use crate::views::custom::pages::{AdminPage, DashboardPage, NotFoundPage, UiKitPage, WelcomePage};
 use crate::views::signals::vendored::hydration::provide_hydration_store;
 use crate::views::signals::vendored::nav::provide_nav_store;
 use crate::views::signals::vendored::session::{provide_session_store, ssr_session_payload};

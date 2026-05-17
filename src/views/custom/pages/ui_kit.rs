@@ -16,7 +16,7 @@ use crate::views::components::vendored::{
 };
 use crate::views::signals::vendored::toast::use_toast;
 
-import_crate_style!(style, "src/routes/leptos/pages/ui_kit.module.scss");
+import_crate_style!(style, "src/views/custom/pages/ui_kit.module.scss");
 
 #[component]
 pub fn UiKitPage() -> impl IntoView {
@@ -310,7 +310,6 @@ fn ValidatedFormDemo() -> impl IntoView {
                 submit_ok.set(true);
             }
             Err(meltdown) => {
-                meltdown.log();
                 submit_ok.set(false);
                 submit_error.set(meltdown.user_message());
             }

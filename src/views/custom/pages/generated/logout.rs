@@ -24,7 +24,6 @@ pub fn LogoutPage() -> impl IntoView {
                     navigate.with_value(|nav| nav(RouteName::Welcome.path().as_ref()));
                 }
                 Err(err) => {
-                    err.log();
                     let msg: String = format!("{}", err);
                     toasts.error(msg);
                     last_error.set(Some(err));

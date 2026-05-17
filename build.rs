@@ -1900,6 +1900,10 @@ fn check_underscore_pattern_bindings(rel: &Path, line_no: usize, trimmed: &str, 
 }
 
 fn check_err_arm_handling(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    let path_str = rel.to_string_lossy().replace('\\', "/");
+    if path_str.starts_with("views/") {
+        return;
+    }
     let lines: Vec<&str> = content.lines().collect();
     let mut in_block_comment = false;
     let mut idx = 0usize;

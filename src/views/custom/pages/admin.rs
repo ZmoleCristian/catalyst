@@ -7,7 +7,7 @@ use crate::views::components::custom::DefaultAppShell;
 use crate::views::components::generated::admin::AdminCrudMenu;
 use crate::views::components::vendored::{AuthGuard, AuthGuardMode, Card, Icon, PageShell};
 
-import_crate_style!(style, "src/routes/leptos/pages/admin.module.scss");
+import_crate_style!(style, "src/views/custom/pages/admin.module.scss");
 
 #[component]
 pub fn AdminPage() -> impl IntoView {
