@@ -1,5 +1,4 @@
 pub mod alert_kind;
-pub mod auth;
 pub mod auth_guard_mode;
 pub mod avatar_size;
 pub mod breadcrumb_item;
@@ -29,7 +28,6 @@ pub mod wasm_drop;
 pub mod wire;
 
 pub use alert_kind::AlertKind;
-pub use auth::{LoginInput, RegisterInput};
 pub use auth_guard_mode::AuthGuardMode;
 pub use avatar_size::AvatarSize;
 pub use breadcrumb_item::BreadcrumbItem;

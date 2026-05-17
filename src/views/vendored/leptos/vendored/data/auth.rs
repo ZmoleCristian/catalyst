@@ -1,6 +1,6 @@
 use crate::meltdown::*;
 use crate::structs::vendored::auth::SessionContext;
-use crate::structs::vendored::leptos::{LoginInput, RegisterInput};
+use crate::structs::custom::auth::{LoginInput, RegisterInput};
 
 pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
     #[cfg(not(target_arch = "wasm32"))]

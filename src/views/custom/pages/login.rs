@@ -2,7 +2,8 @@ use leptos::prelude::*;
 use leptos::task::spawn_local;
 
 use crate::meltdown::MeltDown;
-use crate::structs::vendored::leptos::{ButtonKind, LoginInput, PageLayout, RouteName};
+use crate::structs::custom::auth::LoginInput;
+use crate::structs::vendored::leptos::{ButtonKind, PageLayout, RouteName};
 use crate::views::vendored::components::{AuthCard, AuthCardAlt, AuthGuard, AuthGuardMode, Button, ErrorBanner, FormGroup, PageShell};
 use crate::views::vendored::leptos::data::auth::do_login;
 use crate::views::vendored::signals::nav::use_blocking_navigate;
