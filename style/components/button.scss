@@ -1,4 +1,4 @@
-.btn {
+.button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -33,7 +33,7 @@
     }
 }
 
-.primary {
+.button-primary {
     background: linear-gradient(180deg, var(--app-color-brand-light) 0%, var(--app-color-brand) 100%);
     color: var(--app-color-on-brand);
     border-color: var(--app-color-brand-dark);
@@ -47,7 +47,7 @@
     &:active { box-shadow: var(--app-shadow-sm); }
 }
 
-.danger {
+.button-danger {
     background: var(--app-color-danger);
     color: var(--app-color-on-brand);
     border-color: transparent;
@@ -56,7 +56,7 @@
     &:hover { background: color-mix(in oklch, var(--app-color-danger) 88%, var(--app-color-fg)); }
 }
 
-.ghost {
+.button-ghost {
     background: transparent;
     border-color: transparent;
     color: var(--app-color-brand);
@@ -65,11 +65,11 @@
     &:hover { background: color-mix(in oklch, var(--app-color-brand) 8%, transparent); box-shadow: none; }
 }
 
-.full {
+.button-full {
     width: 100%;
 }
 
-.compact {
+.button-compact {
     padding: var(--app-space-xs) var(--app-space-md);
     font-size: var(--app-fs-sm);
 }

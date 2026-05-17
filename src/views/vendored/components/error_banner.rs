@@ -1,15 +1,15 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::meltdown::MeltDown;
 
-import_crate_style!(style, "src/views/vendored/components/error_banner.module.scss");
-
 #[component]
-pub fn ErrorBanner(error: MeltDown) -> impl IntoView {
+pub fn ErrorBanner(
+    error: MeltDown,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
     let msg = error.user_message();
     view! {
-        <div class=style::banner>
+        <div class=format!("error-banner {class}")>
             <strong>"Error: "</strong>
             <span>{msg}</span>
         </div>

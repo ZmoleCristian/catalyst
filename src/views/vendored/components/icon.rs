@@ -1,9 +1,6 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::IconSize;
-
-import_crate_style!(style, "src/views/vendored/components/icon.module.scss");
 
 pub trait Iconic: Copy + 'static {
     fn icon_data(self) -> icondata::Icon;
@@ -18,7 +15,7 @@ pub fn Icon<I: Iconic>(
 ) -> impl IntoView {
     let d = kind.icon_data();
     let label = kind.icon_label();
-    let cls = if class.is_empty() { style::icon.to_string() } else { format!("{} {}", style::icon, class) };
+    let cls = if class.is_empty() { String::from("icon") } else { format!("icon {class}") };
     let view_box = match d.view_box { Some(v) => v, None => "0 0 24 24" };
     let fill = match d.fill { Some(v) => v, None => "currentColor" };
     let stroke = match d.stroke { Some(v) => v, None => "none" };

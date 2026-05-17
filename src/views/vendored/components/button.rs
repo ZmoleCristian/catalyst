@@ -1,29 +1,24 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::ButtonKind;
 
-import_crate_style!(style, "src/views/vendored/components/button.module.scss");
-
-fn classes_for(kind: ButtonKind, full: bool, compact: bool) -> String {
-    let variant = match kind {
-        ButtonKind::Primary => style::primary,
-        ButtonKind::Danger => style::danger,
-        ButtonKind::Ghost => style::ghost,
-        ButtonKind::Secondary => "",
-    };
-    let mut out = String::from(style::btn);
-    if !variant.is_empty() {
-        out.push(' ');
-        out.push_str(variant);
+fn classes_for(kind: ButtonKind, full: bool, compact: bool, extra: &str) -> String {
+    let mut out = String::from("button");
+    match kind {
+        ButtonKind::Primary => out.push_str(" button-primary"),
+        ButtonKind::Danger => out.push_str(" button-danger"),
+        ButtonKind::Ghost => out.push_str(" button-ghost"),
+        ButtonKind::Secondary => {}
     }
     if full {
-        out.push(' ');
-        out.push_str(style::full);
+        out.push_str(" button-full");
     }
     if compact {
+        out.push_str(" button-compact");
+    }
+    if !extra.is_empty() {
         out.push(' ');
-        out.push_str(style::compact);
+        out.push_str(extra);
     }
     out
 }
@@ -35,11 +30,12 @@ pub fn Button(
     #[prop(default = false)] full: bool,
     #[prop(default = false)] compact: bool,
     #[prop(into, optional)] disabled: Signal<bool>,
+    #[prop(optional, into)] class: String,
     children: Children,
 ) -> impl IntoView {
-    let class = classes_for(kind, full, compact);
+    let cls = classes_for(kind, full, compact, &class);
     view! {
-        <button class=class type=kind_attr disabled=move || disabled.get()>
+        <button class=cls type=kind_attr disabled=move || disabled.get()>
             {children()}
         </button>
     }
@@ -51,10 +47,11 @@ pub fn LinkButton(
     #[prop(default = ButtonKind::Secondary)] kind: ButtonKind,
     #[prop(default = false)] full: bool,
     #[prop(default = false)] compact: bool,
+    #[prop(optional, into)] class: String,
     children: Children,
 ) -> impl IntoView {
-    let class = classes_for(kind, full, compact);
+    let cls = classes_for(kind, full, compact, &class);
     view! {
-        <a class=class href=href>{children()}</a>
+        <a class=cls href=href>{children()}</a>
     }
 }

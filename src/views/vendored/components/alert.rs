@@ -1,14 +1,12 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::leptos::AlertKind;
-
-import_crate_style!(style, "src/views/vendored/components/alert.module.scss");
 
 #[component]
 pub fn Alert(
     kind: AlertKind,
     #[prop(default = false)] dismissible: bool,
+    #[prop(optional, into)] class: String,
     children: ChildrenFn,
 ) -> impl IntoView {
     let dismissed = RwSignal::new(false);
@@ -20,13 +18,13 @@ pub fn Alert(
 
     view! {
         <Show when=move || !dismissed.get() fallback=|| ()>
-            <div class=style::alert data-kind=kind.as_str() role="alert">
-                <div class=style::body>
+            <div class=format!("alert {class}") data-kind=kind.as_str() role="alert">
+                <div class="alert-body">
                     {children_stored.with_value(|c| c())}
                 </div>
                 <Show when=move || dismissible fallback=|| ()>
                     <button
-                        class=style::dismiss
+                        class="alert-dismiss"
                         on:click=on_dismiss
                         aria-label="Dismiss"
                     >"\u{00d7}"</button>

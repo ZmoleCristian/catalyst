@@ -1,4 +1,4 @@
-.wrap {
+.status-dot {
     display: inline-flex;
     align-items: center;
     gap: var(--app-space-sm);
@@ -7,31 +7,31 @@
     line-height: 1;
 }
 
-.dot {
+.status-dot-dot {
     width: var(--app-space-sm);
     height: var(--app-space-sm);
     border-radius: 50%;
     flex: 0 0 auto;
     background: var(--app-color-border-subtle);
 
-    .wrap[data-kind="online"] & {
+    .status-dot[data-kind="online"] & {
         background: var(--app-color-success);
     }
 
-    .wrap[data-kind="offline"] & {
+    .status-dot[data-kind="offline"] & {
         background: var(--app-color-border-subtle);
     }
 
-    .wrap[data-kind="pending"] & {
+    .status-dot[data-kind="pending"] & {
         background: var(--app-color-info);
     }
 
-    .wrap[data-kind="error"] & {
+    .status-dot[data-kind="error"] & {
         background: var(--app-color-danger);
     }
 }
 
-.label {
+.status-dot-label {
     font-size: inherit;
     color: inherit;
 }

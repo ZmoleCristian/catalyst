@@ -1,15 +1,15 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::leptos::{StepItem, StepStatus};
 
-import_crate_style!(style, "src/views/vendored/components/stepper.module.scss");
-
 #[component]
-pub fn Stepper(items: Vec<StepItem>) -> impl IntoView {
+pub fn Stepper(
+    items: Vec<StepItem>,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
     let last_idx = items.len().saturating_sub(1);
     view! {
-        <ol class=style::wrap>
+        <ol class=format!("stepper {class}")>
             {items.into_iter().enumerate().map(|(idx, item)| {
                 let status_attr = item.status.as_str();
                 let label = item.label;
@@ -22,11 +22,11 @@ pub fn Stepper(items: Vec<StepItem>) -> impl IntoView {
                     StepStatus::Active => number.clone(),
                 };
                 view! {
-                    <li class=style::item data-status=status_attr>
-                        <span class=style::marker aria-hidden="true">{glyph}</span>
-                        <span class=style::label>{label}</span>
+                    <li class="stepper-item" data-status=status_attr>
+                        <span class="stepper-marker" aria-hidden="true">{glyph}</span>
+                        <span class="stepper-label">{label}</span>
                         <Show when=move || show_connector fallback=|| ()>
-                            <span class=style::connector aria-hidden="true"></span>
+                            <span class="stepper-connector" aria-hidden="true"></span>
                         </Show>
                     </li>
                 }

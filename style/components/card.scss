@@ -26,7 +26,7 @@
     pointer-events: none;
 }
 
-.header {
+.card-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -34,7 +34,7 @@
     border-bottom: 0.0625rem solid var(--app-color-border-subtle);
 }
 
-.title {
+.card-title {
     margin: 0;
     font-size: var(--app-fs-lg);
     font-weight: 600;
@@ -42,7 +42,7 @@
     color: inherit;
 }
 
-.body {
+.card-body {
     display: flex;
     flex-direction: column;
     gap: var(--app-space-sm);
@@ -50,17 +50,17 @@
     color: inherit;
 }
 
-.title_link {
+.card-title-link {
     color: inherit;
     text-decoration: none;
 }
 
-.title_link:hover {
+.card-title-link:hover {
     text-decoration: underline;
     text-decoration-color: var(--app-color-accent);
 }
 
-.image_wrap {
+.card-image-wrap {
     position: relative;
     margin: 0;
     border-radius: var(--app-radius-md);
@@ -69,14 +69,14 @@
     background: var(--app-color-bg-muted);
 }
 
-.image {
+.card-image {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
 }
 
-.image_overlay {
+.card-image-overlay {
     position: absolute;
     top: var(--app-space-sm);
     left: var(--app-space-sm);
@@ -84,7 +84,7 @@
     gap: var(--app-space-xs);
 }
 
-.chip {
+.card-chip {
     display: inline-flex;
     align-items: center;
     padding: 0.125rem 0.5rem;
@@ -97,38 +97,38 @@
     border-radius: var(--app-radius-pill);
 }
 
-.specs {
+.card-specs {
     display: flex;
     flex-wrap: wrap;
     gap: var(--app-space-sm) var(--app-space-md);
 }
 
-.spec_cell {
+.card-spec-cell {
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
 }
 
-.spec_label {
+.card-spec-label {
     font-size: var(--app-fs-xs);
     color: var(--app-color-fg-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 
-.spec_value {
+.card-spec-value {
     font-size: var(--app-fs-md);
     font-weight: 600;
     color: var(--app-color-fg);
 }
 
-.progress {
+.card-progress {
     display: flex;
     flex-direction: column;
     gap: var(--app-space-xs);
 }
 
-.progress_track {
+.card-progress-track {
     position: relative;
     width: 100%;
     height: 0.5rem;
@@ -137,19 +137,19 @@
     overflow: hidden;
 }
 
-.progress_fill {
+.card-progress-fill {
     height: 100%;
     background: linear-gradient(90deg, var(--app-color-accent) 0%, var(--app-color-accent-light) 100%);
     border-radius: inherit;
     transition: width 240ms ease-out;
 }
 
-.progress_label {
+.card-progress-label {
     font-size: var(--app-fs-sm);
     color: var(--app-color-fg-muted);
 }
 
-.cta {
+.card-cta {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -163,6 +163,6 @@
     transition: background 160ms ease-out;
 }
 
-.cta:hover {
+.card-cta:hover {
     background: var(--app-color-accent-light);
 }

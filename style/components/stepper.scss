@@ -1,4 +1,4 @@
-.wrap {
+.stepper {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -10,7 +10,7 @@
     font-size: var(--app-fs-sm);
 }
 
-.item {
+.stepper-item {
     display: inline-flex;
     align-items: center;
     gap: var(--app-space-sm);
@@ -22,7 +22,7 @@
     }
 }
 
-.marker {
+.stepper-marker {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -37,47 +37,47 @@
     line-height: 1;
     flex: 0 0 auto;
 
-    .item[data-status="pending"] & {
+    .stepper-item[data-status="pending"] & {
         background: var(--app-color-bg);
         color: var(--app-color-fg);
         opacity: 0.6;
     }
 
-    .item[data-status="active"] & {
+    .stepper-item[data-status="active"] & {
         background: var(--app-color-brand);
         color: var(--app-color-bg);
         border-color: var(--app-color-brand);
     }
 
-    .item[data-status="done"] & {
+    .stepper-item[data-status="done"] & {
         background: var(--app-color-success);
         color: var(--app-color-bg);
         border-color: var(--app-color-success);
     }
 
-    .item[data-status="error"] & {
+    .stepper-item[data-status="error"] & {
         background: var(--app-color-danger);
         color: var(--app-color-bg);
         border-color: var(--app-color-danger);
     }
 }
 
-.label {
+.stepper-label {
     font-size: var(--app-fs-sm);
     color: inherit;
 
-    .item[data-status="active"] & {
+    .stepper-item[data-status="active"] & {
         font-weight: 600;
         color: var(--app-color-brand);
     }
 
-    .item[data-status="error"] & {
+    .stepper-item[data-status="error"] & {
         font-weight: 600;
         color: var(--app-color-danger);
     }
 }
 
-.connector {
+.stepper-connector {
     display: inline-block;
     flex: 1 1 auto;
     height: 0.0625rem;
