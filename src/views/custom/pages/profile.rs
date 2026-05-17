@@ -4,7 +4,7 @@ use stylance::import_crate_style;
 use crate::structs::vendored::leptos::{AvatarSize, BadgeColor, ButtonKind, PageLayout};
 use crate::views::vendored::components::cells::BadgeCell;
 use crate::views::custom::components::DefaultAppShell;
-use crate::views::vendored::components::{AuthGuard, AuthGuardMode, AvatarCell, Button, Card, PageShell};
+use crate::views::vendored::components::{AuthGuard, AuthGuardMode, AvatarCell, Button, Card, CardTitle, PageShell};
 use crate::views::vendored::signals::session::use_session;
 
 import_crate_style!(style, "src/views/custom/pages/profile.module.scss");
@@ -34,7 +34,7 @@ pub fn ProfilePage() -> impl IntoView {
                     </div>
                 </Card>
 
-                <Card title="Identity".to_string()>
+                <Card><CardTitle text="Identity"/>
                     <div class=style::section>
                         <div class=style::row>
                             <span class=style::label>"User ID"</span>
@@ -55,7 +55,7 @@ pub fn ProfilePage() -> impl IntoView {
                     </div>
                 </Card>
 
-                <Card title="Security".to_string()>
+                <Card><CardTitle text="Security"/>
                     <p class=style::identity_email>"Reset your password or revoke active sessions."</p>
                     <div class=style::actions>
                         <Button kind=ButtonKind::Secondary>"Change password"</Button>

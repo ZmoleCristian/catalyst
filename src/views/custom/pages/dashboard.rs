@@ -5,7 +5,7 @@ use crate::structs::custom::icons::IconKind;
 use crate::structs::vendored::leptos::{AlertKind, BadgeColor, Currency, IconSize, PageLayout, StatusKind};
 use crate::views::custom::components::DefaultAppShell;
 use crate::views::vendored::components::cells::{BadgeCell, MoneyCell, RelativeDateCell};
-use crate::views::vendored::components::{Alert, AuthGuard, AuthGuardMode, Card, Icon, PageShell, StatusDot};
+use crate::views::vendored::components::{Alert, AuthGuard, AuthGuardMode, Card, CardTitle, Icon, PageShell, StatusDot};
 
 import_crate_style!(style, "src/views/custom/pages/dashboard.module.scss");
 
@@ -22,7 +22,7 @@ pub fn DashboardPage() -> impl IntoView {
                     <strong>"Welcome aboard. "</strong>"This dashboard is a stub — replace its body with whatever your app needs."
                 </Alert>
                 <div class=style::grid>
-                    <Card title="Members".to_string()>
+                    <Card><CardTitle text="Members"/>
                         <div class=style::stat_row>
                             <span class=style::stat_icon>
                                 <Icon kind=IconKind::Users size=IconSize::Md/>
@@ -31,7 +31,7 @@ pub fn DashboardPage() -> impl IntoView {
                         </div>
                         <span class=style::stat_label>"active in the last 24h"</span>
                     </Card>
-                    <Card title="Revenue".to_string()>
+                    <Card><CardTitle text="Revenue"/>
                         <div class=style::stat_row>
                             <span class=style::stat_icon>
                                 <Icon kind=IconKind::Money size=IconSize::Md/>
@@ -42,13 +42,13 @@ pub fn DashboardPage() -> impl IntoView {
                         </div>
                         <span class=style::stat_label>"this billing cycle"</span>
                     </Card>
-                    <Card title="Status".to_string()>
+                    <Card><CardTitle text="Status"/>
                         <StatusDot kind=StatusKind::Online label="API healthy".to_string()/>
                         <StatusDot kind=StatusKind::Online label="DB connected".to_string()/>
                         <StatusDot kind=StatusKind::Pending label="Background jobs".to_string()/>
                     </Card>
                 </div>
-                <Card title="Recent activity".to_string()>
+                <Card><CardTitle text="Recent activity"/>
                     <ul class=style::feed>
                         <li class=style::feed_item>
                             <span class=style::feed_icon>

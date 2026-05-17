@@ -12,7 +12,7 @@ use crate::structs::vendored::validators::Validate;
 use crate::structs::vendored::views::forms_demo::ContactFormDemo;
 use crate::views::vendored::components::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
 use crate::views::vendored::components::{
-    Alert, AvatarCell, Breadcrumb, Card, ConfirmDialog, DarkModeToggle, DocsShell, Drawer, EmptyState, FieldError, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, PageShell, Skeleton, StatusDot, Stepper, Tabs, ValidatedInput,
+    Alert, AvatarCell, Breadcrumb, Card, CardTitle, ConfirmDialog, DarkModeToggle, DocsShell, Drawer, EmptyState, FieldError, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, PageShell, Skeleton, StatusDot, Stepper, Tabs, ValidatedInput,
 };
 use crate::views::vendored::signals::toast::use_toast;
 
@@ -241,7 +241,7 @@ fn FormsSection() -> impl IntoView {
             </header>
 
             <div class=style::grid>
-                <Card title="Basic fields".to_string()>
+                <Card><CardTitle text="Basic fields"/>
                     <FormGroup label="Email".to_string() for_id="demo_email".to_string()>
                         <input id="demo_email" type="email" placeholder="you@catalyst.dev"/>
                         <HelpText>"We'll never spam you."</HelpText>
@@ -261,7 +261,7 @@ fn FormsSection() -> impl IntoView {
                     </FormGroup>
                 </Card>
 
-                <Card title="Input group".to_string()>
+                <Card><CardTitle text="Input group"/>
                     <FormGroup label="Domain".to_string() for_id="demo_domain".to_string()>
                         <InputGroup prefix="https://".to_string() suffix=".catalyst.dev".to_string()>
                             <input id="demo_domain" type="text" placeholder="myproject"/>
@@ -275,13 +275,13 @@ fn FormsSection() -> impl IntoView {
                     </FormGroup>
                 </Card>
 
-                <Card title="Standalone helpers".to_string()>
+                <Card><CardTitle text="Standalone helpers"/>
                     <p class=style::note>"FieldError + HelpText — drop them anywhere a form needs feedback."</p>
                     <FieldError message="Field is required.".to_string()/>
                     <HelpText>"Use lowercase and dashes."</HelpText>
                 </Card>
 
-                <Card title="Validated form".to_string()>
+                <Card><CardTitle text="Validated form"/>
                     <p class=style::note>"One "<span class=style::code>"validate!"</span>" macro on a struct = same rules on FE keystroke and BE handler. Fields blur to mark touched, then re-validate on every input."</p>
                     <ValidatedFormDemo/>
                 </Card>
@@ -436,10 +436,10 @@ fn LayoutSection() -> impl IntoView {
             <div class=style::subsection>
                 <h3 class=style::subsection_title>"Cards"</h3>
                 <div class=style::grid>
-                    <Card title="Untitled card".to_string()>
+                    <Card><CardTitle text="Untitled card"/>
                         <p>"Cards are flexbox columns with token spacing — drop anything inside."</p>
                     </Card>
-                    <Card title="Stats".to_string()>
+                    <Card><CardTitle text="Stats"/>
                         <div class=style::row>
                             <strong>"42K"</strong>
                             <span class=style::dim>"users"</span>

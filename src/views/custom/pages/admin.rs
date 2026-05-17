@@ -5,7 +5,7 @@ use crate::structs::custom::icons::IconKind;
 use crate::structs::vendored::leptos::{IconSize, PageLayout};
 use crate::views::custom::components::DefaultAppShell;
 use crate::views::vendored::components::Skeleton;
-use crate::views::vendored::components::{AuthGuard, AuthGuardMode, Card, Icon, PageShell};
+use crate::views::vendored::components::{AuthGuard, AuthGuardMode, Card, CardTitle, Icon, PageShell};
 
 import_crate_style!(style, "src/views/custom/pages/admin.module.scss");
 
@@ -58,7 +58,7 @@ pub fn AdminPage() -> impl IntoView {
                     </Card>
                 </div>
 
-                <Card title="Resources".to_string()>
+                <Card><CardTitle text="Resources"/>
                     <Skeleton/>
                 </Card>
             </DefaultAppShell>
