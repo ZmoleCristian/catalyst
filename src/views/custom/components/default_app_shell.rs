@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use crate::views::custom::components::AppNav;
-use crate::views::vendored::components::{topbar_auth_actions, AppShell, PageTitle};
+use crate::views::custom::components::{topbar_auth_actions, AppNav, AppShell};
+use crate::views::vendored::components::PageTitle;
 
 #[component]
 pub fn DefaultAppShell(#[prop(into)] title: String, children: Children) -> impl IntoView {

@@ -6,7 +6,7 @@ use crate::structs::vendored::leptos::{IconSize, Theme};
 use crate::views::vendored::components::Icon;
 use crate::views::vendored::signals::theme::use_theme;
 
-import_crate_style!(style, "src/views/vendored/components/dark_mode_toggle.module.scss");
+import_crate_style!(style, "src/views/custom/components/dark_mode_toggle.module.scss");
 
 #[component]
 pub fn DarkModeToggle() -> impl IntoView {
