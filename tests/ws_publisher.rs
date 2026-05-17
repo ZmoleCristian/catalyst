@@ -1,6 +1,6 @@
 use catalyst::{
+    routes::ws::{publisher::publish, Registry},
     structs::vendored::ws::SubscriberHandle,
-    transport::ws::vendored::{publisher::publish, registry::Registry},
 };
 use serde::Serialize;
 use tokio::sync::mpsc;

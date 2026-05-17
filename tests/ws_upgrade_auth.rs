@@ -5,8 +5,7 @@ use axum::{
 };
 use catalyst::{
     ctx::{Ctx, CtxPool},
-    structs::vendored::config::AppConfig,
-    transport::ws::vendored::{registry::Registry, router::router},
+    routes::ws::{router::router, Registry},
 };
 use diesel_async::{
     pooled_connection::{deadpool::Pool, AsyncDieselConnectionManager},

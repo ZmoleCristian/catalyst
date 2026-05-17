@@ -1,5 +1,5 @@
 use axum::{body::Body, http::Request};
-use catalyst::{structs::vendored::middleware::router_extensions::RouterExtensions, transport::http::router::router, Ctx};
+use catalyst::{routes::http::router::router, structs::vendored::middleware::router_extensions::RouterExtensions, Ctx};
 use diesel_async::{
     pooled_connection::{deadpool::Pool, AsyncDieselConnectionManager},
     AsyncPgConnection,

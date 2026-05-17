@@ -90,8 +90,9 @@ pub fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
                 fn try_from(value: #parent) -> ::core::result::Result<Self, Self::Error> {
                     match value {
                         #( #try_from_arms )*
-                        other => ::core::result::Result::Err(::catalyst::meltdown::MeltDown::validation_failed(
-                            ::std::format!("{:?} is not a valid {} variant", other, ::core::stringify!(#sub_name))
+                        other => ::core::result::Result::Err(::catalyst::meltdown::MeltDown::validation_failed_field(
+                            ::core::stringify!(#sub_name),
+                            ::std::format!("{:?} is not a valid variant", other),
                         )),
                     }
                 }

@@ -1,6 +1,6 @@
 use catalyst::{
     ctx::{Ctx, CtxPool},
-    structs::generated::UserRole as Role,
+    structs::vendored::enums::UserRole as Role,
 };
 use diesel_async::{
     pooled_connection::{deadpool::Pool, AsyncDieselConnectionManager},

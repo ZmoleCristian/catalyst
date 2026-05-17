@@ -2,7 +2,7 @@ use std::net::SocketAddr;
 use std::sync::Once;
 
 use axum::{body::Body, extract::ConnectInfo, http::{Request, StatusCode}, routing::post, Router};
-use catalyst::transport::http::vendored::middleware::rate_limit::with_auth_rate_limit;
+use catalyst::routes::http::middleware::rate_limit::with_auth_rate_limit;
 use tower::ServiceExt;
 
 static CFG_ONCE: Once = Once::new();
