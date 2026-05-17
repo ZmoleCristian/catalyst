@@ -30,7 +30,6 @@ leptos = { version = "0.7", features = ["ssr"] }
 leptos_router = { version = "0.7", features = ["ssr"] }
 leptos_meta = { version = "0.7", features = ["ssr"] }
 leptos_axum = "0.7"
-thaw = "0.4"
 
 argon2 = "0.5"
 base64 = "0.22"
