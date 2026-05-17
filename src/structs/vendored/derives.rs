@@ -17,6 +17,9 @@ pub trait SubEnum<Parent>: ::core::convert::TryFrom<Parent> + ::core::convert::I
 pub trait SortFields {
     type Field: Copy
         + 'static
+        + Send
+        + Sync
+        + PartialEq
         + EnumIter
         + EnumLabel
         + ::serde::Serialize

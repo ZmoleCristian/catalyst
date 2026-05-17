@@ -1,24 +1,50 @@
-use std::collections::HashMap;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
 
-use leptos::prelude::AnyView;
-use serde_json::Value;
+use leptos::prelude::{AnyView, Signal};
 
-pub type Formatter = Box<dyn Fn(&Value) -> AnyView + Send + Sync + 'static>;
+use crate::meltdown::MeltDown;
+use crate::structs::vendored::derives::SortFields;
+use crate::structs::vendored::list_query::{ListQuery, Page, Sort};
 
-pub struct TableBuilder<T> {
-    pub items: Vec<T>,
-    pub ignore: Vec<String>,
-    pub table_class: Option<String>,
-    pub thead_class: Option<String>,
-    pub tr_class: Option<String>,
-    pub td_class: Option<String>,
-    pub formatters: HashMap<String, Formatter>,
-    pub empty_text: String,
+pub type TableFetcher<T, F> = Arc<
+    dyn Fn(
+            ListQuery<F, Sort<T>>,
+        ) -> Pin<Box<dyn Future<Output = Result<Page<T>, MeltDown>> + Send>>
+        + Send
+        + Sync,
+>;
+
+pub type ColRender<T> = Arc<dyn Fn(&T) -> AnyView + Send + Sync>;
+pub type RowClassFn<T> = Arc<dyn Fn(&T) -> String + Send + Sync>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CellAlign {
+    Start,
+    Center,
+    End,
 }
 
-pub struct TableRenderClasses {
-    pub table: String,
-    pub thead: String,
-    pub tr: String,
-    pub td: String,
+pub struct Col<T>
+where
+    T: SortFields,
+{
+    pub label: String,
+    pub render: ColRender<T>,
+    pub sort_field: Option<<T as SortFields>::Field>,
+    pub align: CellAlign,
+}
+
+pub struct TableBuilder<T, F>
+where
+    T: SortFields + Send + Sync + Clone + 'static,
+    F: Default + Clone + Send + Sync + 'static,
+{
+    pub fetcher: TableFetcher<T, F>,
+    pub filter: Signal<F>,
+    pub sort: Signal<Sort<T>>,
+    pub page_size: u32,
+    pub columns: Vec<Col<T>>,
+    pub row_class: RowClassFn<T>,
 }

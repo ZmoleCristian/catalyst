@@ -12,4 +12,4 @@ pub use form::{FieldMeta, FormBuilder, FormPlanEntry, FormSubmitFn, InputKind};
 pub use list::{ListBuilder, ListItemTemplate, ListType};
 pub use select::SelectBuilder;
 pub use stat::{StatBuilder, StatField, StatFormatter};
-pub use table::{Formatter, TableBuilder, TableRenderClasses};
+pub use table::{CellAlign, Col, ColRender, RowClassFn, TableBuilder, TableFetcher};

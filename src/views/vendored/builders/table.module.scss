@@ -14,9 +14,14 @@
     letter-spacing: var(--app-space-xs);
 }
 
-.thead th {
+.th {
     padding: var(--app-space-sm) var(--app-space-md);
     border-bottom: var(--app-radius-sm) solid var(--app-color-fg);
+}
+
+.th_sortable {
+    cursor: pointer;
+    user-select: none;
 }
 
 .tr {
@@ -28,10 +33,27 @@
     vertical-align: top;
 }
 
-.empty {
-    padding: var(--app-space-lg);
-    color: var(--app-color-fg);
-    font-size: var(--app-fs-sm);
-    font-style: italic;
+.align_start {
+    text-align: start;
+}
+
+.align_center {
     text-align: center;
+}
+
+.align_end {
+    text-align: end;
+}
+
+.skeleton,
+.empty,
+.error {
+    padding: var(--app-space-lg);
+    color: var(--app-color-fg-muted);
+    font-size: var(--app-fs-sm);
+    text-align: center;
+}
+
+.error {
+    color: var(--app-color-danger);
 }
