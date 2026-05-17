@@ -11,10 +11,10 @@ pub fn parse_retry_after(response: &Response) -> Result<Duration, MeltDown> {
         .ok_or_else(|| MeltDown::new(MeltType::NotFound, "Retry-After header absent"))?;
     let s = header
         .to_str()
-        .map_err(|e| MeltDown::new(MeltType::ValidationFailed, format!("Retry-After header not utf-8: {}", e)))?;
+        .map_err(|e| MeltDown::new(MeltType::ExternalServiceError, format!("Retry-After header not utf-8: {}", e)))?;
     let secs = s
         .trim()
         .parse::<u64>()
-        .map_err(|e| MeltDown::new(MeltType::ValidationFailed, format!("Retry-After parse failed for value '{}': {} (HTTP-date format not supported)", s, e)))?;
+        .map_err(|e| MeltDown::new(MeltType::ExternalServiceError, format!("Retry-After parse failed for value '{}': {} (HTTP-date format not supported)", s, e)))?;
     Ok(Duration::from_secs(secs))
 }

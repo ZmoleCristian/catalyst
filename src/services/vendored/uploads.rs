@@ -13,8 +13,8 @@ pub fn allowed_ext(content_type: &str) -> Result<&'static str, MeltDown> {
         "image/png" => Ok("png"),
         "image/webp" => Ok("webp"),
         "application/pdf" => Ok("pdf"),
-        other => Err(MeltDown::new(
-            MeltType::ValidationFailed,
+        other => Err(MeltDown::validation_failed_field(
+            "file",
             format!("unsupported file type: {other}"),
         )),
     }

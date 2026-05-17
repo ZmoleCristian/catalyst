@@ -30,7 +30,7 @@ impl Theme {
         } else if trimmed == "dark" {
             Ok(Theme::Dark)
         } else {
-            Err(MeltDown::new(MeltType::ValidationFailed, format!("unknown theme cookie value: {:?}", trimmed)))
+            Err(MeltDown::new(MeltType::BadRequest, format!("unknown theme cookie value: {:?}", trimmed)))
         }
     }
 }

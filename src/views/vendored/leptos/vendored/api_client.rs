@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use gloo_net::http::Request;
 use serde::{de::DeserializeOwned, Serialize};
 
@@ -11,7 +13,7 @@ fn map_response_error(envelope: ErrorEnvelope) -> MeltDown {
         "SessionInvalid" => MeltType::SessionInvalid,
         "SessionExpired" => MeltType::SessionExpired,
         "InsufficientPermissions" => MeltType::InsufficientPermissions,
-        "ValidationFailed" => MeltType::ValidationFailed,
+        "ValidationFailed" => MeltType::ValidationFailed { fields: BTreeMap::new() },
         "RecordNotFound" => MeltType::RecordNotFound,
         "UniqueViolation" => MeltType::UniqueViolation,
         "BadRequest" => MeltType::BadRequest,

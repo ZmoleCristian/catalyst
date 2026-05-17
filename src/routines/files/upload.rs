@@ -23,7 +23,7 @@ pub async fn run(ctx: &Ctx, input: UploadInput) -> Result<File, MeltDown> {
     let bytes = input.bytes;
 
     match bytes.is_empty() {
-        true => return Err(MeltDown::validation_failed("file is empty")),
+        true => return Err(MeltDown::validation_failed_field("file", "file is empty")),
         false => {}
     }
 

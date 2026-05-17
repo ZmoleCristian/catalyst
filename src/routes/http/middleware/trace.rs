@@ -60,5 +60,5 @@ pub fn request_id_header() -> HeaderName {
 }
 
 pub fn request_id_header_value(id: &str) -> Result<HeaderValue, MeltDown> {
-    HeaderValue::from_str(id).map_err(|e| MeltDown::new(MeltType::ValidationFailed, format!("invalid request id header value '{}': {}", id, e)))
+    HeaderValue::from_str(id).map_err(|e| MeltDown::new(MeltType::BadRequest, format!("invalid request id header value '{}': {}", id, e)))
 }

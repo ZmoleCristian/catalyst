@@ -38,7 +38,7 @@ impl Email {
             .subject(subject)
             .header(ContentType::TEXT_PLAIN)
             .body(body_text.to_string())
-            .map_err(|e| MeltDown::new(MeltType::ValidationFailed, "build text message").with_source(e))?;
+            .map_err(|e| MeltDown::new(MeltType::SerializationFailed, "build text message").with_source(e))?;
         self.dispatch(message).await
     }
 
@@ -53,12 +53,12 @@ impl Email {
                     .singlepart(SinglePart::builder().header(ContentType::TEXT_PLAIN).body(body_text.to_string()))
                     .singlepart(SinglePart::builder().header(ContentType::TEXT_HTML).body(body_html.to_string())),
             )
-            .map_err(|e| MeltDown::new(MeltType::ValidationFailed, "build multipart message").with_source(e))?;
+            .map_err(|e| MeltDown::new(MeltType::SerializationFailed, "build multipart message").with_source(e))?;
         self.dispatch(message).await
     }
 
     fn parse_recipient(&self, to: &str) -> Result<Mailbox, MeltDown> {
-        to.parse().map_err(|e: lettre::address::AddressError| MeltDown::new(MeltType::ValidationFailed, format!("invalid recipient: {}", to)).with_source(e))
+        to.parse().map_err(|e: lettre::address::AddressError| MeltDown::validation_failed_field("to", format!("invalid recipient: {}", to)).with_source(e))
     }
 
     async fn dispatch(&self, message: Message) -> Result<(), MeltDown> {

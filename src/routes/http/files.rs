@@ -57,7 +57,7 @@ async fn upload_handler(Extension(ctx): Extension<Ctx>, mut multipart: Multipart
 
     match got_file {
         true => {}
-        false => return Err(MeltDown::validation_failed("multipart: missing field 'file'")),
+        false => return Err(MeltDown::validation_failed_field("file", "multipart: missing field 'file'")),
     }
 
     cata_log!(Info, format!("file upload: filename={} size={}", filename, bytes.len()));

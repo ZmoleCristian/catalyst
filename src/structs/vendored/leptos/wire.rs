@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::Deserialize;
 
 use crate::meltdown::MeltType;
@@ -39,7 +41,7 @@ impl MeltDownEnvelope {
             "SessionInvalid" => MeltType::SessionInvalid,
             "SessionMissing" => MeltType::SessionMissing,
             "InsufficientPermissions" => MeltType::InsufficientPermissions,
-            "ValidationFailed" => MeltType::ValidationFailed,
+            "ValidationFailed" => MeltType::ValidationFailed { fields: BTreeMap::new() },
             "BadRequest" => MeltType::BadRequest,
             "Unauthorized" => MeltType::Unauthorized,
             "Forbidden" => MeltType::Forbidden,

@@ -15,16 +15,16 @@ use crate::{
 pub async fn run(ctx: &Ctx, input: RegisterInput) -> Result<RegisterOutput, MeltDown> {
     let email = input.email.trim().to_lowercase();
     if email.is_empty() {
-        return Err(MeltDown::validation_failed("email is required"));
+        return Err(MeltDown::validation_failed_field("email", "email is required"));
     }
     if input.password.len() < 8 {
-        return Err(MeltDown::validation_failed("password must be at least 8 characters"));
+        return Err(MeltDown::validation_failed_field("password", "password must be at least 8 characters"));
     }
 
     let mut conn = ctx.conn().await?;
 
     if auth_users::find_by_email(&mut conn, &email).await?.is_some() {
-        return Err(MeltDown::validation_failed("email already registered"));
+        return Err(MeltDown::validation_failed_field("email", "email already registered"));
     }
 
     let hash = crypto::hash_password(&input.password)?;

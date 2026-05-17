@@ -1,4 +1,10 @@
-use std::{collections::HashMap, io::Error as IoError, panic::Location, sync::OnceLock, time::Duration};
+use std::{
+    collections::{BTreeMap, HashMap},
+    io::Error as IoError,
+    panic::Location,
+    sync::OnceLock,
+    time::Duration,
+};
 
 #[cfg(not(target_arch = "wasm32"))]
 use axum::{
@@ -69,7 +75,7 @@ pub enum MeltType {
     SessionMissing,
     InsufficientPermissions,
 
-    ValidationFailed,
+    ValidationFailed { fields: BTreeMap<String, Vec<String>> },
     BadRequest,
 
     Unauthorized,
@@ -190,11 +196,15 @@ impl MeltDown {
             MeltType::SessionMissing => "Authentication required.".to_string(),
             MeltType::InsufficientPermissions => "You don't have permission to perform this action.".to_string(),
 
-            MeltType::ValidationFailed => {
-                if self.details.is_empty() {
+            MeltType::ValidationFailed { fields } => {
+                if fields.is_empty() {
                     "Validation failed".to_string()
                 } else {
-                    format!("Validation failed: {}", self.details)
+                    let mut parts: Vec<String> = Vec::new();
+                    for (k, msgs) in fields {
+                        parts.push(format!("{}: {}", k, msgs.join(", ")));
+                    }
+                    format!("Validation failed: {}", parts.join("; "))
                 }
             }
             MeltType::BadRequest => format!("Bad request: {}", self.details),
@@ -255,7 +265,7 @@ impl MeltDown {
     }
 
     pub fn melt_type_str(&self) -> &'static str {
-        match self.melt_type {
+        match &self.melt_type {
             MeltType::DatabaseConnection => "DatabaseConnection",
             MeltType::DatabaseError => "DatabaseError",
             MeltType::RecordNotFound => "RecordNotFound",
@@ -268,7 +278,7 @@ impl MeltDown {
             MeltType::SessionInvalid => "SessionInvalid",
             MeltType::SessionMissing => "SessionMissing",
             MeltType::InsufficientPermissions => "InsufficientPermissions",
-            MeltType::ValidationFailed => "ValidationFailed",
+            MeltType::ValidationFailed { .. } => "ValidationFailed",
             MeltType::BadRequest => "BadRequest",
             MeltType::Unauthorized => "Unauthorized",
             MeltType::Forbidden => "Forbidden",
@@ -291,12 +301,12 @@ impl MeltDown {
 
     #[cfg(not(target_arch = "wasm32"))]
     pub fn status_code(&self) -> StatusCode {
-        match self.melt_type {
+        match &self.melt_type {
             MeltType::AuthRejected | MeltType::SessionExpired | MeltType::SessionInvalid | MeltType::SessionMissing | MeltType::Unauthorized => StatusCode::UNAUTHORIZED,
 
             MeltType::InsufficientPermissions | MeltType::Forbidden | MeltType::FilePermissionDenied => StatusCode::FORBIDDEN,
 
-            MeltType::ValidationFailed | MeltType::UnprocessableEntity => StatusCode::UNPROCESSABLE_ENTITY,
+            MeltType::ValidationFailed { .. } | MeltType::UnprocessableEntity => StatusCode::UNPROCESSABLE_ENTITY,
 
             MeltType::BadRequest | MeltType::CheckViolation | MeltType::NotNullViolation => StatusCode::BAD_REQUEST,
 
@@ -354,7 +364,7 @@ impl MeltDown {
     pub fn is_permanent(&self) -> bool {
         matches!(
             self.melt_type,
-            MeltType::ValidationFailed
+            MeltType::ValidationFailed { .. }
                 | MeltType::BadRequest
                 | MeltType::UnprocessableEntity
                 | MeltType::MethodNotAllowed
@@ -406,7 +416,7 @@ impl MeltDown {
                 | MeltType::InsufficientPermissions
                 | MeltType::Forbidden
                 | MeltType::FilePermissionDenied
-                | MeltType::ValidationFailed
+                | MeltType::ValidationFailed { .. }
                 | MeltType::UnprocessableEntity
                 | MeltType::BadRequest
                 | MeltType::CheckViolation
@@ -600,15 +610,15 @@ impl MeltDown {
     }
 
     #[track_caller]
-    pub fn validation_failed(details: impl Into<String>) -> Self {
-        Self::new(MeltType::ValidationFailed, details)
+    pub fn validation_failed(fields: BTreeMap<String, Vec<String>>) -> Self {
+        Self::new(MeltType::ValidationFailed { fields }, "")
     }
 
     #[track_caller]
     pub fn validation_failed_field(field: impl Into<String>, message: impl Into<String>) -> Self {
-        let field = field.into();
-        let message = message.into();
-        Self::new(MeltType::ValidationFailed, message.clone()).with_inline_message(message).with_context("field", field)
+        let mut fields: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        fields.insert(field.into(), vec![message.into()]);
+        Self::new(MeltType::ValidationFailed { fields }, "")
     }
 
     #[track_caller]

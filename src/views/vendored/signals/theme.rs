@@ -59,7 +59,7 @@ pub fn ssr_resolve_theme() -> Result<Theme, MeltDown> {
         .ok_or_else(|| MeltDown::new(MeltType::NotFound, "no cookie header"))?;
     let raw = raw_value
         .to_str()
-        .map_err(|e| MeltDown::new(MeltType::ValidationFailed, format!("cookie header not utf-8: {}", e)))?;
+        .map_err(|e| MeltDown::new(MeltType::BadRequest, format!("cookie header not utf-8: {}", e)))?;
     let value = cookie_value_from_header(raw, theme_cookie()).ok_or_else(|| MeltDown::new(MeltType::NotFound, "theme cookie missing"))?;
     Theme::from_cookie(&value)
 }

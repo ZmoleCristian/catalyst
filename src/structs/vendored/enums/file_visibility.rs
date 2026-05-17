@@ -38,7 +38,7 @@ impl FileVisibility {
         match s {
             "private" => Ok(FileVisibility::Private),
             "public" => Ok(FileVisibility::Public),
-            other => Err(MeltDown::validation_failed(format!("unknown file_visibility: {}", other))),
+            other => Err(MeltDown::new(MeltType::BadRequest, format!("unknown file_visibility: {}", other))),
         }
     }
 }

@@ -38,7 +38,7 @@ impl UserRole {
         match s {
             "admin" => Ok(UserRole::Admin),
             "member" => Ok(UserRole::Member),
-            other => Err(MeltDown::validation_failed(format!("unknown user_role: {}", other))),
+            other => Err(MeltDown::new(MeltType::BadRequest, format!("unknown user_role: {}", other))),
         }
     }
 }

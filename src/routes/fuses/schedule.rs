@@ -43,28 +43,28 @@ pub fn schedule_from_row(kind: &str, spec: &str) -> Result<Schedule, MeltDown> {
         "interval" => {
             let stripped = spec
                 .strip_prefix("every:")
-                .ok_or_else(|| MeltDown::new(MeltType::ValidationFailed, format!("schedule interval missing 'every:' prefix: {:?}", spec)))?
+                .ok_or_else(|| MeltDown::new(MeltType::BadRequest, format!("schedule interval missing 'every:' prefix: {:?}", spec)))?
                 .strip_suffix('s')
-                .ok_or_else(|| MeltDown::new(MeltType::ValidationFailed, format!("schedule interval missing 's' suffix: {:?}", spec)))?;
+                .ok_or_else(|| MeltDown::new(MeltType::BadRequest, format!("schedule interval missing 's' suffix: {:?}", spec)))?;
             let secs: u64 = stripped
                 .parse()
-                .map_err(|e| MeltDown::new(MeltType::ValidationFailed, format!("schedule interval parse '{}': {}", stripped, e)))?;
+                .map_err(|e| MeltDown::new(MeltType::BadRequest, format!("schedule interval parse '{}': {}", stripped, e)))?;
             Ok(Schedule::Every(Duration::from_secs(secs)))
         }
         "cron" => {
             let expr = spec
                 .strip_prefix("cron:")
-                .ok_or_else(|| MeltDown::new(MeltType::ValidationFailed, format!("schedule cron missing 'cron:' prefix: {:?}", spec)))?;
+                .ok_or_else(|| MeltDown::new(MeltType::BadRequest, format!("schedule cron missing 'cron:' prefix: {:?}", spec)))?;
             Ok(Schedule::Cron(expr.to_string()))
         }
         "daily_at" => {
             let raw = spec
                 .strip_prefix("daily_at:")
-                .ok_or_else(|| MeltDown::new(MeltType::ValidationFailed, format!("schedule daily_at missing prefix: {:?}", spec)))?;
-            let t = NaiveTime::parse_from_str(raw, "%H:%M:%S").map_err(|e| MeltDown::new(MeltType::ValidationFailed, format!("schedule daily_at parse '{}': {}", raw, e)))?;
+                .ok_or_else(|| MeltDown::new(MeltType::BadRequest, format!("schedule daily_at missing prefix: {:?}", spec)))?;
+            let t = NaiveTime::parse_from_str(raw, "%H:%M:%S").map_err(|e| MeltDown::new(MeltType::BadRequest, format!("schedule daily_at parse '{}': {}", raw, e)))?;
             Ok(Schedule::DailyAt(t))
         }
-        other => Err(MeltDown::new(MeltType::ValidationFailed, format!("schedule_from_row: unknown kind '{}'", other))),
+        other => Err(MeltDown::new(MeltType::BadRequest, format!("schedule_from_row: unknown kind '{}'", other))),
     }
 }
 
