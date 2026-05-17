@@ -1,22 +1,20 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::leptos::BoolVariant;
-
-import_crate_style!(style, "src/views/vendored/components/cells/bool.module.scss");
 
 #[component]
 pub fn BoolCell(
     value: bool,
     #[prop(default = BoolVariant::Check)] variant: BoolVariant,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView {
     match variant {
         BoolVariant::Check => {
             let glyph = if value { "\u{2713}" } else { "\u{2717}" };
             let cls = if value {
-                format!("{} {}", style::check, style::true_val)
+                format!("bool-check bool-true-val {class}")
             } else {
-                format!("{} {}", style::check, style::false_val)
+                format!("bool-check bool-false-val {class}")
             };
             view! {
                 <span class=cls aria-label=if value { "true" } else { "false" }>{glyph}</span>
@@ -26,9 +24,9 @@ pub fn BoolCell(
         BoolVariant::YesNo => {
             let text = if value { "Yes" } else { "No" };
             let cls = if value {
-                format!("{} {}", style::yesno, style::true_val)
+                format!("bool-yesno bool-true-val {class}")
             } else {
-                format!("{} {}", style::yesno, style::false_val)
+                format!("bool-yesno bool-false-val {class}")
             };
             view! {
                 <span class=cls>{text}</span>
@@ -38,9 +36,9 @@ pub fn BoolCell(
         BoolVariant::Badge => {
             let text = if value { "true" } else { "false" };
             let cls = if value {
-                format!("{} {}", style::badge, style::badge_true)
+                format!("bool-badge bool-badge-true {class}")
             } else {
-                format!("{} {}", style::badge, style::badge_false)
+                format!("bool-badge bool-badge-false {class}")
             };
             view! {
                 <span class=cls>{text}</span>

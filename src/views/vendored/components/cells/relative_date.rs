@@ -1,8 +1,5 @@
 use chrono::{DateTime, Utc};
 use leptos::prelude::*;
-use stylance::import_crate_style;
-
-import_crate_style!(style, "src/views/vendored/components/cells/relative_date.module.scss");
 
 pub fn relative_label(value: &DateTime<Utc>, now: &DateTime<Utc>) -> String {
     let diff = now.signed_duration_since(*value);
@@ -33,11 +30,14 @@ pub fn relative_label(value: &DateTime<Utc>, now: &DateTime<Utc>) -> String {
 }
 
 #[component]
-pub fn RelativeDateCell(value: DateTime<Utc>) -> impl IntoView {
+pub fn RelativeDateCell(
+    value: DateTime<Utc>,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
     let iso = value.to_rfc3339();
     let label = relative_label(&value, &Utc::now());
     view! {
-        <time class=style::relative datetime=iso.clone() title=iso>{label}</time>
+        <time class=format!("relative-date-relative {class}") datetime=iso.clone() title=iso>{label}</time>
     }
 }
 

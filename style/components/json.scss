@@ -1,4 +1,4 @@
-.pre {
+.json-pre {
     font-family: monospace;
     font-size: var(--app-fs-xs);
     background: oklch(0.94 0.005 250);
@@ -11,11 +11,11 @@
     word-break: break-word;
 }
 
-.details {
+.json-details {
     display: block;
 }
 
-.summary {
+.json-summary {
     cursor: pointer;
     font-size: var(--app-fs-xs);
     color: var(--app-color-brand);

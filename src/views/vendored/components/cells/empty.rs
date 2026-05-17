@@ -1,12 +1,9 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
-
-import_crate_style!(style, "src/views/vendored/components/cells/empty.module.scss");
 
 #[component]
-pub fn EmptyCell() -> impl IntoView {
+pub fn EmptyCell(#[prop(optional, into)] class: String) -> impl IntoView {
     view! {
-        <span class=style::empty>"\u{2014}"</span>
+        <span class=format!("empty {class}")>"\u{2014}"</span>
     }
 }
 

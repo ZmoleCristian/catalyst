@@ -1,4 +1,4 @@
-.pill {
+.enum-cell-pill {
     display: inline-block;
     padding: var(--app-space-xs) var(--app-space-sm);
     border-radius: var(--app-radius-sm);
@@ -10,23 +10,23 @@
 /* Each data-variant drives the color via parent-scoped CSS vars. */
 /* Callers pass a token suffix; the component sets data-variant=suffix. */
 /* Consumer tokens.scss defines --app-color-<suffix>. */
-.colored {
+.enum-cell-colored {
     background: var(--app-color-brand);
     color: var(--app-color-bg);
 }
 
-.colored[data-variant="success"] {
+.enum-cell-colored[data-variant="success"] {
     background: var(--app-color-success);
 }
 
-.colored[data-variant="danger"] {
+.enum-cell-colored[data-variant="danger"] {
     background: var(--app-color-danger);
 }
 
-.colored[data-variant="info"] {
+.enum-cell-colored[data-variant="info"] {
     background: var(--app-color-info);
 }
 
-.colored[data-variant="brand"] {
+.enum-cell-colored[data-variant="brand"] {
     background: var(--app-color-brand);
 }

@@ -1,7 +1,4 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
-
-import_crate_style!(style, "src/views/vendored/components/cells/duration.module.scss");
 
 pub fn humanize_ms(ms: i64) -> String {
     if ms < 0 {
@@ -37,10 +34,10 @@ pub fn humanize_ms(ms: i64) -> String {
 }
 
 #[component]
-pub fn DurationCell(ms: i64) -> impl IntoView {
+pub fn DurationCell(ms: i64, #[prop(optional, into)] class: String) -> impl IntoView {
     let text = humanize_ms(ms);
     view! {
-        <span class=style::duration>{text}</span>
+        <span class=format!("duration {class}")>{text}</span>
     }
 }
 

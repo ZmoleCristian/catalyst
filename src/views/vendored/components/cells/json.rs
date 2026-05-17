@@ -1,8 +1,5 @@
 use leptos::prelude::*;
 use serde_json::Value;
-use stylance::import_crate_style;
-
-import_crate_style!(style, "src/views/vendored/components/cells/json.module.scss");
 
 pub fn pretty_json(value: &Value) -> String {
     let Ok(s) = serde_json::to_string_pretty(value) else {
@@ -26,20 +23,21 @@ pub fn collapsed_summary(value: &Value) -> String {
 pub fn JsonCell(
     value: Value,
     #[prop(default = false)] collapsed: bool,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView {
     let pretty = pretty_json(&value);
     if collapsed {
         let summary = collapsed_summary(&value);
         view! {
-            <details class=style::details>
-                <summary class=style::summary>{summary}</summary>
-                <pre class=style::pre>{pretty}</pre>
+            <details class=format!("json-details {class}")>
+                <summary class="json-summary">{summary}</summary>
+                <pre class="json-pre">{pretty}</pre>
             </details>
         }
         .into_any()
     } else {
         view! {
-            <pre class=style::pre>{pretty}</pre>
+            <pre class=format!("json-pre {class}")>{pretty}</pre>
         }
         .into_any()
     }

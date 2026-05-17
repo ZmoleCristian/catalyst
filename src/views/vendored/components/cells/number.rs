@@ -1,7 +1,4 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
-
-import_crate_style!(style, "src/views/vendored/components/cells/number.module.scss");
 
 fn split_sign(s: &str) -> (&str, &str) {
     match s.strip_prefix('-') {
@@ -50,10 +47,11 @@ pub fn NumberCell(
     value: f64,
     #[prop(default = 2)] decimals: u8,
     #[prop(default = true)] thousands: bool,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView {
     let formatted = format_number(value, decimals, thousands);
     view! {
-        <span class=style::number>{formatted}</span>
+        <span class=format!("number {class}")>{formatted}</span>
     }
 }
 

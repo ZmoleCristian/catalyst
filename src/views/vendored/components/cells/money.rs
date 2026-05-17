@@ -1,9 +1,6 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::leptos::Currency;
-
-import_crate_style!(style, "src/views/vendored/components/cells/money.module.scss");
 
 pub fn format_money(amount: i64, currency: Currency) -> String {
     let decimals = currency.minor_unit_decimals() as i64;
@@ -44,10 +41,14 @@ pub fn group_thousands(n: i64) -> String {
 }
 
 #[component]
-pub fn MoneyCell(amount: i64, #[prop(default = Currency::Usd)] currency: Currency) -> impl IntoView {
+pub fn MoneyCell(
+    amount: i64,
+    #[prop(default = Currency::Usd)] currency: Currency,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
     let display = format_money(amount, currency);
     view! {
-        <span class=style::money>{display}</span>
+        <span class=format!("money {class}")>{display}</span>
     }
 }
 

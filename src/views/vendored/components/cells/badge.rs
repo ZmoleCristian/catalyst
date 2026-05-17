@@ -1,21 +1,19 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 pub use crate::structs::vendored::leptos::BadgeColor;
-
-import_crate_style!(style, "src/views/vendored/components/cells/badge.module.scss");
 
 #[component]
 pub fn BadgeCell(
     #[prop(into)] text: Signal<String>,
     #[prop(default = BadgeColor::Default)] color: BadgeColor,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView {
     let cls = match color {
-        BadgeColor::Default => style::badge.to_string(),
-        BadgeColor::Success => format!("{} {}", style::badge, style::success),
-        BadgeColor::Warning => format!("{} {}", style::badge, style::warning),
-        BadgeColor::Danger => format!("{} {}", style::badge, style::danger),
-        BadgeColor::Info => format!("{} {}", style::badge, style::info),
+        BadgeColor::Default => format!("badge {class}"),
+        BadgeColor::Success => format!("badge badge-success {class}"),
+        BadgeColor::Warning => format!("badge badge-warning {class}"),
+        BadgeColor::Danger => format!("badge badge-danger {class}"),
+        BadgeColor::Info => format!("badge badge-info {class}"),
     };
     view! {
         <span class=cls>{move || text.get()}</span>

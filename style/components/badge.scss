@@ -9,22 +9,22 @@
     color: var(--app-color-fg);
 }
 
-.success {
+.badge-success {
     background: var(--app-color-success);
     color: oklch(0.98 0 0);
 }
 
-.danger {
+.badge-danger {
     background: var(--app-color-danger);
     color: oklch(0.98 0 0);
 }
 
-.warning {
+.badge-warning {
     background: oklch(0.75 0.12 70);
     color: oklch(0.18 0 0);
 }
 
-.info {
+.badge-info {
     background: var(--app-color-info);
     color: oklch(0.98 0 0);
 }

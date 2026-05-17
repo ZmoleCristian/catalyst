@@ -1,19 +1,19 @@
-.check,
-.yesno {
+.bool-check,
+.bool-yesno {
     font-weight: 600;
 }
 
-.check.true-val,
-.yesno.true-val {
+.bool-check.bool-true-val,
+.bool-yesno.bool-true-val {
     color: var(--app-color-success);
 }
 
-.check.false-val,
-.yesno.false-val {
+.bool-check.bool-false-val,
+.bool-yesno.bool-false-val {
     color: var(--app-color-danger);
 }
 
-.badge {
+.bool-badge {
     display: inline-block;
     padding: var(--app-space-xs) var(--app-space-sm);
     border-radius: var(--app-radius-sm);
@@ -22,12 +22,12 @@
     line-height: 1;
 }
 
-.badge-true {
+.bool-badge-true {
     background: var(--app-color-success);
     color: var(--app-color-bg);
 }
 
-.badge-false {
+.bool-badge-false {
     background: var(--app-color-danger);
     color: var(--app-color-bg);
 }
