@@ -193,16 +193,16 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "ERROR:28" => concat!(
             "MeltKind::declare(...) is the app's error-kind catalogue mint.\n",
-            "    allowed ONLY in src/services/custom/meltdown.rs. minting kinds at construction sites fragments the catalogue and hides it from review.\n",
+            "    allowed ONLY in src/services/meltdown.rs. minting kinds at construction sites fragments the catalogue and hides it from review.\n",
             "    declare the kind there as `pub const FOO: MeltKind = MeltKind::declare(\"foo\");` and reference the const elsewhere.",
         ),
         "ERROR:29" => concat!(
             "`impl MeltMessageProvider for` is the app-wide user-message router. exactly one provider per app.\n",
-            "    allowed ONLY in src/services/custom/meltdown.rs. multi-provider chaos (priority interleaving, registration races) is prevented by construction.",
+            "    allowed ONLY in src/services/meltdown.rs. multi-provider chaos (priority interleaving, registration races) is prevented by construction.",
         ),
         "ERROR:30" => concat!(
             ".user_message() formats the human-facing string. that's a transport/views concern.\n",
-            "    allowed in: src/routes/, src/views/, src/services/custom/meltdown.rs (provider self-routing), tests/.\n",
+            "    allowed in: src/routes/, src/views/, src/services/meltdown.rs (provider self-routing), tests/.\n",
             "    banned in: src/models/, src/routines/, src/services/vendored/, src/services/ (non-custom-meltdown.rs), src/structs/. lower layers propagate with ? — they don't render for humans.",
         ),
         "ERROR:31" => concat!(
@@ -211,7 +211,7 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "ERROR:32" => concat!(
             "`MeltType::Custom(\"inline_str\")` bypasses the MeltKind sealed-newtype catalogue.\n",
-            "    use `MeltType::Custom(crate::services::custom::meltdown::FOO)` where `FOO` is a `MeltKind` const declared via `MeltKind::declare(\"foo\")` in services/custom/meltdown.rs.",
+            "    use `MeltType::Custom(crate::services::custom::meltdown::FOO)` where `FOO` is a `MeltKind` const declared via `MeltKind::declare(\"foo\")` in services/meltdown.rs.",
         ),
         "DEAD:21" => concat!(
             "every form of comment (//, ///, //!, /* */, /** */, /*! */) is banned in src/.\n",
@@ -667,7 +667,7 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
 
 fn check_meltdown_kind_declare_locality(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     let path_str = rel.to_string_lossy().replace('\\', "/");
-    let allowed = path_str == "services/custom/meltdown.rs"
+    let allowed = path_str == "services/meltdown.rs"
         || path_str == "services/vendored/meltdown.rs"
         || path_str == "structs/vendored/leptos/wire.rs";
     if allowed {
@@ -687,7 +687,7 @@ fn check_meltdown_kind_declare_locality(rel: &Path, content: &str, hits: &mut Ve
 
 fn check_meltdown_provider_impl_locality(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     let path_str = rel.to_string_lossy().replace('\\', "/");
-    let allowed = path_str == "services/custom/meltdown.rs";
+    let allowed = path_str == "services/meltdown.rs";
     if allowed {
         return;
     }
@@ -705,7 +705,7 @@ fn check_meltdown_provider_impl_locality(rel: &Path, content: &str, hits: &mut V
 
 fn check_meltdown_user_message_scope(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     let path_str = rel.to_string_lossy().replace('\\', "/");
-    let exempt = path_str == "services/custom/meltdown.rs"
+    let exempt = path_str == "services/meltdown.rs"
         || path_str == "services/vendored/meltdown.rs"
         || path_str == "structs/vendored/leptos/wire.rs";
     let banned = (path_str.starts_with("models/")

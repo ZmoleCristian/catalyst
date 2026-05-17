@@ -49,7 +49,7 @@ pub async fn ignite() -> Result<crate::ctx::Ctx, MeltDown> {
     install(load_config(Path::new("catalyst.toml"))?)?;
 
     crate::services::vendored::meltdown::register_provider(Box::new(
-        crate::services::custom::meltdown::AppProvider,
+        crate::services::meltdown::AppProvider,
     ));
 
     cata_log!(Info, "Starting Catalyst bootstrap...");
@@ -70,7 +70,7 @@ fn install_storage() -> Result<(), MeltDown> {
 #[cfg(not(target_arch = "wasm32"))]
 fn install_file_processors() -> Result<(), MeltDown> {
     let mut registry = crate::structs::vendored::services::file_processor::FileProcessorRegistry::new();
-    crate::services::custom::file_processors::register_all(&mut registry);
+    crate::services::file_processors::register_all(&mut registry);
     crate::services::vendored::file_processor::install(registry)
 }
 
