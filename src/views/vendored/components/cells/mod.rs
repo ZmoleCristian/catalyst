@@ -10,6 +10,7 @@ pub mod money;
 pub mod number;
 pub mod percent;
 pub mod relative_date;
+pub mod text;
 pub mod time;
 
 pub use badge::BadgeCell;
@@ -23,6 +24,7 @@ pub use money::MoneyCell;
 pub use number::NumberCell;
 pub use percent::PercentCell;
 pub use relative_date::RelativeDateCell;
+pub use text::TextCell;
 pub use time::TimeCell;
 
 pub use crate::structs::vendored::leptos::{BadgeColor, BoolVariant, Currency, DateFormat};
