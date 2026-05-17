@@ -125,8 +125,8 @@ fn send_frame(tx: &mpsc::Sender<OutboundFrame>, msg: ServerMessage) -> Result<()
     let encoded = serde_json::to_string(&msg).map_err(|e| MeltDown::new(MeltType::SerializationFailed, format!("ws frame encode: {}", e)))?;
     match tx.try_send(encoded) {
         Ok(()) => Ok(()),
-        Err(mpsc::error::TrySendError::Full(_)) => Err(MeltDown::new(MeltType::Unexpected("ws_send".into()), "outbound channel full")),
-        Err(mpsc::error::TrySendError::Closed(_)) => Err(MeltDown::new(MeltType::Unexpected("ws_send".into()), "outbound channel closed")),
+        Err(mpsc::error::TrySendError::Full(_)) => Err(MeltDown::new(MeltType::ExternalServiceError, "outbound channel full")),
+        Err(mpsc::error::TrySendError::Closed(_)) => Err(MeltDown::new(MeltType::ExternalServiceError, "outbound channel closed")),
     }
 }
 

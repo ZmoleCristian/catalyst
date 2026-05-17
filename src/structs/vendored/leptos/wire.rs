@@ -56,7 +56,7 @@ impl MeltDownEnvelope {
             "ConfigurationError" => MeltType::ConfigurationError,
             "EnvironmentError" => MeltType::EnvironmentError,
             "ExternalServiceError" => MeltType::ExternalServiceError,
-            other => MeltType::Unexpected(other.to_string()),
+            _other => MeltType::ExternalServiceError,
         }
     }
 }

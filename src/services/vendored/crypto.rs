@@ -12,12 +12,12 @@ pub fn hash_password(plain: &str) -> Result<String, MeltDown> {
     let argon = Argon2::default();
     let phc = argon
         .hash_password(plain.as_bytes(), &salt)
-        .map_err(|e| MeltDown::new(MeltType::Unexpected("argon2_hash".into()), format!("argon2 hash: {e}")))?;
+        .map_err(|e| MeltDown::new(MeltType::ExternalServiceError, format!("argon2 hash: {e}")))?;
     Ok(phc.to_string())
 }
 
 pub fn verify_password(plain: &str, phc: &str) -> Result<bool, MeltDown> {
-    let parsed = PasswordHash::new(phc).map_err(|e| MeltDown::new(MeltType::Unexpected("argon2_parse".into()), format!("argon2 parse: {e}")))?;
+    let parsed = PasswordHash::new(phc).map_err(|e| MeltDown::new(MeltType::ExternalServiceError, format!("argon2 parse: {e}")))?;
     let argon = Argon2::default();
     Ok(argon.verify_password(plain.as_bytes(), &parsed).is_ok())
 }

@@ -306,13 +306,13 @@ mod live {
         let url = ws_url();
         let mut ws = match WebSocket::open(&url) {
             Ok(socket) => socket,
-            Err(err) => return Err(MeltDown::new(MeltType::Unexpected("ws_open".to_string()), format!("WebSocket::open({}) failed: {:?}", url, err))),
+            Err(err) => return Err(MeltDown::new(MeltType::ExternalServiceError, format!("WebSocket::open({}) failed: {:?}", url, err))),
         };
 
         let subscribe = serde_json::json!({"op": "subscribe", "topic": topic}).to_string();
         match ws.send(Message::Text(subscribe)).await {
             Ok(()) => (),
-            Err(err) => return Err(MeltDown::new(MeltType::Unexpected("ws_subscribe".to_string()), format!("subscribe send failed: {}", err))),
+            Err(err) => return Err(MeltDown::new(MeltType::ExternalServiceError, format!("subscribe send failed: {}", err))),
         }
 
         loop {
@@ -329,7 +329,7 @@ mod live {
                 Ok(Message::Text(t)) => on_frame(&t),
                 Ok(Message::Bytes(_b)) => on_frame(""),
                 Err(err) => {
-                    return Err(MeltDown::new(MeltType::Unexpected("ws_frame".to_string()), format!("ws frame error: {}", err)));
+                    return Err(MeltDown::new(MeltType::ExternalServiceError, format!("ws frame error: {}", err)));
                 }
             }
         }

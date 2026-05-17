@@ -15,7 +15,7 @@ fn map_response_error(envelope: ErrorEnvelope) -> MeltDown {
         "RecordNotFound" => MeltType::RecordNotFound,
         "UniqueViolation" => MeltType::UniqueViolation,
         "BadRequest" => MeltType::BadRequest,
-        _other => MeltType::Unexpected(envelope.error.melt_type),
+        _other => MeltType::ExternalServiceError,
     };
     let msg = envelope.error.message;
     let melt = MeltDown::new(kind, msg.clone());
@@ -35,7 +35,7 @@ async fn parse_or_envelope_error<T: DeserializeOwned>(resp: gloo_net::http::Resp
     } else {
         match resp.json::<ErrorEnvelope>().await {
             Ok(envelope) => Err(map_response_error(envelope)),
-            Err(e) => Err(MeltDown::new(MeltType::Unexpected("network".to_string()), format!("non-2xx response and envelope decode failed: {}", e))),
+            Err(e) => Err(MeltDown::new(MeltType::ExternalServiceError, format!("non-2xx response and envelope decode failed: {}", e))),
         }
     }
 }
@@ -43,7 +43,7 @@ async fn parse_or_envelope_error<T: DeserializeOwned>(resp: gloo_net::http::Resp
 pub async fn get_json<T: DeserializeOwned>(path: &str) -> Result<T, MeltDown> {
     let resp = match Request::get(path).send().await {
         Ok(r) => r,
-        Err(e) => return Err(MeltDown::new(MeltType::Unexpected("network".to_string()), format!("GET {}: {}", path, e))),
+        Err(e) => return Err(MeltDown::new(MeltType::ExternalServiceError, format!("GET {}: {}", path, e))),
     };
     parse_or_envelope_error(resp).await
 }
@@ -55,7 +55,7 @@ pub async fn post_json<B: Serialize + ?Sized, T: DeserializeOwned>(path: &str, b
     };
     let resp = match req.send().await {
         Ok(r) => r,
-        Err(e) => return Err(MeltDown::new(MeltType::Unexpected("network".to_string()), format!("POST {}: {}", path, e))),
+        Err(e) => return Err(MeltDown::new(MeltType::ExternalServiceError, format!("POST {}: {}", path, e))),
     };
     parse_or_envelope_error(resp).await
 }
@@ -67,7 +67,7 @@ pub async fn patch_json<B: Serialize + ?Sized, T: DeserializeOwned>(path: &str, 
     };
     let resp = match req.send().await {
         Ok(r) => r,
-        Err(e) => return Err(MeltDown::new(MeltType::Unexpected("network".to_string()), format!("PATCH {}: {}", path, e))),
+        Err(e) => return Err(MeltDown::new(MeltType::ExternalServiceError, format!("PATCH {}: {}", path, e))),
     };
     parse_or_envelope_error(resp).await
 }
@@ -75,14 +75,14 @@ pub async fn patch_json<B: Serialize + ?Sized, T: DeserializeOwned>(path: &str, 
 pub async fn delete(path: &str) -> Result<(), MeltDown> {
     let resp = match Request::delete(path).send().await {
         Ok(r) => r,
-        Err(e) => return Err(MeltDown::new(MeltType::Unexpected("network".to_string()), format!("DELETE {}: {}", path, e))),
+        Err(e) => return Err(MeltDown::new(MeltType::ExternalServiceError, format!("DELETE {}: {}", path, e))),
     };
     if (200..300).contains(&resp.status()) {
         Ok(())
     } else {
         match resp.json::<ErrorEnvelope>().await {
             Ok(envelope) => Err(map_response_error(envelope)),
-            Err(decode_err) => Err(MeltDown::new(MeltType::Unexpected("network".to_string()), format!("DELETE {}: non-2xx; envelope decode: {}", path, decode_err))),
+            Err(decode_err) => Err(MeltDown::new(MeltType::ExternalServiceError, format!("DELETE {}: non-2xx; envelope decode: {}", path, decode_err))),
         }
     }
 }
@@ -90,14 +90,14 @@ pub async fn delete(path: &str) -> Result<(), MeltDown> {
 pub async fn post_unit(path: &str) -> Result<(), MeltDown> {
     let resp = match Request::post(path).send().await {
         Ok(r) => r,
-        Err(e) => return Err(MeltDown::new(MeltType::Unexpected("network".to_string()), format!("POST {}: {}", path, e))),
+        Err(e) => return Err(MeltDown::new(MeltType::ExternalServiceError, format!("POST {}: {}", path, e))),
     };
     if (200..300).contains(&resp.status()) {
         Ok(())
     } else {
         match resp.json::<ErrorEnvelope>().await {
             Ok(envelope) => Err(map_response_error(envelope)),
-            Err(decode_err) => Err(MeltDown::new(MeltType::Unexpected("network".to_string()), format!("POST {}: non-2xx; envelope decode: {}", path, decode_err))),
+            Err(decode_err) => Err(MeltDown::new(MeltType::ExternalServiceError, format!("POST {}: non-2xx; envelope decode: {}", path, decode_err))),
         }
     }
 }

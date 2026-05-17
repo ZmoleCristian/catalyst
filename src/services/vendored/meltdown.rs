@@ -91,7 +91,6 @@ pub enum MeltType {
 
     ExternalServiceError,
 
-    Unexpected(String),
     Custom(MeltKind),
 }
 
@@ -231,7 +230,6 @@ impl MeltDown {
 
             MeltType::ExternalServiceError => "External service error.".to_string(),
 
-            MeltType::Unexpected(_) => "An unexpected error occurred.".to_string(),
             MeltType::Custom(kind) => format!("error: {}", kind.as_str()),
         }
     }
@@ -287,7 +285,6 @@ impl MeltDown {
             MeltType::ConfigurationError => "ConfigurationError",
             MeltType::EnvironmentError => "EnvironmentError",
             MeltType::ExternalServiceError => "ExternalServiceError",
-            MeltType::Unexpected(_) => "Unexpected",
             MeltType::Custom(_) => "Custom",
         }
     }
@@ -320,7 +317,6 @@ impl MeltDown {
             | MeltType::DeserializationFailed
             | MeltType::ConfigurationError
             | MeltType::EnvironmentError
-            | MeltType::Unexpected(_)
             | MeltType::Custom(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -430,7 +426,6 @@ impl MeltDown {
 
     pub fn is(&self, t: MeltType) -> bool {
         match (&self.melt_type, &t) {
-            (MeltType::Unexpected(a), MeltType::Unexpected(b)) => a == b,
             (MeltType::Custom(a), MeltType::Custom(b)) => a == b,
             (melt_a, melt_b) => melt_a == melt_b,
         }
