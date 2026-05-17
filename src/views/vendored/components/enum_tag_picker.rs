@@ -1,12 +1,14 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::enum_options::EnumOptions;
 
-import_crate_style!(style, "src/views/vendored/components/enum_tag_picker.module.scss");
-
 #[component]
-pub fn EnumTagPicker<E>(value: RwSignal<Vec<E>>, #[prop(into)] id: String, #[prop(into, default = String::from("Add…"))] placeholder: String) -> impl IntoView
+pub fn EnumTagPicker<E>(
+    value: RwSignal<Vec<E>>,
+    #[prop(into)] id: String,
+    #[prop(into, default = String::from("Add…"))] placeholder: String,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView
 where
     E: EnumOptions + Send + Sync,
 {
@@ -21,8 +23,8 @@ where
     let on_blur = move |_| open.set(false);
 
     view! {
-        <div class=style::wrap>
-            <div class=style::field>
+        <div class=format!("enum-tag-picker {class}")>
+            <div class="enum-tag-picker-field">
                 {move || {
                     let chips = value.with(|vs| vs.iter().copied().collect::<Vec<E>>());
                     chips.into_iter().map(|chip| {
@@ -33,9 +35,9 @@ where
                             value.update(|vs| vs.retain(|v| *v != chip));
                         };
                         view! {
-                            <span class=style::chip>
+                            <span class="enum-tag-picker-chip">
                                 {label}
-                                <span role="button" tabindex="0" class=style::chip_remove on:mousedown=on_remove aria-label="Remove">
+                                <span role="button" tabindex="0" class="enum-tag-picker-chip-remove" on:mousedown=on_remove aria-label="Remove">
                                     <svg viewBox="0 0 16 16" width="0.75rem" height="0.75rem" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round">
                                         <path d="M4 4 L12 12 M12 4 L4 12"/>
                                     </svg>
@@ -47,7 +49,7 @@ where
                 <input
                     id=id
                     type="text"
-                    class=style::input
+                    class="enum-tag-picker-input"
                     placeholder=placeholder
                     autocomplete="off"
                     prop:value=move || query.get()
@@ -57,7 +59,7 @@ where
                 />
             </div>
             <Show when=move || open.get() fallback=|| ()>
-                <div class=style::dropdown>
+                <div class="enum-tag-picker-dropdown">
                     {move || render_options::<E>(value, query, open)}
                 </div>
             </Show>
@@ -87,7 +89,7 @@ where
         E::options().iter().filter(|(v, label, _)| !selected.contains(v) && (q.is_empty() || label.to_lowercase().contains(&q))).collect();
 
     match filtered.is_empty() {
-        true => view! { <div class=style::empty>"No match"</div> }.into_any(),
+        true => view! { <div class="enum-tag-picker-empty">"No match"</div> }.into_any(),
         false => filtered
             .into_iter()
             .map(|(v, label, category)| {
@@ -100,10 +102,10 @@ where
                     open.set(true);
                 };
                 view! {
-                    <button type="button" class=style::option on:mousedown=on_pick>
+                    <button type="button" class="enum-tag-picker-option" on:mousedown=on_pick>
                         <span>{label}</span>
                         {match category {
-                            Some(c) => view! { <span class=style::category_kicker>{c}</span> }.into_any(),
+                            Some(c) => view! { <span class="enum-tag-picker-category-kicker">{c}</span> }.into_any(),
                             None => ().into_any(),
                         }}
                     </button>

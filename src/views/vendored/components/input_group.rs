@@ -1,16 +1,15 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
-
-import_crate_style!(style, "src/views/vendored/components/input_group.module.scss");
 
 #[component]
 pub fn InputGroup(
     #[prop(into, default = String::new())] prefix: String,
     #[prop(into, default = String::new())] suffix: String,
+    #[prop(optional, into)] class: String,
     children: ChildrenFn,
 ) -> impl IntoView {
     let prefix_stored = StoredValue::new(prefix);
     let suffix_stored = StoredValue::new(suffix);
+    let class_stored = StoredValue::new(class);
     let children_stored = StoredValue::new(children);
 
     let prefix_view = move || {
@@ -18,7 +17,7 @@ pub fn InputGroup(
         if text.is_empty() {
             None
         } else {
-            Some(view! { <span class=style::affix data-position="prefix">{text}</span> })
+            Some(view! { <span class="input-group-affix" data-position="prefix">{text}</span> })
         }
     };
     let suffix_view = move || {
@@ -26,14 +25,14 @@ pub fn InputGroup(
         if text.is_empty() {
             None
         } else {
-            Some(view! { <span class=style::affix data-position="suffix">{text}</span> })
+            Some(view! { <span class="input-group-affix" data-position="suffix">{text}</span> })
         }
     };
 
     view! {
-        <div class=style::group>
+        <div class=format!("input-group {}", class_stored.get_value())>
             {prefix_view}
-            <div class=style::control>
+            <div class="input-group-control">
                 {children_stored.with_value(|c| c())}
             </div>
             {suffix_view}

@@ -1,9 +1,6 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::enum_options::EnumOptions;
-
-import_crate_style!(style, "src/views/vendored/components/enum_select.module.scss");
 
 #[component]
 pub fn EnumSelect<E>(
@@ -11,6 +8,7 @@ pub fn EnumSelect<E>(
     #[prop(into)] id: String,
     #[prop(into, default = String::new())] placeholder: String,
     #[prop(default = false)] required: bool,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView
 where
     E: EnumOptions + Send + Sync,
@@ -35,7 +33,7 @@ where
     view! {
         <select
             id=id
-            class=style::select
+            class=format!("enum-select {class}")
             required=required
             prop:value=move || match value.get() {
                 Some(v) => v.as_str().to_string(),

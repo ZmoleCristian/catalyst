@@ -1,11 +1,11 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
-
-import_crate_style!(style, "src/views/vendored/components/help_text.module.scss");
 
 #[component]
-pub fn HelpText(children: Children) -> impl IntoView {
+pub fn HelpText(
+    #[prop(optional, into)] class: String,
+    children: Children,
+) -> impl IntoView {
     view! {
-        <span class=style::hint>{children()}</span>
+        <span class=format!("help-text {class}")>{children()}</span>
     }
 }

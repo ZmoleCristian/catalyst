@@ -1,10 +1,10 @@
-.wrap {
+.enum-autocomplete {
     position: relative;
     display: flex;
     width: 100%;
 }
 
-.input {
+.enum-autocomplete-input {
     width: 100%;
     padding: var(--app-form-control-padding);
     font: inherit;
@@ -22,7 +22,7 @@
     }
 }
 
-.dropdown {
+.enum-autocomplete-dropdown {
     position: absolute;
     top: 100%;
     left: 0;
@@ -39,7 +39,7 @@
     box-shadow: var(--app-shadow-lg);
 }
 
-.option {
+.enum-autocomplete-option {
     display: flex;
     align-items: center;
     padding: var(--app-space-sm) var(--app-space-md);
@@ -55,17 +55,17 @@
     }
 }
 
-.empty {
+.enum-autocomplete-empty {
     padding: var(--app-space-sm) var(--app-space-md);
     color: var(--app-color-fg-muted);
     font-size: var(--app-fs-sm);
 }
 
-[data-bare] .wrap {
+[data-bare] .enum-autocomplete {
     height: 100%;
 }
 
-[data-bare] .input {
+[data-bare] .enum-autocomplete-input {
     height: 100%;
     border: 0;
     border-radius: 0;

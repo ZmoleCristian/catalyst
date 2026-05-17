@@ -1,10 +1,10 @@
-.wrap {
+.year-select {
     position: relative;
     display: flex;
     width: 100%;
 }
 
-.trigger {
+.year-select-trigger {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -27,15 +27,15 @@
     }
 }
 
-.placeholder {
+.year-select-placeholder {
     color: var(--app-color-fg-muted);
 }
 
-.caret {
+.year-select-caret {
     color: var(--app-color-fg-muted);
 }
 
-.panel {
+.year-select-panel {
     position: absolute;
     top: 100%;
     left: 0;
@@ -53,13 +53,13 @@
     width: max-content;
 }
 
-.grid {
+.year-select-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: var(--app-space-2xs, 0.25rem);
 }
 
-.cell {
+.year-select-cell {
     padding: var(--app-space-sm) var(--app-space-xs);
     font: inherit;
     font-variant-numeric: tabular-nums;
@@ -76,18 +76,18 @@
     }
 }
 
-.cell_active {
+.year-select-cell-active {
     background: var(--app-color-brand);
     color: var(--app-color-on-brand);
     border-color: var(--app-color-brand);
     font-weight: 600;
 }
 
-[data-bare] .wrap {
+[data-bare] .year-select {
     height: 100%;
 }
 
-[data-bare] .trigger {
+[data-bare] .year-select-trigger {
     height: 100%;
     border: 0;
     border-radius: 0;
@@ -102,6 +102,6 @@
     }
 }
 
-[data-bare] .placeholder {
+[data-bare] .year-select-placeholder {
     color: transparent;
 }

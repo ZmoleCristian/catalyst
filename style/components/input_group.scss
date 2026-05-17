@@ -1,4 +1,4 @@
-.group {
+.input-group {
     display: flex;
     align-items: stretch;
     border: 0.0625rem solid var(--app-color-border-subtle);
@@ -7,7 +7,7 @@
     overflow: hidden;
 }
 
-.affix {
+.input-group-affix {
     display: inline-flex;
     align-items: center;
     padding: 0 var(--app-space-md);
@@ -25,7 +25,7 @@
     }
 }
 
-.control {
+.input-group-control {
     flex: 1;
     display: flex;
     align-items: stretch;

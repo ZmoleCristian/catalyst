@@ -1,16 +1,16 @@
-.group {
+.validated-input {
     display: flex;
     flex-direction: column;
     gap: var(--app-space-xs);
 }
 
-.label {
+.validated-input-label {
     font-size: var(--app-fs-sm);
     font-weight: 600;
     color: var(--app-color-fg);
 }
 
-.input {
+.validated-input-input {
     width: 100%;
     min-width: 0;
     padding: var(--app-space-sm) var(--app-space-md);
@@ -27,7 +27,7 @@
         box-shadow: 0 0 0 0.125rem color-mix(in oklch, var(--app-color-brand) 22%, transparent);
     }
 
-    &:global(.invalid) {
+    &.invalid {
         border-color: var(--app-color-danger);
 
         &:focus {
@@ -36,7 +36,7 @@
     }
 }
 
-.error {
+.validated-input-error {
     font-size: var(--app-fs-xs);
     color: var(--app-color-danger);
     line-height: var(--app-line-height-base);

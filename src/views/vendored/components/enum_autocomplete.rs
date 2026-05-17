@@ -1,15 +1,13 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::enum_options::EnumOptions;
-
-import_crate_style!(style, "src/views/vendored/components/enum_autocomplete.module.scss");
 
 #[component]
 pub fn EnumAutocomplete<E>(
     value: RwSignal<Option<E>>,
     #[prop(into)] id: String,
     #[prop(into, default = String::from("Search…"))] placeholder: String,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView
 where
     E: EnumOptions + Send + Sync,
@@ -41,11 +39,11 @@ where
     };
 
     view! {
-        <div class=style::wrap>
+        <div class=format!("enum-autocomplete {class}")>
             <input
                 id=id
                 type="text"
-                class=style::input
+                class="enum-autocomplete-input"
                 placeholder=placeholder
                 autocomplete="off"
                 prop:value=move || query.get()
@@ -54,7 +52,7 @@ where
                 on:blur=on_blur
             />
             <Show when=move || open.get() fallback=|| ()>
-                <div class=style::dropdown>
+                <div class="enum-autocomplete-dropdown">
                     {move || render_options::<E>(value, query, open)}
                 </div>
             </Show>
@@ -83,7 +81,7 @@ where
         E::options().iter().filter(|(_, label, _)| q.is_empty() || label.to_lowercase().contains(&q)).collect();
 
     match filtered.is_empty() {
-        true => view! { <div class=style::empty>"No match"</div> }.into_any(),
+        true => view! { <div class="enum-autocomplete-empty">"No match"</div> }.into_any(),
         false => filtered
             .into_iter()
             .map(|(v, label, _)| {
@@ -95,7 +93,7 @@ where
                     open.set(false);
                 };
                 view! {
-                    <button type="button" class=style::option on:mousedown=on_pick>
+                    <button type="button" class="enum-autocomplete-option" on:mousedown=on_pick>
                         <span>{label}</span>
                     </button>
                 }

@@ -1,4 +1,4 @@
-.bar {
+.enum-chip-bar {
     display: inline-flex;
     flex-wrap: wrap;
     gap: var(--app-space-xs);
@@ -7,7 +7,7 @@
     border-radius: var(--app-radius-pill);
 }
 
-.chip {
+.enum-chip-bar-chip {
     appearance: none;
     border: 0;
     cursor: pointer;
@@ -21,11 +21,11 @@
     transition: background 160ms ease-out, color 160ms ease-out;
 }
 
-.chip:hover {
+.enum-chip-bar-chip:hover {
     color: var(--app-color-fg);
 }
 
-.chip_active {
+.enum-chip-bar-chip-active {
     color: var(--app-color-on-accent);
     background: var(--app-color-accent);
 }

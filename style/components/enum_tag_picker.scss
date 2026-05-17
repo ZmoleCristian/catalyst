@@ -1,4 +1,4 @@
-.wrap {
+.enum-tag-picker {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -6,7 +6,7 @@
     width: 100%;
 }
 
-.field {
+.enum-tag-picker-field {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -24,7 +24,7 @@
     }
 }
 
-.chip {
+.enum-tag-picker-chip {
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
@@ -37,7 +37,7 @@
     border: 0.0625rem solid var(--app-color-chip-border);
 }
 
-.chip_remove {
+.enum-tag-picker-chip-remove {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -60,7 +60,7 @@
     }
 }
 
-.input {
+.enum-tag-picker-input {
     flex: 1 1 auto;
     min-width: 6rem;
     min-height: 0;
@@ -74,7 +74,7 @@
     outline: none;
 }
 
-.dropdown {
+.enum-tag-picker-dropdown {
     position: absolute;
     top: 100%;
     left: 0;
@@ -98,7 +98,7 @@
     }
 }
 
-.option {
+.enum-tag-picker-option {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -115,17 +115,17 @@
     }
 }
 
-.option_active {
+.enum-tag-picker-option-active {
     background: color-mix(in oklch, var(--app-color-brand) 18%, transparent);
 }
 
-.empty {
+.enum-tag-picker-empty {
     padding: var(--app-space-sm) var(--app-space-md);
     color: var(--app-color-fg-muted);
     font-size: var(--app-fs-sm);
 }
 
-.group_head {
+.enum-tag-picker-group-head {
     padding: var(--app-space-2xs, 0.125rem) var(--app-space-md);
     font-size: var(--app-fs-2xs);
     color: var(--app-color-fg-muted);
@@ -134,7 +134,7 @@
     background: color-mix(in oklch, var(--app-color-fg) 4%, transparent);
 }
 
-.category_kicker {
+.enum-tag-picker-category-kicker {
     margin-left: var(--app-space-sm);
     font-size: var(--app-fs-2xs);
     color: var(--app-color-fg-muted);
@@ -142,11 +142,11 @@
     letter-spacing: 0.08em;
 }
 
-[data-bare] .wrap {
+[data-bare] .enum-tag-picker {
     flex-direction: row;
 }
 
-[data-bare] .field {
+[data-bare] .enum-tag-picker-field {
     min-height: 0;
     height: auto;
     border: 0;
@@ -164,7 +164,7 @@
     }
 }
 
-[data-bare] .input {
+[data-bare] .enum-tag-picker-input {
     min-width: 0;
     padding: 0;
     appearance: none;
@@ -175,6 +175,6 @@
     box-shadow: none;
 }
 
-[data-bare] .input::placeholder {
+[data-bare] .enum-tag-picker-input::placeholder {
     color: transparent;
 }

@@ -1,23 +1,23 @@
-.group {
+.form-group {
     display: flex;
     flex-direction: column;
     gap: var(--app-space-xs);
     margin-bottom: var(--app-space-md);
 }
 
-.label {
+.form-group-label {
     font-size: var(--app-fs-sm);
     font-weight: 600;
     color: var(--app-color-fg);
 }
 
-.control {
+.form-group-control {
     display: flex;
     flex-direction: column;
     gap: var(--app-space-xs);
 }
 
-.error {
+.form-group-error {
     margin: 0;
     font-size: var(--app-fs-xs);
     color: var(--app-color-danger);

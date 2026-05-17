@@ -1,17 +1,19 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
-
-import_crate_style!(style, "src/views/vendored/components/field_error.module.scss");
 
 #[component]
-pub fn FieldError(#[prop(into)] message: Signal<String>) -> impl IntoView {
+pub fn FieldError(
+    #[prop(into)] message: Signal<String>,
+    #[prop(optional, into)] class: String,
+) -> impl IntoView {
+    let class_stored = StoredValue::new(class);
     view! {
         {move || {
             let m = message.get();
             if m.is_empty() {
                 None
             } else {
-                Some(view! { <span class=style::error role="alert">{m}</span> })
+                let extra = class_stored.get_value();
+                Some(view! { <span class=format!("field-error {extra}") role="alert">{m}</span> })
             }
         }}
     }

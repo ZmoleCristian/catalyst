@@ -1,10 +1,7 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::views::vendored::components::icon::Iconic;
 use crate::views::vendored::components::icon_field::IconField;
-
-import_crate_style!(style, "src/views/vendored/components/icon_input.module.scss");
 
 #[component]
 pub fn IconInput<I>(
@@ -17,6 +14,7 @@ pub fn IconInput<I>(
     #[prop(into, default = String::new())] autocomplete: String,
     #[prop(default = 0u32)] maxlength: u32,
     #[prop(default = false)] uppercase: bool,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView
 where
     I: Iconic + Send + Sync,
@@ -63,12 +61,14 @@ where
 
     let is_empty = Signal::derive(move || value.with(|s| s.is_empty()));
 
+    let outer_class = format!("icon-input {class}");
+
     view! {
-        <IconField icon=icon label=label is_empty=is_empty>
+        <IconField icon=icon label=label is_empty=is_empty class=outer_class>
             <input
                 id=id_attr
                 type=type_attr
-                class=style::input
+                class="icon-input-input"
                 inputmode=inputmode_attr
                 autocomplete=autocomplete_attr
                 maxlength=maxlength_attr

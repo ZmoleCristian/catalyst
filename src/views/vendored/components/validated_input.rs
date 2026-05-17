@@ -1,10 +1,7 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::meltdown::MeltDown;
 use crate::structs::vendored::validators::Rule;
-
-import_crate_style!(style, "src/views/vendored/components/validated_input.module.scss");
 
 fn first_failure(rules: &[Rule], field: &str, value: &str) -> Result<(), MeltDown> {
     for rule in rules {
@@ -21,6 +18,7 @@ pub fn ValidatedInput(
     #[prop(into, default = String::new())] label: String,
     #[prop(into, default = String::new())] placeholder: String,
     #[prop(into, default = "text".to_string())] input_type: String,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView {
     let id = format!("vi-{}", field);
     let id_for_input = id.clone();
@@ -53,16 +51,16 @@ pub fn ValidatedInput(
 
     let label_view = match label.is_empty() {
         true => ().into_any(),
-        false => view! { <label class=style::label for=id_for_label>{label}</label> }.into_any(),
+        false => view! { <label class="validated-input-label" for=id_for_label>{label}</label> }.into_any(),
     };
 
     view! {
-        <div class=style::group>
+        <div class=format!("validated-input {class}")>
             {label_view}
             <input
                 id=id_for_input
                 type=input_type
-                class=style::input
+                class="validated-input-input"
                 class:invalid=move || error.get().is_some()
                 placeholder=placeholder
                 prop:value=move || value.get()
@@ -70,7 +68,7 @@ pub fn ValidatedInput(
                 on:blur=on_blur
             />
             {move || error.get().map(|msg| view! {
-                <span class=style::error role="alert">{msg}</span>
+                <span class="validated-input-error" role="alert">{msg}</span>
             })}
         </div>
     }

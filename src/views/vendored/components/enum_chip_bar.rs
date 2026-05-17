@@ -1,15 +1,13 @@
 use leptos::prelude::*;
-use stylance::import_crate_style;
 
 use crate::structs::vendored::derives::{EnumIter, EnumLabel};
-
-import_crate_style!(style, "src/views/vendored/components/enum_chip_bar.module.scss");
 
 #[component]
 pub fn EnumChipBar<E>(
     signal: RwSignal<Option<E>>,
     #[prop(into, default = String::from("All"))] all_label: String,
     #[prop(default = true)] all_chip: bool,
+    #[prop(optional, into)] class: String,
 ) -> impl IntoView
 where
     E: EnumLabel + EnumIter + PartialEq + Send + Sync + 'static,
@@ -18,14 +16,14 @@ where
         let v = *variant;
         let label = v.label();
         let is_active = Signal::derive(move || signal.get() == Some(v));
-        let class = move || match is_active.get() {
-            true => format!("{} {}", style::chip, style::chip_active),
-            false => style::chip.to_string(),
+        let chip_class = move || match is_active.get() {
+            true => "enum-chip-bar-chip enum-chip-bar-chip-active".to_string(),
+            false => "enum-chip-bar-chip".to_string(),
         };
         view! {
             <button
                 type="button"
-                class=class
+                class=chip_class
                 on:click=move |_| signal.set(Some(v))>
                 {label}
             </button>
@@ -35,14 +33,14 @@ where
     let all_btn = match all_chip {
         true => {
             let is_active = Signal::derive(move || signal.get().is_none());
-            let class = move || match is_active.get() {
-                true => format!("{} {}", style::chip, style::chip_active),
-                false => style::chip.to_string(),
+            let chip_class = move || match is_active.get() {
+                true => "enum-chip-bar-chip enum-chip-bar-chip-active".to_string(),
+                false => "enum-chip-bar-chip".to_string(),
             };
             view! {
                 <button
                     type="button"
-                    class=class
+                    class=chip_class
                     on:click=move |_| signal.set(None)>
                     {all_label.clone()}
                 </button>
@@ -52,7 +50,7 @@ where
     };
 
     view! {
-        <div class=style::bar>
+        <div class=format!("enum-chip-bar {class}")>
             {all_btn}
             {chips}
         </div>

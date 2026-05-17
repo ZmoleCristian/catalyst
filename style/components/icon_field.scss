@@ -1,4 +1,4 @@
-.wrap {
+.icon-field {
     position: relative;
     display: flex;
     align-items: stretch;
@@ -21,7 +21,7 @@
     }
 }
 
-.icon {
+.icon-field-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -31,11 +31,11 @@
     transition: color 160ms ease;
 }
 
-.wrap:focus-within .icon {
+.icon-field:focus-within .icon-field-icon {
     color: var(--app-color-accent);
 }
 
-.field {
+.icon-field-field {
     position: relative;
     flex: 1;
     display: flex;
@@ -43,7 +43,7 @@
     min-width: 0;
 }
 
-.label {
+.icon-field-label {
     position: absolute;
     left: var(--app-space-xs);
     top: 50%;
@@ -65,8 +65,8 @@
         border-color 160ms ease;
 }
 
-.wrap[data-filled="true"] .label,
-.wrap:focus-within .label {
+.icon-field[data-filled="true"] .icon-field-label,
+.icon-field:focus-within .icon-field-label {
     top: 0;
     font-size: var(--app-fs-xs);
     color: var(--app-color-accent);
@@ -75,12 +75,12 @@
     transform: translateY(-50%);
 }
 
-.wrap[data-filled="true"]:not(:focus-within) .label {
+.icon-field[data-filled="true"]:not(:focus-within) .icon-field-label {
     color: var(--app-color-fg-muted) !important;
     border-color: var(--app-color-border-subtle) !important;
 }
 
-.wrap[data-filled="true"]:not(:focus-within) {
+.icon-field[data-filled="true"]:not(:focus-within) {
     border-color: var(--app-color-border-subtle);
     box-shadow: none;
 }

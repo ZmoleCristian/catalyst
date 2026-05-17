@@ -1,4 +1,4 @@
-.select {
+.enum-select {
     display: block;
     width: 100%;
     box-sizing: border-box;
@@ -19,7 +19,7 @@
     }
 }
 
-[data-bare] .select {
+[data-bare] .enum-select {
     height: 100%;
     border: 0;
     border-radius: 0;
