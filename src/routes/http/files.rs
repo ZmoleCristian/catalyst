@@ -11,10 +11,9 @@ use crate::{
     cata_log,
     meltdown::*,
     routines,
-    structs::vendored::{
-        enums::FileVisibility,
-        file_rows::{File, FilePublic},
-        files::{FileUpdateBody, ServeOutput, ServeVariantOutput, SetVisibilityInput, UploadInput},
+    structs::{
+        file_visibility::FileVisibility,
+        files::{File, FilePublic, FileUpdateBody, ServeOutput, ServeVariantOutput, SetVisibilityInput, UploadInput},
     },
     Ctx,
 };
@@ -61,7 +60,7 @@ async fn upload_handler(Extension(ctx): Extension<Ctx>, mut multipart: Multipart
     }
 
     cata_log!(Info, format!("file upload: filename={} size={}", filename, bytes.len()));
-    let file: File = routines::files::upload::run(&ctx, UploadInput { filename, bytes }).await?;
+    let file: File = routines::files::upload::run(&ctx, UploadInput { bytes }).await?;
     Ok(Json(FilePublic::from(file)))
 }
 
@@ -71,7 +70,7 @@ async fn serve_handler(Extension(ctx): Extension<Ctx>, Path(file_id): Path<i64>)
 }
 
 async fn serve_variant_handler(Extension(ctx): Extension<Ctx>, Path((file_id, variant)): Path<(i64, String)>) -> Result<Response, MeltDown> {
-    let ServeVariantOutput { file, bytes, .. } = routines::files::serve_variant::run(&ctx, file_id, variant).await?;
+    let ServeVariantOutput { file, bytes } = routines::files::serve_variant::run(&ctx, file_id, variant).await?;
     let variant_mime = mime_for_path(&file.mime);
     build_blob_response(&variant_mime, &file.visibility, bytes)
 }

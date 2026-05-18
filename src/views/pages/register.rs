@@ -1,3 +1,5 @@
+#![allow(non_snake_case)]
+
 use leptos::{prelude::*, task::spawn_local};
 
 use crate::{
@@ -8,9 +10,9 @@ use crate::{
     },
     views::{
         components::{AuthCard, AuthCardAlt},
+        data::auth::do_register,
         vendored::{
             components::{AuthGuard, AuthGuardMode, Button, ErrorBanner, FormGroup, PageShell},
-            leptos::data::auth::do_register,
             signals::{nav::use_blocking_navigate, session::use_session, toast::use_toast},
         },
     },

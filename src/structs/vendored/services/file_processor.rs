@@ -2,15 +2,13 @@ use std::{collections::HashMap, sync::Arc};
 
 use async_trait::async_trait;
 
-use crate::{
-    meltdown::MeltDown,
-    structs::vendored::{file_rows::File, services::storage::Storage},
-};
+use crate::{meltdown::MeltDown, structs::vendored::services::storage::Storage};
 
 pub struct ProcessCtx<'a> {
     pub storage: &'a Storage,
     pub bytes: Vec<u8>,
-    pub file: &'a File,
+    pub file_id: i64,
+    pub mime: &'a str,
     pub canonical_path: &'a str,
 }
 

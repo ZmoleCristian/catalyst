@@ -11,10 +11,8 @@ use crate::{
     cata_log,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
-    routes::{
-        http::middleware::{error_handler::error_handling_middleware, trace},
-        ws,
-    },
+    routes::ws,
+    services::vendored::middleware::{error_handler::error_handling_middleware, trace},
     structs::vendored::middleware::router_extensions::RouterExtensions,
 };
 
@@ -48,7 +46,7 @@ fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions, exts: RouterExtension
         Some(r) => app.merge(r),
         None => app,
     };
-    app.merge(crate::views::vendored::leptos::router::router(ctx, leptos_options)).layer(
+    app.merge(crate::views::router::router(ctx, leptos_options)).layer(
         ServiceBuilder::new()
             .layer(trace::make_trace_layer())
             .layer(CorsLayer::permissive())

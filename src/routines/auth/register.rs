@@ -11,7 +11,6 @@ use crate::{
         auth::{RegisterInput, RegisterOutput},
         user::UserInsertable,
         vendored::auth::SessionContext,
-        UserPublic,
     },
     Ctx,
 };
@@ -47,9 +46,5 @@ pub async fn run(ctx: &Ctx, input: RegisterInput) -> Result<RegisterOutput, Melt
     cata_log!(Info, format!("Registered user id={} email={}", user.id, user.email));
     let extras = crate::services::vendored::session_hooks::build_session_extras(&user);
     let session_ctx = SessionContext::new(session_row.id, user.id, user.role, &token).with_extras(extras);
-    Ok(RegisterOutput {
-        token,
-        user: UserPublic::from(user),
-        session: session_ctx,
-    })
+    Ok(RegisterOutput { token, session: session_ctx })
 }

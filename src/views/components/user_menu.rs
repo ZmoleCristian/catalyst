@@ -1,3 +1,5 @@
+#![allow(non_snake_case)]
+
 use leptos::{
     callback::Callback,
     ev::{FocusEvent, MouseEvent},

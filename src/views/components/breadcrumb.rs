@@ -1,3 +1,5 @@
+#![allow(non_snake_case)]
+
 use leptos::prelude::*;
 use leptos_router::components::A;
 

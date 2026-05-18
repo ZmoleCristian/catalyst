@@ -1,6 +1,8 @@
+#![cfg(target_arch = "wasm32")]
+
 use wasm_bindgen::prelude::wasm_bindgen;
 
-use crate::views::vendored::leptos::app::App;
+use crate::views::app::App;
 
 #[wasm_bindgen]
 pub fn hydrate() {

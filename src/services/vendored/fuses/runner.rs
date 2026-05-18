@@ -10,7 +10,7 @@ use crate::{
     cata_log,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
-    routes::fuses::schedule::schedule_from_row,
+    services::vendored::fuses::schedule::schedule_from_row,
     structs::vendored::fuses::{
         registry::{FuseFn, FuseRegistry},
         running_guard::RunningGuard,

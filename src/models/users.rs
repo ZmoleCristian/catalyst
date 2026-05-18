@@ -372,13 +372,6 @@ impl UserQuery {
         self.between_updated_at(start, end)
     }
 
-    /// Apply a typed sort. The Sort enum will be threaded once the
-    /// generated structs module exposes it; today this is a no-op so
-    /// signatures stay stable.
-    pub fn order_by(self, _sort: ()) -> Self {
-        self
-    }
-
     /// Bind an explicit connection (transaction-bound variant).
     pub fn with_conn<'a>(self, _conn: &'a mut ::diesel_async::AsyncPgConnection) -> Self {
         self

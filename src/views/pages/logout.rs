@@ -1,11 +1,15 @@
+#![allow(non_snake_case)]
+
 use leptos::{prelude::*, task::spawn_local};
 
 use crate::{
     structs::vendored::leptos::RouteName,
-    views::vendored::{
-        components::{AuthGuard, AuthGuardMode, ErrorBanner, PageLayout, PageShell},
-        leptos::data::auth::do_logout,
-        signals::{nav::use_blocking_navigate, session::use_session, toast::use_toast},
+    views::{
+        data::auth::do_logout,
+        vendored::{
+            components::{AuthGuard, AuthGuardMode, ErrorBanner, PageLayout, PageShell},
+            signals::{nav::use_blocking_navigate, session::use_session, toast::use_toast},
+        },
     },
 };
 

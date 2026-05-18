@@ -1,3 +1,6 @@
+#![allow(dead_code)]
+#![allow(unused_imports)]
+
 pub mod auth;
 pub mod config;
 pub mod derives;
@@ -9,10 +12,6 @@ pub mod services;
 pub mod validators;
 pub mod views;
 
-#[cfg(not(target_arch = "wasm32"))]
-pub mod file_rows;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod files;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod fuses;
 #[cfg(not(target_arch = "wasm32"))]

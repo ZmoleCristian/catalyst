@@ -48,6 +48,7 @@ pub async fn ignite() -> Result<crate::ctx::Ctx, MeltDown> {
     install(load_config(Path::new("catalyst.toml"))?)?;
 
     crate::services::vendored::meltdown::register_provider(Box::new(crate::services::meltdown::AppProvider));
+    crate::services::session_extras::install();
 
     cata_log!(Info, "Starting Catalyst bootstrap...");
     run_migrations()?;
@@ -129,5 +130,5 @@ async fn init_pool() -> Result<(), MeltDown> {
 async fn launch_fuses() -> Result<(), MeltDown> {
     cata_log!(Debug, "Launching fuses scheduler");
     let registry = crate::structs::vendored::fuses::registry::FuseRegistry::new();
-    crate::routes::fuses::launch(crate::database::db::pool().clone(), registry).await
+    crate::services::vendored::fuses::launch(crate::database::db::pool().clone(), registry).await
 }

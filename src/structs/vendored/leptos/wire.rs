@@ -67,12 +67,12 @@ pub fn parse_kind(kind: &str) -> MeltType {
 impl WireError {
     pub fn into_meltdown(self) -> MeltDown {
         let WireError {
-            code,
             kind,
             message,
             fields,
             retry_after_secs,
             context,
+            ..
         } = self;
 
         let melt_type = parse_kind(&kind);
@@ -91,7 +91,6 @@ impl WireError {
         for (k, v) in context {
             md = md.with_context(k, v);
         }
-        drop(code);
         md
     }
 }

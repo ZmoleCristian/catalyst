@@ -6,9 +6,9 @@ use leptos_axum::{file_and_error_handler, generate_route_list, LeptosRoutes};
 
 use crate::{
     ctx::Ctx,
-    views::vendored::leptos::{
+    views::{
         app::{shell, App},
-        ssr_ctx::resolve_request_ctx,
+        vendored::ssr_ctx::resolve_request_ctx,
     },
 };
 

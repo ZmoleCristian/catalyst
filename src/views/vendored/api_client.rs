@@ -1,3 +1,5 @@
+#![cfg(target_arch = "wasm32")]
+
 use gloo_net::http::Request;
 use serde::{de::DeserializeOwned, Serialize};
 

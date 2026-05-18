@@ -1,16 +1,9 @@
 use std::time::Instant;
 
-use axum::{
-    extract::Request,
-    http::{HeaderValue, StatusCode},
-    middleware::Next,
-    response::{IntoResponse, Response},
-    Json,
-};
-use serde_json::json;
+use axum::{extract::Request, http::HeaderValue, middleware::Next, response::Response};
 use uuid::Uuid;
 
-use crate::{cata_log, meltdown::MeltDown};
+use crate::cata_log;
 
 pub async fn error_handling_middleware(request: Request, next: Next) -> Response {
     let start = Instant::now();
@@ -47,33 +40,4 @@ pub async fn error_handling_middleware(request: Request, next: Next) -> Response
     }
 
     response
-}
-
-pub async fn panic_handler(err: Box<dyn std::any::Any + Send + 'static>) -> Response {
-    let error_id = Uuid::new_v4().to_string();
-
-    let message = extract_panic_message(&err);
-
-    cata_log!(Error, format!("PANIC [{}]: {}", error_id, message));
-
-    let error_response = json!({
-        "error": {
-            "code": 500,
-            "type": "InternalServerError",
-            "message": "An internal server error occurred",
-            "error_id": error_id
-        }
-    });
-
-    (StatusCode::INTERNAL_SERVER_ERROR, Json(error_response)).into_response()
-}
-
-fn extract_panic_message(err: &Box<dyn std::any::Any + Send + 'static>) -> String {
-    let Some(s) = err.downcast_ref::<String>() else {
-        let Some(s) = err.downcast_ref::<&str>() else {
-            return "Unknown panic occurred".to_string();
-        };
-        return s.to_string();
-    };
-    s.clone()
 }

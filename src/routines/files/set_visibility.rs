@@ -1,8 +1,8 @@
 use crate::{
     cata_log,
     meltdown::*,
-    models::files::files as files_model,
-    structs::vendored::{file_rows::File, files::SetVisibilityInput},
+    models::files as files_model,
+    structs::files::{File, SetVisibilityInput},
     Ctx,
 };
 

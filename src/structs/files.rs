@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::database::schema::files;
+use crate::structs::file_visibility::FileVisibility;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -21,7 +22,7 @@ pub struct File {
     pub size: i64,
     pub updated_at: i64,
     pub variants: String,
-    pub visibility: crate::structs::vendored::enums::FileVisibility,
+    pub visibility: FileVisibility,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -39,7 +40,7 @@ pub struct FileInsertable {
 #[cfg_attr(not(target_arch = "wasm32"), diesel(table_name = files))]
 pub struct FilePatch {
     pub variants: Option<String>,
-    pub visibility: Option<crate::structs::vendored::enums::FileVisibility>,
+    pub visibility: Option<FileVisibility>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -51,21 +52,7 @@ pub struct FilePublic {
     pub path: String,
     pub size: i64,
     pub variants: String,
-    pub visibility: crate::structs::vendored::enums::FileVisibility,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct FileAdmin {
-    pub created_at: i64,
-    pub deleted_at: Option<i64>,
-    pub id: i64,
-    pub mime: String,
-    pub owner_id: i64,
-    pub path: String,
-    pub size: i64,
-    pub updated_at: i64,
-    pub variants: String,
-    pub visibility: crate::structs::vendored::enums::FileVisibility,
+    pub visibility: FileVisibility,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -84,20 +71,26 @@ impl From<File> for FilePublic {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-impl From<File> for FileAdmin {
-    fn from(row: File) -> Self {
-        Self {
-            created_at: row.created_at,
-            deleted_at: row.deleted_at,
-            id: row.id,
-            mime: row.mime,
-            owner_id: row.owner_id,
-            path: row.path,
-            size: row.size,
-            updated_at: row.updated_at,
-            variants: row.variants,
-            visibility: row.visibility,
-        }
-    }
+pub struct UploadInput {
+    pub bytes: Vec<u8>,
+}
+
+pub struct ServeOutput {
+    pub file: File,
+    pub bytes: Vec<u8>,
+}
+
+pub struct ServeVariantOutput {
+    pub file: File,
+    pub bytes: Vec<u8>,
+}
+
+pub struct SetVisibilityInput {
+    pub file_id: i64,
+    pub visibility: FileVisibility,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct FileUpdateBody {
+    pub visibility: FileVisibility,
 }

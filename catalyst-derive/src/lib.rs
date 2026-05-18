@@ -1,7 +1,7 @@
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TokenStream2;
 use quote::{format_ident, quote};
-use syn::{parse_macro_input, Attribute, Data, DataEnum, DataStruct, DeriveInput, Field, Fields, Ident, LitStr, Meta, Variant};
+use syn::{parse_macro_input, Attribute, Data, DataEnum, DataStruct, DeriveInput, Field, Fields, Ident, LitStr, Variant};
 
 mod enum_label;
 mod enum_iter;

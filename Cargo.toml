@@ -11,6 +11,9 @@ crate-type = ["cdylib", "rlib"]
 name = "catalyst"
 path = "src/main.rs"
 
+[features]
+prod = []
+
 [dependencies]
 catalyst-derive = { path = "catalyst-derive" }
 chrono = { version = "0.4.39", features = ["serde", "wasmbind"] }
@@ -90,7 +93,6 @@ browserquery = "defaults"
 env = "DEV"
 end2end-cmd = "cargo run --release"
 end2end-dir = "e2e"
-watch-additional-files = ["style/generated"]
 lib-profile-release = "wasm-release"
 
 [profile.dev]

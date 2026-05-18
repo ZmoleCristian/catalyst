@@ -10,7 +10,6 @@ use crate::views::{
     pages::{AdminPage, DashboardPage, LoginPage, LogoutPage, NotFoundPage, ProfilePage, RegisterPage, UiKitPage, WelcomePage},
     vendored::{
         components::ToastHost,
-        leptos::routes::table::GeneratedRoutes,
         signals::{
             hydration::provide_hydration_store,
             nav::provide_nav_store,
@@ -67,7 +66,6 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/dashboard") view=DashboardPage/>
                 <Route path=path!("/profile") view=ProfilePage/>
                 <Route path=path!("/admin") view=AdminPage/>
-                <GeneratedRoutes/>
             </Routes>
             <ToastHost/>
         </Router>

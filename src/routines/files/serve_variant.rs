@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::{meltdown::*, models::files::files as files_model, services::vendored::storage, structs::vendored::files::ServeVariantOutput, Ctx};
+use crate::{meltdown::*, models::files as files_model, services::vendored::storage, structs::files::ServeVariantOutput, Ctx};
 
 pub async fn run(ctx: &Ctx, file_id: i64, variant: String) -> Result<ServeVariantOutput, MeltDown> {
     let mut conn = ctx.conn().await?;
@@ -26,5 +26,5 @@ pub async fn run(ctx: &Ctx, file_id: i64, variant: String) -> Result<ServeVarian
     };
 
     let bytes = storage::storage().get(&path)?;
-    Ok(ServeVariantOutput { file, variant, path, bytes })
+    Ok(ServeVariantOutput { file, bytes })
 }

@@ -1,6 +1,6 @@
 use axum::{middleware::from_fn_with_state, Router};
 
-use crate::{routes::http::middleware::auth::request_ctx_middleware, structs::vendored::middleware::router_extensions::RouterExtensions, Ctx};
+use crate::{routes::middleware::request_ctx_middleware, structs::vendored::middleware::router_extensions::RouterExtensions, Ctx};
 
 pub fn router(ctx: Ctx, mut exts: RouterExtensions) -> Router {
     let base: Router<Ctx> = crate::routes::http::auth::router().merge(crate::routes::http::healthz::router()).merge(crate::routes::http::files::router());

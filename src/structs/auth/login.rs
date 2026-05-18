@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::structs::{vendored::auth::SessionContext, UserPublic};
+use crate::structs::vendored::auth::SessionContext;
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct LoginInput {
@@ -16,12 +16,5 @@ pub struct LoginBody {
 
 pub struct LoginOutput {
     pub token: String,
-    pub user: UserPublic,
     pub session: SessionContext,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct AuthResponse {
-    pub token: String,
-    pub user: UserPublic,
 }

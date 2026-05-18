@@ -6,12 +6,11 @@ use crate::{
     cata_log,
     ctx::CtxPool,
     meltdown::*,
-    models::{files::files as files_model, files_crud as files_gen},
+    models::files as files_model,
     services::vendored::{file_processor, storage},
-    structs::vendored::{
-        file_rows::{File, FileInsertable},
-        files::UploadInput,
-        services::file_processor::{FileProcessor, ProcessCtx},
+    structs::{
+        files::{File, FileInsertable, UploadInput},
+        vendored::services::file_processor::{FileProcessor, ProcessCtx},
     },
     Ctx,
 };
@@ -56,7 +55,7 @@ pub async fn run(ctx: &Ctx, input: UploadInput) -> Result<File, MeltDown> {
         mime: canonical_mime.clone(),
         size: initial_size,
     };
-    let file = files_gen::create(&mut conn, &insertable).await?;
+    let file = files_model::create(&mut conn, &insertable).await?;
     drop(conn);
 
     cata_log!(
@@ -115,7 +114,8 @@ async fn run_processor(file: File, bytes: Vec<u8>, processor: Arc<dyn FileProces
     let pctx = ProcessCtx {
         storage: storage::storage(),
         bytes,
-        file: &file,
+        file_id: file.id,
+        mime: &file.mime,
         canonical_path: &canonical_path,
     };
     let output = match processor.process(&pctx).await {

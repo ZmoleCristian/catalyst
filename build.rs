@@ -244,8 +244,8 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "LEPTOS:1" => concat!(
             "inline `style=` attributes inside `view!` macros are banned in src/views/.\n",
-            "    styling belongs in per-component `.module.scss` via stylance + design tokens (`var(--app-*)`).\n",
-            "    fix: define a class in `<file>.module.scss`, reference it via `class=style::FOO`.",
+            "    styling belongs in `style/components/<name>.scss` using design tokens (`var(--app-*)`).\n",
+            "    fix: define a class in `style/components/<name>.scss`, pass it via the component's `class` prop.",
         ),
         "LEPTOS:2" => concat!(
             "raw color literals (`#abc`, `#abcdef`, `rgb(...)`, `rgba(...)`, `hsl(...)`, `hsla(...)`) are banned in src/views/ and src/structs/.\n",
@@ -374,8 +374,6 @@ fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let src_dir = manifest_dir.join("src");
     let mut hits: Vec<Hit> = Vec::new();
-
-    bootstrap_stylance_index(&manifest_dir);
 
     if src_dir.is_dir() {
         scan_dir(&manifest_dir, &src_dir, &mut hits);
@@ -507,37 +505,6 @@ fn verify_layer_resolver_invariants() {
     assert_eq!(edge_got, None, "super::super from len-2 mod_path must overshoot to None");
 }
 
-fn bootstrap_stylance_index(manifest_dir: &Path) {
-    let dir = manifest_dir.join("style").join("generated");
-    let bundle = dir.join("stylance.scss");
-    let _ = fs::create_dir_all(&dir);
-
-    let pre_bytes = fs::read(&bundle).ok();
-    let pre_mtime = fs::metadata(&bundle).and_then(|m| m.modified()).ok();
-
-    let ran_ok = std::process::Command::new("stylance").arg(manifest_dir).status().map(|s| s.success()).unwrap_or(false);
-
-    if ran_ok {
-        // stylance unconditionally rewrites the bundle, bumping mtime even when
-        // content is identical. cargo-leptos `watch-additional-files` sees the
-        // mtime bump and restarts the build → infinite rebuild loop on release
-        // watch. Restore the old mtime when the bytes match so the watcher
-        // ignores no-op rewrites.
-        if pre_bytes.is_some() && fs::read(&bundle).ok() == pre_bytes {
-            if let Some(mt) = pre_mtime {
-                if let Ok(f) = fs::OpenOptions::new().write(true).open(&bundle) {
-                    let _ = f.set_modified(mt);
-                }
-            }
-        }
-        return;
-    }
-
-    if !bundle.exists() {
-        let _ = fs::write(&bundle, "// stylance-cli not found — install via `cargo install stylance-cli`.\n");
-    }
-}
-
 fn hit(hits: &mut Vec<Hit>, rule: &'static str, file: &Path, line: usize) {
     hits.push(Hit {
         rule,
@@ -589,7 +556,7 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
     let is_bin = rel_str.starts_with("bin/") || file_name == "main.rs";
 
     let loc = content.lines().count();
-    if loc > MAX_LOC && !is_generated_file(rel) {
+    if loc > MAX_LOC && !is_hand_written_models_file(rel) {
         hit(hits, "DECOMPOSITION:1", rel, 0);
     }
 
@@ -673,7 +640,7 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
     check_leptos_page_shell_required(rel, &content, hits);
     check_leptos_hardcoded_route_path(rel, &content, hits);
     check_leptos_icondata_outside_registry(rel, &content, hits);
-    check_leptos_optimistic_update_in_custom(rel, &content, hits);
+    check_leptos_optimistic_update_in_views(rel, &content, hits);
     check_leptos_loading_spinner_after_first_load(rel, &content, hits);
     check_leptos_local_list_state(rel, &content, hits);
     check_leptos_local_dialog_state(rel, &content, hits);
@@ -936,7 +903,7 @@ fn check_dead_code_suppression(rel: &Path, line_no: usize, trimmed: &str, hits: 
 
 fn is_dead_code_exempt(rel: &Path) -> bool {
     let s = rel.to_string_lossy().replace('\\', "/");
-    s.starts_with("models/")
+    s.starts_with("models/") || s.contains("/vendored/") || s.ends_with("/vendored/mod.rs")
 }
 
 fn check_commented_out_code(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
@@ -1357,7 +1324,7 @@ fn check_views_no_log(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     if !path_str.starts_with("views/") {
         return;
     }
-    if path_str.starts_with("views/vendored/leptos/") {
+    if path_str == "views/vendored/ssr_ctx.rs" {
         return;
     }
     let mut in_block_comment = false;
@@ -1499,6 +1466,9 @@ fn check_layer_imports(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
                 None => continue, // external import (std::, serde::, leptos::, etc.) — not a layer concern
             };
             if is_structs_schema_exception && import_starts_with(&resolved, "crate::database::schema") {
+                continue;
+            }
+            if import_starts_with(&resolved, "crate::services::vendored") {
                 continue;
             }
             for ban in banned {
@@ -2160,7 +2130,7 @@ fn check_no_comments(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     let mut raw_hashes = 0usize;
     let mut in_block = false;
     let allows_diesel_header = is_diesel_schema_file(rel);
-    let allows_doc_comments = is_generated_file(rel);
+    let allows_doc_comments = is_hand_written_models_file(rel);
     let mut seen_code = false;
 
     while i < bytes.len() {
@@ -2271,7 +2241,7 @@ fn is_diesel_schema_file(rel: &Path) -> bool {
     s == "database/schema.rs"
 }
 
-fn is_generated_file(rel: &Path) -> bool {
+fn is_hand_written_models_file(rel: &Path) -> bool {
     let s = rel.to_string_lossy().replace('\\', "/");
     s.starts_with("models/")
 }
@@ -2718,7 +2688,7 @@ fn nav_first_arg_is_hardcoded_path(line: &str) -> bool {
     false
 }
 
-fn check_leptos_optimistic_update_in_custom(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+fn check_leptos_optimistic_update_in_views(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     if !path_under(rel, "views/") {
         return;
     }

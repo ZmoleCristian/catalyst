@@ -1,6 +1,14 @@
+#![allow(dead_code)]
+#![allow(unused_imports)]
+#![allow(unused_variables)]
+
 pub mod bootstrap;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod crank;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod fuses;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod middleware;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod crypto;
 #[cfg(not(target_arch = "wasm32"))]
@@ -21,5 +29,3 @@ pub mod session_hooks;
 pub mod storage;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod time;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod uploads;

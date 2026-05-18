@@ -1,8 +1,8 @@
 #[cfg(not(target_arch = "wasm32"))]
-pub mod fuses;
+pub mod http;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub mod http;
+pub mod middleware;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod serve;

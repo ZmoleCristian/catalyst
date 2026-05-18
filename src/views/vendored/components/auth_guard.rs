@@ -1,5 +1,5 @@
 use leptos::prelude::*;
-use leptos_router::components::Redirect;
+use leptos_router::{components::Redirect, NavigateOptions};
 
 use crate::{
     structs::vendored::{
@@ -8,6 +8,10 @@ use crate::{
     },
     views::vendored::signals::session::use_session,
 };
+
+fn replace_options() -> NavigateOptions {
+    NavigateOptions { replace: true, ..Default::default() }
+}
 
 #[component]
 pub fn AuthGuard(mode: AuthGuardMode, children: ChildrenFn) -> impl IntoView {
@@ -23,7 +27,7 @@ pub fn AuthGuard(mode: AuthGuardMode, children: ChildrenFn) -> impl IntoView {
             AuthGuardMode::AnonOnly => {
                 if authed {
                     let path = RouteName::Dashboard.path().to_string();
-                    view! { <Redirect path=path/> }.into_any()
+                    view! { <Redirect path=path options=replace_options()/> }.into_any()
                 } else {
                     children_stored.with_value(|c| c()).into_any()
                 }
@@ -33,18 +37,18 @@ pub fn AuthGuard(mode: AuthGuardMode, children: ChildrenFn) -> impl IntoView {
                     children_stored.with_value(|c| c()).into_any()
                 } else {
                     let path = RouteName::Login.path().to_string();
-                    view! { <Redirect path=path/> }.into_any()
+                    view! { <Redirect path=path options=replace_options()/> }.into_any()
                 }
             }
             AuthGuardMode::AdminOnly => {
                 if !authed {
                     let path = RouteName::Login.path().to_string();
-                    view! { <Redirect path=path/> }.into_any()
+                    view! { <Redirect path=path options=replace_options()/> }.into_any()
                 } else if is_admin {
                     children_stored.with_value(|c| c()).into_any()
                 } else {
                     let path = RouteName::Welcome.path().to_string();
-                    view! { <Redirect path=path/> }.into_any()
+                    view! { <Redirect path=path options=replace_options()/> }.into_any()
                 }
             }
         }

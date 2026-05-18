@@ -1,3 +1,5 @@
+#![allow(non_snake_case)]
+
 use std::sync::Arc;
 
 use leptos::prelude::*;

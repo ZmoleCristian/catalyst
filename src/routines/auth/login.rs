@@ -7,7 +7,6 @@ use crate::{
     structs::{
         auth::{LoginInput, LoginOutput},
         vendored::auth::SessionContext,
-        UserPublic,
     },
     Ctx,
 };
@@ -29,9 +28,5 @@ pub async fn run(ctx: &Ctx, input: LoginInput) -> Result<LoginOutput, MeltDown> 
     cata_log!(Info, format!("Issued session for user id={}", user.id));
     let extras = crate::services::vendored::session_hooks::build_session_extras(&user);
     let session_ctx = SessionContext::new(session_row.id, user.id, user.role, &token).with_extras(extras);
-    Ok(LoginOutput {
-        token,
-        user: UserPublic::from(user),
-        session: session_ctx,
-    })
+    Ok(LoginOutput { token, session: session_ctx })
 }

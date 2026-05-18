@@ -4,8 +4,20 @@ use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use crate::{
     database::schema::files::dsl as files_dsl,
     meltdown::*,
-    structs::vendored::{enums::FileVisibility, file_rows::File},
+    structs::{
+        file_visibility::FileVisibility,
+        files::{File, FileInsertable},
+    },
 };
+
+pub async fn create(conn: &mut AsyncPgConnection, input: &FileInsertable) -> Result<File, MeltDown> {
+    diesel::insert_into(files_dsl::files)
+        .values(input)
+        .returning(File::as_select())
+        .get_result::<File>(conn)
+        .await
+        .map_err(|e| MeltDown::from(e).with_context("operation", "create_file"))
+}
 
 pub async fn find_by_id_active(conn: &mut AsyncPgConnection, id: i64) -> Result<Option<File>, MeltDown> {
     files_dsl::files
