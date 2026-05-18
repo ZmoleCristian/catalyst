@@ -1,5 +1,6 @@
 #![recursion_limit = "2048"]
 
+pub mod bootstrap;
 pub mod routes;
 pub mod services;
 pub mod structs;
@@ -23,4 +24,4 @@ pub use ctx::Ctx;
 pub use services::vendored::crank;
 #[cfg(not(target_arch = "wasm32"))]
 pub use services::vendored::ctx;
-pub use services::vendored::{bootstrap, log as cata_log, meltdown};
+pub use services::vendored::{log as cata_log, meltdown};

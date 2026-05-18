@@ -5,10 +5,10 @@ use tokio::sync::mpsc::error::TrySendError;
 
 use crate::{
     cata_log,
-    routes::ws::protocol::ServerMessage,
     structs::vendored::ws::{
         publisher::Channel,
         registry::{Registry, SubscriberId},
+        ServerMessage,
     },
 };
 

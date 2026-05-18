@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 
 use crate::{
+    cfg,
     structs::vendored::leptos::{DocsNavEntry, RouteName},
     views::components::topbar_auth::TopbarAuth,
 };
@@ -11,7 +12,7 @@ use crate::{
 #[component]
 pub fn DocsShell(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
     let entries = vec![DocsNavEntry::new(RouteName::Welcome, "Home").exact(), DocsNavEntry::new(RouteName::Ui, "UI kit")];
-    let app_name = crate::cfg().app.name.clone();
+    let app_name = cfg().app.name.clone();
     view! {
         <div class=format!("docs-shell {class}")>
             <header class="docs-shell-topbar">

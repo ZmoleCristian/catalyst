@@ -4,7 +4,9 @@ use leptos::prelude::*;
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Number, Value};
 
+use crate::meltdown::{MeltDown, MeltType};
 pub use crate::structs::vendored::views::builders::{FieldMeta, FormBuilder, FormPlanEntry, InputKind};
+use crate::views::vendored::signals::toast;
 
 const PASSWORD_HIDE_SUFFIXES: &[&str] = &["password", "pwd", "_hash"];
 const DATETIME_SUFFIXES: &[&str] = &["_at", "_on"];
@@ -151,7 +153,7 @@ where
                     }
                     None => {}
                 },
-                Err(err) => crate::views::vendored::signals::toast::error(format!("Form submit failed: {}", err)),
+                Err(err) => toast::error(format!("Form submit failed: {}", err)),
             }
         };
 
@@ -390,8 +392,8 @@ fn coerce_number(raw: &str, original: Option<&Value>) -> Value {
     }
 }
 
-pub fn fields_to_t<T: DeserializeOwned>(values: &Map<String, Value>) -> Result<T, crate::meltdown::MeltDown> {
-    serde_json::from_value::<T>(Value::Object(values.clone())).map_err(|e| crate::meltdown::MeltDown::new(crate::meltdown::MeltType::DeserializationFailed, format!("FormBuilder: deserialize submitted form: {}", e)))
+pub fn fields_to_t<T: DeserializeOwned>(values: &Map<String, Value>) -> Result<T, MeltDown> {
+    serde_json::from_value::<T>(Value::Object(values.clone())).map_err(|e| MeltDown::new(MeltType::DeserializationFailed, format!("FormBuilder: deserialize submitted form: {}", e)))
 }
 
 fn compose_class(base: &str, extra: &str) -> String {

@@ -1,5 +1,6 @@
 #![recursion_limit = "2048"]
 
+mod bootstrap;
 mod database;
 mod models;
 mod routes;
@@ -10,7 +11,7 @@ mod views;
 
 pub use bootstrap::cfg;
 pub use ctx::Ctx;
-pub use services::vendored::{bootstrap, crank, ctx, log as cata_log, meltdown};
+pub use services::vendored::{crank, ctx, log as cata_log, meltdown};
 
 #[tokio::main]
 async fn main() -> Result<(), meltdown::MeltDown> {

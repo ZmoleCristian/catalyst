@@ -9,9 +9,10 @@ use tower_http::cors::CorsLayer;
 
 use crate::{
     cata_log,
+    cfg,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
-    routes::ws,
+    routes::{http, views_router, ws},
     services::vendored::middleware::{error_handler::error_handling_middleware, trace},
     structs::vendored::middleware::router_extensions::RouterExtensions,
 };
@@ -31,22 +32,22 @@ pub async fn serve(base_ctx: Ctx, exts: RouterExtensions) -> Result<(), MeltDown
 }
 
 fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions, exts: RouterExtensions) -> Router {
-    let (ctx, ws_router) = match crate::cfg().features.ws {
+    let (ctx, ws_router) = match cfg().features.ws {
         true => {
             let registry = ws::Registry::new();
             let ctx = base_ctx.with_relay(Arc::clone(&registry));
-            let router = crate::routes::ws::router::router(ctx.clone(), Arc::clone(&registry));
+            let router = ws::router::router(ctx.clone(), Arc::clone(&registry));
             (ctx, Some(router))
         }
         false => (base_ctx, None),
     };
 
-    let app = Router::new().nest("/api", crate::routes::http::router(ctx.clone(), exts));
+    let app = Router::new().nest("/api", http::router(ctx.clone(), exts));
     let app = match ws_router {
         Some(r) => app.merge(r),
         None => app,
     };
-    app.merge(crate::views::router::router(ctx, leptos_options)).layer(
+    app.merge(views_router::router(ctx, leptos_options)).layer(
         ServiceBuilder::new()
             .layer(trace::make_trace_layer())
             .layer(CorsLayer::permissive())

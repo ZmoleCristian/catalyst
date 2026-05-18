@@ -4,6 +4,7 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 
 pub use crate::structs::vendored::leptos::BreadcrumbItem;
+use crate::structs::vendored::leptos::RouteName;
 
 #[component]
 pub fn Breadcrumb(items: Vec<BreadcrumbItem>, #[prop(optional, into)] class: String) -> impl IntoView {
@@ -31,7 +32,7 @@ pub fn Breadcrumb(items: Vec<BreadcrumbItem>, #[prop(optional, into)] class: Str
 fn render_crumb(item: BreadcrumbItem, is_last: bool) -> AnyView {
     let label = item.label.clone();
     let route_opt = match is_last {
-        true => Option::<crate::structs::vendored::leptos::RouteName>::None,
+        true => Option::<RouteName>::None,
         false => item.to.clone(),
     };
     match route_opt {

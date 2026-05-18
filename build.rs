@@ -51,7 +51,7 @@ const ERR_DEFAULT_VALUES: &[&str] = &[
     "=> Ok(Default::default())",
 ];
 
-const LAYER_NAMES: &[&str] = &["routes", "routines", "models", "services", "database", "structs"];
+const LAYER_NAMES: &[&str] = &["routes", "routines", "models", "services", "database", "structs", "views"];
 
 struct Hit {
     rule: &'static str,
@@ -99,7 +99,7 @@ fn category_spirit(cat: &str) -> &'static str {
         "ERROR" => "propagate or crash. there is no third option. if an operation failed, the caller must know.",
         "TYPE" => "the type signature is the contract. if the error type is erased, the contract is worthless.",
         "DEAD" => "code that isn't serving the program right now is noise. noise misleads. delete it.",
-        "LAYER" => "the chain is law. transport → routine → models/services → database. only models reach the basement. you may import down, never up, never sideways across siblings.",
+        "LAYER" => "the chain is law. views → routes → routines → models/services → database. only models reach the basement. you may import down, never up, never sideways across siblings.",
         "STRUCTS" => "data shapes belong in src/structs/. behavior layers are for behavior; defining types inline scatters the data model and gives codegen one more place to look.",
         "TRANSPORT" => {
             "every http handler runs through `request_ctx_middleware`, which builds a per-request `Ctx` (with session loaded if a token was sent) and inserts it as `Extension<Ctx>`. handlers MUST extract \
@@ -165,6 +165,18 @@ fn rule_help(rule: &str) -> &'static str {
             "    forbidden imports under src/routes/: crate::models, crate::services, crate::database.\n",
             "    one handler → routine call(s) → response. no SQL, no service adapters touched directly.",
         ),
+        "LAYER:12" => concat!(
+            "views are the leptos UI. they render data shapes; they don't fetch them or compute them.\n",
+            "    forbidden imports under src/views/: crate::routes, crate::routines, crate::models, crate::services (non-vendored), crate::database, crate::crank.\n",
+            "    allowed: crate::structs, crate::services::vendored (meltdown, api_client, cata_log, etc), leptos/web-sys externals. data flows in via api client + signals.\n",
+            "    exempt: src/views/data/ — isomorphic FE↔BE bridge. cfg-gated functions there may inline-call routines on SSR and api_client on wasm.",
+        ),
+        "LAYER:24" => concat!(
+            "`crate::...` outside a `use` statement is banned. ALL crate-internal references go through `use` first.\n",
+            "    inline fully-qualified paths (`crate::routines::auth::login::run(...)`, return type `crate::meltdown::MeltDown`, turbofish `::<crate::Ctx>`) dodge the LAYER lint and let cross-layer deps grow invisibly.\n",
+            "    fix: hoist a `use crate::...` at the top of the file (cfg-gate it if the call only exists on one target_arch) and reference the short name in the body.\n",
+            "    exempt: `$crate::...` inside `macro_rules!` (required for hygiene) is auto-skipped.",
+        ),
         "LAYER:13" => concat!(
             "routines are atomic capabilities. they call models and services for ONE business action.\n",
             "    forbidden imports under src/routines/: crate::database, crate::routes.\n",
@@ -213,12 +225,12 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "ERROR:30" => concat!(
             ".user_message() formats the human-facing string. that's a transport/views concern.\n",
-            "    allowed in: src/routes/, src/views/, src/services/meltdown.rs (provider self-routing), tests/.\n",
-            "    banned in: src/models/, src/routines/, src/services/vendored/, src/services/ (non-meltdown.rs), src/structs/. lower layers propagate with ? — they don't render for humans.",
+            "    allowed in: src/routes/, src/views/, src/services/meltdown.rs (provider self-routing), src/services/vendored/meltdown.rs (framework default routing), src/structs/vendored/leptos/wire.rs (wire envelope), tests/.\n",
+            "    banned in: src/models/, src/routines/, src/services/ (non-meltdown.rs), src/structs/ (non-wire.rs). lower layers propagate with ? — they don't render for humans.",
         ),
         "ERROR:31" => concat!(
             "register_provider(Box::new(AppProvider)) MUST be called at boot.\n",
-            "    expected at src/services/vendored/bootstrap.rs or src/main.rs. without it, every error falls through to the framework default — silent feature degradation.",
+            "    expected at src/bootstrap.rs or src/main.rs. without it, every error falls through to the framework default — silent feature degradation.",
         ),
         "ERROR:32" => concat!(
             "`MeltType::Custom(\"inline_str\")` bypasses the MeltKind sealed-newtype catalogue.\n",
@@ -240,7 +252,7 @@ fn rule_help(rule: &str) -> &'static str {
             "http handler signatures must use `Extension(ctx): Extension<Ctx>` — never `State(ctx): State<Ctx>`.\n",
             "    `request_ctx_middleware` builds the per-request `Ctx` (with session) and inserts it as Extension. `State<Ctx>` returns the global anonymous ctx — `ctx.require_session()` then returns `None` and every \
              protected route silently 401s.\n",
-            "    exempt: src/routes/http/middleware/ (middleware legitimately extracts State<Ctx> to build the per-request Ctx).",
+            "    middleware that legitimately needs State<Ctx> lives under src/services/vendored/middleware/ — that path is outside src/routes/http/ and not scanned by this lint.",
         ),
         "LEPTOS:1" => concat!(
             "inline `style=` attributes inside `view!` macros are banned in src/views/.\n",
@@ -387,7 +399,7 @@ fn main() {
 }
 
 fn check_meltdown_provider_registered(manifest_dir: &Path, hits: &mut Vec<Hit>) {
-    let candidates: &[&str] = &["src/services/vendored/bootstrap.rs", "src/main.rs"];
+    let candidates: &[&str] = &["src/bootstrap.rs", "src/main.rs"];
     for candidate in candidates {
         let p = manifest_dir.join(candidate);
         let content = match fs::read_to_string(&p) {
@@ -398,7 +410,7 @@ fn check_meltdown_provider_registered(manifest_dir: &Path, hits: &mut Vec<Hit>) 
             return;
         }
     }
-    let placeholder = PathBuf::from("services/vendored/bootstrap.rs");
+    let placeholder = PathBuf::from("bootstrap.rs");
     hit(hits, "ERROR:31", &placeholder, 0);
 }
 
@@ -630,6 +642,7 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
     check_no_comments(rel, &content, hits);
     check_inline_data_definitions(rel, &content, hits);
     check_handler_state_ctx(rel, &content, hits);
+    check_inline_crate_paths(rel, &content, hits);
     check_meltdown_kind_declare_locality(rel, &content, hits);
     check_meltdown_provider_impl_locality(rel, &content, hits);
     check_meltdown_user_message_scope(rel, &content, hits);
@@ -736,12 +749,74 @@ fn check_no_inline_tests(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     }
 }
 
+fn check_inline_crate_paths(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    let path_str = rel.to_string_lossy().replace('\\', "/");
+    let mut in_block_comment = false;
+    let mut in_use_stmt = false;
+
+    for (line_no, raw) in content.lines().enumerate() {
+        let trimmed = raw.trim();
+
+        if trimmed.contains("/*") {
+            in_block_comment = true;
+        }
+        if trimmed.contains("*/") {
+            in_block_comment = false;
+            continue;
+        }
+        if in_block_comment {
+            continue;
+        }
+        if trimmed.starts_with("//") {
+            continue;
+        }
+
+        if !in_use_stmt {
+            let is_use_start = trimmed.starts_with("use ")
+                || trimmed.starts_with("pub use ")
+                || trimmed.starts_with("pub(crate) use ")
+                || trimmed.starts_with("pub(super) use ");
+            if is_use_start {
+                in_use_stmt = true;
+            }
+        }
+
+        let code = match trimmed.find("//") {
+            Some(idx) => &trimmed[..idx],
+            None => trimmed,
+        };
+
+        let was_in_use = in_use_stmt;
+        if in_use_stmt && code.contains(';') {
+            in_use_stmt = false;
+        }
+        if was_in_use {
+            continue;
+        }
+
+        let bytes = code.as_bytes();
+        let needle = b"crate::";
+        let mut i = 0;
+        while i + needle.len() <= bytes.len() {
+            if &bytes[i..i + needle.len()] == needle {
+                let preceded_by_dollar = i > 0 && bytes[i - 1] == b'$';
+                if !preceded_by_dollar {
+                    hits.push(Hit {
+                        rule: "LAYER:24",
+                        file: path_str.clone(),
+                        line: line_no + 1,
+                    });
+                    break;
+                }
+            }
+            i += 1;
+        }
+    }
+}
+
 fn check_handler_state_ctx(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     let path_str = rel.to_string_lossy().replace('\\', "/");
-    if !path_str.contains("src/routes/http/") {
-        return;
-    }
-    if path_str.contains("src/routes/http/middleware/") {
+    if !path_str.starts_with("routes/http/") {
         return;
     }
     let mut in_block_comment = false;
@@ -1377,6 +1452,7 @@ fn banned_for_layer(layer: &str) -> &'static [&'static str] {
         "services" => &["crate::database", "crate::models", "crate::routines", "crate::routes", "crate::crank"],
         "database" => &["crate::models", "crate::services", "crate::routines", "crate::routes", "crate::crank"],
         "structs" => &["crate::routes", "crate::routines", "crate::models", "crate::services", "crate::database", "crate::crank"],
+        "views" => &["crate::routes", "crate::routines", "crate::models", "crate::services", "crate::database", "crate::crank"],
         _ => &[],
     }
 }
@@ -1389,6 +1465,7 @@ fn rule_id_for_layer(layer: &str) -> &'static str {
         "services" => "LAYER:15",
         "database" => "LAYER:16",
         "structs" => "LAYER:17",
+        "views" => "LAYER:12",
         _ => "LAYER:0",
     }
 }
@@ -1398,6 +1475,10 @@ fn check_layer_imports(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
         Some(l) => l,
         None => return,
     };
+    let rel_norm = rel.to_string_lossy().replace('\\', "/");
+    if layer == "views" && rel_norm.starts_with("views/data/") {
+        return;
+    }
     let banned = banned_for_layer(layer);
     if banned.is_empty() {
         return;
@@ -2291,9 +2372,6 @@ fn is_doc_block_comment(bytes: &[u8], i: usize) -> bool {
 fn is_data_definition_allowed_file(rel: &Path) -> bool {
     let s = rel.to_string_lossy();
     if s.starts_with("structs/") || s.starts_with("structs\\") {
-        return true;
-    }
-    if s.starts_with("testing/") || s.starts_with("testing\\") {
         return true;
     }
     if s.starts_with("models/") || s.starts_with("models\\") {

@@ -5,6 +5,7 @@ use leptos_router::{
     path,
 };
 
+use crate::cfg;
 use crate::views::{
     components::NavProgress,
     pages::{AdminPage, DashboardPage, LoginPage, LogoutPage, NotFoundPage, ProfilePage, RegisterPage, UiKitPage, WelcomePage},
@@ -52,7 +53,7 @@ pub fn App() -> impl IntoView {
     provide_nav_store();
     provide_hydration_store();
 
-    let app_name = crate::cfg().app.name.clone();
+    let app_name = cfg().app.name.clone();
     view! {
         <Title text=app_name/>
         <Router>

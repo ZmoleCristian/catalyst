@@ -11,7 +11,7 @@ use crate::{
     routes::ws::{
         auth,
         protocol::{ClientMessage, ServerMessage},
-        registry::{OutboundFrame, Registry, SubscriberHandle},
+        registry::{OutboundFrame, Registry, SessionClaim, SubscriberHandle},
     },
     Ctx,
 };
@@ -33,7 +33,7 @@ pub async fn handle_socket(socket: WebSocket, ctx: Ctx, registry: Arc<Registry>)
 
     let (close_tx, mut close_rx) = oneshot::channel::<()>();
     match registry.claim_session(user_id, subscriber_id, close_tx) {
-        crate::routes::ws::registry::SessionClaim::Evicted(prev) => {
+        SessionClaim::Evicted(prev) => {
             match prev.close_signal.send(()) {
                 Ok(()) => {}
                 Err(()) => cata_log!(Debug, format!("ws: prev session for user {} already closed before evict", user_id)),
@@ -41,7 +41,7 @@ pub async fn handle_socket(socket: WebSocket, ctx: Ctx, registry: Arc<Registry>)
             registry.unsubscribe_all(prev.subscriber_id);
             cata_log!(Info, format!("ws: evicted prior subscriber {} for user {}", prev.subscriber_id, user_id));
         }
-        crate::routes::ws::registry::SessionClaim::Fresh => {}
+        SessionClaim::Fresh => {}
     }
 
     let outbound = tokio::spawn(async move {

@@ -8,6 +8,7 @@ use diesel_async::{
 
 use crate::{
     meltdown::*,
+    services::vendored::{session_hooks::validate_session, ws_publisher},
     structs::vendored::{auth::SessionContext, ws::Registry, UserRole},
 };
 
@@ -67,7 +68,7 @@ impl Ctx {
     pub fn publish<T: serde::Serialize>(&self, topic: &str, event: &T) {
         match self.relay.as_ref() {
             Some(r) => {
-                crate::routes::ws::publisher::publish(r, topic, event);
+                ws_publisher::publish(r, topic, event);
             }
             None => {}
         }
@@ -109,7 +110,7 @@ impl Ctx {
 
     pub fn require_session(&self) -> Result<&SessionContext, MeltDown> {
         let session = self.session.as_ref().ok_or_else(MeltDown::session_missing)?;
-        match crate::services::vendored::session_hooks::validate_session(session) {
+        match validate_session(session) {
             true => Ok(session),
             false => Err(MeltDown::new(MeltType::Forbidden, "session pending — onboarding required")),
         }

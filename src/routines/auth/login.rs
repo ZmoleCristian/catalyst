@@ -3,7 +3,7 @@ use crate::{
     cata_log,
     meltdown::*,
     models::auth::{sessions, users as auth_users},
-    services::vendored::{crypto, time},
+    services::vendored::{crypto, session_hooks::build_session_extras, time},
     structs::{
         auth::{LoginInput, LoginOutput},
         vendored::auth::SessionContext,
@@ -26,7 +26,7 @@ pub async fn run(ctx: &Ctx, input: LoginInput) -> Result<LoginOutput, MeltDown> 
     let session_row = sessions::insert_session(&mut conn, user.id, &token, expires_at).await?;
 
     cata_log!(Info, format!("Issued session for user id={}", user.id));
-    let extras = crate::services::vendored::session_hooks::build_session_extras(&user);
+    let extras = build_session_extras(&user);
     let session_ctx = SessionContext::new(session_row.id, user.id, user.role, &token).with_extras(extras);
     Ok(LoginOutput { token, session: session_ctx })
 }

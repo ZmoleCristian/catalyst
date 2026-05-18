@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::database::schema::sql_types::UserRole as UserRoleSqlType;
 use crate::meltdown::*;
+use crate::structs::vendored::enum_options::EnumOptions;
 
 #[cfg_attr(not(target_arch = "wasm32"), derive(AsExpression, FromSqlRow))]
 #[cfg_attr(not(target_arch = "wasm32"), diesel(sql_type = UserRoleSqlType))]
@@ -65,14 +66,14 @@ impl UserRole {
     pub const OPTIONS: &'static [(UserRole, &'static str, Option<&'static str>)] = &[(UserRole::Admin, "Admin", None), (UserRole::Member, "Member", None)];
 }
 
-impl crate::structs::vendored::enum_options::EnumOptions for UserRole {
+impl EnumOptions for UserRole {
     fn options() -> &'static [(Self, &'static str, Option<&'static str>)] {
         UserRole::OPTIONS
     }
     fn as_str(&self) -> &'static str {
         UserRole::as_str(self)
     }
-    fn parse(s: &str) -> Result<Self, crate::meltdown::MeltDown> {
+    fn parse(s: &str) -> Result<Self, MeltDown> {
         UserRole::parse(s)
     }
 }

@@ -5,15 +5,22 @@ use crate::{
         vendored::auth::SessionContext,
     },
 };
+#[cfg(not(target_arch = "wasm32"))]
+use crate::{
+    Ctx,
+    routines::auth::{login::run as login_run, logout::run as logout_run, register::run as register_run},
+};
+#[cfg(target_arch = "wasm32")]
+use crate::views::vendored::api_client::{post_json, post_unit};
 
 pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         use leptos::prelude::expect_context;
-        let ctx = expect_context::<crate::Ctx>();
-        let out = crate::routines::auth::login::run(
+        let ctx = expect_context::<Ctx>();
+        let out = login_run(
             &ctx,
-            crate::structs::auth::LoginInput {
+            LoginInput {
                 email: input.email,
                 password: input.password,
             },
@@ -23,7 +30,7 @@ pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::views::vendored::api_client::post_json("/api/auth/login", &input).await
+        post_json("/api/auth/login", &input).await
     }
 }
 
@@ -31,10 +38,10 @@ pub async fn do_register(input: RegisterInput) -> Result<SessionContext, MeltDow
     #[cfg(not(target_arch = "wasm32"))]
     {
         use leptos::prelude::expect_context;
-        let ctx = expect_context::<crate::Ctx>();
-        let out = crate::routines::auth::register::run(
+        let ctx = expect_context::<Ctx>();
+        let out = register_run(
             &ctx,
-            crate::structs::auth::RegisterInput {
+            RegisterInput {
                 email: input.email,
                 password: input.password,
                 first_name: input.first_name,
@@ -46,7 +53,7 @@ pub async fn do_register(input: RegisterInput) -> Result<SessionContext, MeltDow
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::views::vendored::api_client::post_json("/api/auth/register", &input).await
+        post_json("/api/auth/register", &input).await
     }
 }
 
@@ -54,12 +61,12 @@ pub async fn do_logout() -> Result<(), MeltDown> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         use leptos::prelude::expect_context;
-        let ctx = expect_context::<crate::Ctx>();
+        let ctx = expect_context::<Ctx>();
         let session = ctx.require_session_pending_ok()?;
-        crate::routines::auth::logout::run(&ctx, session).await
+        logout_run(&ctx, session).await
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::views::vendored::api_client::post_unit("/api/auth/logout").await
+        post_unit("/api/auth/logout").await
     }
 }

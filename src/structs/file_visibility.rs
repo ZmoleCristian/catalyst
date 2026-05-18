@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::database::schema::sql_types::FileVisibility as FileVisibilitySqlType;
 use crate::meltdown::*;
+use crate::structs::vendored::enum_options::EnumOptions;
 
 #[cfg_attr(not(target_arch = "wasm32"), derive(AsExpression, FromSqlRow))]
 #[cfg_attr(not(target_arch = "wasm32"), diesel(sql_type = FileVisibilitySqlType))]
@@ -65,14 +66,14 @@ impl FileVisibility {
     pub const OPTIONS: &'static [(FileVisibility, &'static str, Option<&'static str>)] = &[(FileVisibility::Private, "Private", None), (FileVisibility::Public, "Public", None)];
 }
 
-impl crate::structs::vendored::enum_options::EnumOptions for FileVisibility {
+impl EnumOptions for FileVisibility {
     fn options() -> &'static [(Self, &'static str, Option<&'static str>)] {
         FileVisibility::OPTIONS
     }
     fn as_str(&self) -> &'static str {
         FileVisibility::as_str(self)
     }
-    fn parse(s: &str) -> Result<Self, crate::meltdown::MeltDown> {
+    fn parse(s: &str) -> Result<Self, MeltDown> {
         FileVisibility::parse(s)
     }
 }

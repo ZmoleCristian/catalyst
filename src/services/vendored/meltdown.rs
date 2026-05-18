@@ -19,6 +19,7 @@ use thiserror::Error;
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::cata_log;
+use crate::structs::vendored::leptos::WireError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MeltCategory {
@@ -558,7 +559,7 @@ impl IntoResponse for MeltDown {
             }
             None => {}
         }
-        let body = crate::structs::vendored::leptos::WireError {
+        let body = WireError {
             code: status.as_u16(),
             kind: self.wire_kind(),
             message: self.user_message(),

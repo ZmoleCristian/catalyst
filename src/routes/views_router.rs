@@ -6,10 +6,8 @@ use leptos_axum::{file_and_error_handler, generate_route_list, LeptosRoutes};
 
 use crate::{
     ctx::Ctx,
-    views::{
-        app::{shell, App},
-        vendored::ssr_ctx::resolve_request_ctx,
-    },
+    routes::ssr_ctx::resolve_request_ctx,
+    views::app::{shell, App},
 };
 
 pub fn router(ctx: Ctx, leptos_options: LeptosOptions) -> Router {

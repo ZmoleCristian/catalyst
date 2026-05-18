@@ -46,7 +46,7 @@ mod ssr {
         match try_env_filter() {
             Ok(f) => f,
             Err(e) => {
-                crate::cata_log!(Debug, format!("EnvFilter env parse failed, using default: {}", e));
+                cata_log!(Debug, format!("EnvFilter env parse failed, using default: {}", e));
                 EnvFilter::new(default)
             }
         }

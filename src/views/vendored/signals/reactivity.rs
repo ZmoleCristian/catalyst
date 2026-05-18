@@ -205,15 +205,16 @@ mod live {
     use leptos::prelude::*;
 
     use crate::{
+        cfg,
         meltdown::{MeltDown, MeltType},
         structs::vendored::leptos::{ReactiveSignal, WasmCleanup},
     };
 
     fn backoff_initial_ms() -> u32 {
-        crate::cfg().ws.backoff_initial_ms
+        cfg().ws.backoff_initial_ms
     }
     fn backoff_cap_ms() -> u32 {
-        crate::cfg().ws.backoff_cap_ms
+        cfg().ws.backoff_cap_ms
     }
 
     pub(super) fn wire<T, F, Fut>(loader: F, signal: ReactiveSignal<T>, topic: String)
@@ -268,7 +269,7 @@ mod live {
     where
         F: Fn(&str) + 'static + Clone,
     {
-        if !crate::cfg().features.ws {
+        if !cfg().features.ws {
             return;
         }
         let cancelled: Rc<Cell<bool>> = Rc::new(Cell::new(false));

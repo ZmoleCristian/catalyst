@@ -7,6 +7,7 @@ use crate::{
     structs::vendored::{
         auth::SessionContext,
         leptos::{IconSize, NavEntry, NavSection},
+        UserRole,
     },
     views::{
         components::nav_inventory::NAV_INVENTORY,
@@ -89,7 +90,7 @@ fn entry_visible(entry: &NavEntry, session: Option<&SessionContext>) -> bool {
     role_match(entry.roles, session)
 }
 
-fn role_match(allowed: &[crate::structs::vendored::UserRole], session: Option<&SessionContext>) -> bool {
+fn role_match(allowed: &[UserRole], session: Option<&SessionContext>) -> bool {
     if allowed.is_empty() {
         return true;
     }

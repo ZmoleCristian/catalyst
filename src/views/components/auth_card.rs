@@ -2,10 +2,12 @@
 
 use leptos::prelude::*;
 
+use crate::cfg;
+
 #[component]
 pub fn AuthCard(title: String, #[prop(into, default = String::new())] lede: String, #[prop(optional, into)] class: String, children: Children) -> impl IntoView {
     let lede_view = if lede.is_empty() { None } else { Some(view! { <p class="auth-card-lede">{lede}</p> }) };
-    let app_name = crate::cfg().app.name.clone();
+    let app_name = cfg().app.name.clone();
     view! {
         <div class=format!("auth-card {class}")>
             <div class="auth-card-card">

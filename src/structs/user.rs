@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::database::schema::users;
+use crate::structs::vendored::enums::UserRole;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -19,7 +20,7 @@ pub struct User {
     pub id: i64,
     pub last_name: String,
     pub password_hash: String,
-    pub role: crate::structs::vendored::enums::UserRole,
+    pub role: UserRole,
     pub updated_at: i64,
 }
 
@@ -40,6 +41,6 @@ pub struct UserPatch {
     pub email: Option<String>,
     pub first_name: Option<String>,
     pub last_name: Option<String>,
-    pub role: Option<crate::structs::vendored::enums::UserRole>,
+    pub role: Option<UserRole>,
 }
 

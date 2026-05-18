@@ -8,7 +8,10 @@ use leptos_router::components::A;
 use crate::{
     structs::{
         icons::IconKind,
-        vendored::leptos::{IconSize, RouteName, Theme},
+        vendored::{
+            auth::SessionContext,
+            leptos::{IconSize, RouteName, Theme},
+        },
     },
     views::{
         components::{
@@ -92,7 +95,7 @@ fn ThemeToggleRow() -> impl IntoView {
     }
 }
 
-fn user_label_for(ctx: &crate::structs::vendored::auth::SessionContext) -> String {
+fn user_label_for(ctx: &SessionContext) -> String {
     match ctx.extras.get("display_name").and_then(|v| v.as_str()) {
         Some(name) => name.to_string(),
         None => format!("user #{}", ctx.user_id),

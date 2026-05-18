@@ -3,6 +3,30 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use crate::{cata_log, meltdown::*, structs::vendored::config::AppConfig};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::ctx::Ctx;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::database::auto_migrate::run_pending as run_pending_migrations;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::database::db::{init_connection_pool, pool};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::services::file_processors::register_all as register_file_processors;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::services::meltdown::AppProvider;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::services::session_extras;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::services::vendored::file_processor;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::services::vendored::fuses;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::services::vendored::meltdown::register_provider;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::services::vendored::storage;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::structs::vendored::fuses::registry::FuseRegistry;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::structs::vendored::services::file_processor::FileProcessorRegistry;
 
 static APP_CONFIG: OnceLock<AppConfig> = OnceLock::new();
 
@@ -39,7 +63,7 @@ fn parse_baked_toml() -> AppConfig {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub async fn ignite() -> Result<crate::ctx::Ctx, MeltDown> {
+pub async fn ignite() -> Result<Ctx, MeltDown> {
     if let Err(e) = dotenv::dotenv() {
         eprintln!("Could not load .env file: {}", e);
     }
@@ -47,8 +71,8 @@ pub async fn ignite() -> Result<crate::ctx::Ctx, MeltDown> {
 
     install(load_config(Path::new("catalyst.toml"))?)?;
 
-    crate::services::vendored::meltdown::register_provider(Box::new(crate::services::meltdown::AppProvider));
-    crate::services::session_extras::install();
+    register_provider(Box::new(AppProvider));
+    session_extras::install();
 
     cata_log!(Info, "Starting Catalyst bootstrap...");
     run_migrations()?;
@@ -57,19 +81,19 @@ pub async fn ignite() -> Result<crate::ctx::Ctx, MeltDown> {
     install_file_processors()?;
     launch_fuses().await?;
     cata_log!(Info, "Bootstrap completed successfully");
-    Ok(crate::ctx::Ctx::anonymous(crate::database::db::pool().clone()))
+    Ok(Ctx::anonymous(pool().clone()))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn install_storage() -> Result<(), MeltDown> {
-    crate::services::vendored::storage::install(&cfg().storage)
+    storage::install(&cfg().storage)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn install_file_processors() -> Result<(), MeltDown> {
-    let mut registry = crate::structs::vendored::services::file_processor::FileProcessorRegistry::new();
-    crate::services::file_processors::register_all(&mut registry);
-    crate::services::vendored::file_processor::install(registry)
+    let mut registry = FileProcessorRegistry::new();
+    register_file_processors(&mut registry);
+    file_processor::install(registry)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -117,18 +141,18 @@ fn run_migrations() -> Result<(), MeltDown> {
     use diesel::{Connection, PgConnection};
     cata_log!(Info, "Running pending migrations");
     let mut sync_conn = PgConnection::establish(&cfg().database.url).map_err(|e| MeltDown::new(MeltType::DatabaseConnection, format!("sync conn for migrations: {}", e)).with_source(e))?;
-    crate::database::auto_migrate::run_pending(&mut sync_conn, MIGRATIONS)
+    run_pending_migrations(&mut sync_conn, MIGRATIONS)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 async fn init_pool() -> Result<(), MeltDown> {
     cata_log!(Debug, "Initializing database connection pool");
-    crate::database::db::init_connection_pool(&cfg().database).await
+    init_connection_pool(&cfg().database).await
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 async fn launch_fuses() -> Result<(), MeltDown> {
     cata_log!(Debug, "Launching fuses scheduler");
-    let registry = crate::structs::vendored::fuses::registry::FuseRegistry::new();
-    crate::services::vendored::fuses::launch(crate::database::db::pool().clone(), registry).await
+    let registry = FuseRegistry::new();
+    fuses::launch(pool().clone(), registry).await
 }

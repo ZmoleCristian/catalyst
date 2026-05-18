@@ -2,9 +2,15 @@
 
 use ::diesel::{BoolExpressionMethods, ExpressionMethods, JoinOnDsl, NullableExpressionMethods, PgTextExpressionMethods, QueryDsl};
 
+use crate::database::acquire_conn;
+use crate::database::schema::users::SqlType as UsersSqlType;
+use crate::database::schema::users::table as users_table;
+use crate::meltdown::MeltDown;
 use crate::structs::user::{User, UserInsertable};
+use crate::structs::vendored::enums::UserRole;
+use crate::structs::vendored::list_query::Page;
 
-pub async fn get(conn: &mut ::diesel_async::AsyncPgConnection, id: i64) -> ::std::result::Result<User, crate::meltdown::MeltDown> {
+pub async fn get(conn: &mut ::diesel_async::AsyncPgConnection, id: i64) -> ::std::result::Result<User, MeltDown> {
     use ::diesel_async::RunQueryDsl;
 
     use crate::database::schema::users::dsl as schema;
@@ -14,13 +20,13 @@ pub async fn get(conn: &mut ::diesel_async::AsyncPgConnection, id: i64) -> ::std
         .first::<User>(conn)
         .await
         .map_err(|e: ::diesel::result::Error| match e {
-            ::diesel::result::Error::NotFound => crate::meltdown::MeltDown::not_found("users", id.to_string()),
-            other => crate::meltdown::MeltDown::from(other),
+            ::diesel::result::Error::NotFound => MeltDown::not_found("users", id.to_string()),
+            other => MeltDown::from(other),
         })?;
     Ok(row)
 }
 
-pub async fn create(conn: &mut ::diesel_async::AsyncPgConnection, input: &UserInsertable) -> ::std::result::Result<User, crate::meltdown::MeltDown> {
+pub async fn create(conn: &mut ::diesel_async::AsyncPgConnection, input: &UserInsertable) -> ::std::result::Result<User, MeltDown> {
     use ::diesel_async::RunQueryDsl;
 
     use crate::database::schema::users::dsl as schema;
@@ -34,29 +40,29 @@ pub async fn create(conn: &mut ::diesel_async::AsyncPgConnection, input: &UserIn
 
 impl User {
     /// Auto-conn variant of the module-level get fn.
-    pub async fn get(id: i64) -> ::std::result::Result<User, crate::meltdown::MeltDown> {
-        let mut conn = crate::database::acquire_conn().await?;
+    pub async fn get(id: i64) -> ::std::result::Result<User, MeltDown> {
+        let mut conn = acquire_conn().await?;
         self::get(&mut conn, id).await
     }
 
     /// Auto-conn variant of the module-level create fn.
-    pub async fn create(input: &UserInsertable) -> ::std::result::Result<User, crate::meltdown::MeltDown> {
-        let mut conn = crate::database::acquire_conn().await?;
+    pub async fn create(input: &UserInsertable) -> ::std::result::Result<User, MeltDown> {
+        let mut conn = acquire_conn().await?;
         self::create(&mut conn, input).await
     }
 }
 
 impl User {
     /// Total number of rows in `users`. Auto-acquires a connection.
-    pub async fn count() -> ::std::result::Result<i64, crate::meltdown::MeltDown> {
+    pub async fn count() -> ::std::result::Result<i64, MeltDown> {
         use ::diesel_async::RunQueryDsl;
-        let mut conn = crate::database::acquire_conn().await?;
-        let n: i64 = ::diesel::QueryDsl::count(crate::database::schema::users::dsl::users)
+        let mut conn = acquire_conn().await?;
+        let n: i64 = ::diesel::QueryDsl::count(users_table)
             .get_result::<i64>(&mut conn)
             .await
             .map_err(|e: ::diesel::result::Error| match e {
-                ::diesel::result::Error::NotFound => crate::meltdown::MeltDown::not_found("users", "count".to_string()),
-                other => crate::meltdown::MeltDown::from(other),
+                ::diesel::result::Error::NotFound => MeltDown::not_found("users", "count".to_string()),
+                other => MeltDown::from(other),
             })?;
         Ok(n)
     }
@@ -68,13 +74,13 @@ impl User {
 }
 
 pub struct UserQuery {
-    pub(crate) inner: ::diesel::query_builder::BoxedSelectStatement<'static, crate::database::schema::users::SqlType, ::diesel::internal::table_macro::FromClause<crate::database::schema::users::table>, ::diesel::pg::Pg>,
+    pub(crate) inner: ::diesel::query_builder::BoxedSelectStatement<'static, UsersSqlType, ::diesel::internal::table_macro::FromClause<users_table>, ::diesel::pg::Pg>,
 }
 
 impl UserQuery {
     /// Construct a fresh builder.
     pub fn new() -> Self {
-        let inner = crate::database::schema::users::dsl::users.into_boxed();
+        let inner = users_table.into_boxed();
         Self { inner }
     }
 
@@ -321,7 +327,7 @@ impl UserQuery {
         self
     }
     /// Filter to rows whose `role` matches the given enum variant.
-    pub fn where_role(mut self, v: crate::structs::vendored::enums::UserRole) -> Self {
+    pub fn where_role(mut self, v: UserRole) -> Self {
         use crate::database::schema::users::dsl as schema;
         self.inner = self.inner.filter(schema::role.eq(v));
         self
@@ -383,23 +389,23 @@ impl UserQuery {
     }
 
     /// Count rows matching the in-flight filters.
-    pub async fn count(self) -> ::std::result::Result<i64, crate::meltdown::MeltDown> {
+    pub async fn count(self) -> ::std::result::Result<i64, MeltDown> {
         use ::diesel_async::RunQueryDsl;
-        let mut conn = crate::database::acquire_conn().await?;
+        let mut conn = acquire_conn().await?;
         let n: i64 = ::diesel::QueryDsl::count(self.inner).get_result::<i64>(&mut conn).await?;
         Ok(n)
     }
 
     /// `true` when at least one row matches the in-flight filters.
-    pub async fn exists(self) -> ::std::result::Result<bool, crate::meltdown::MeltDown> {
+    pub async fn exists(self) -> ::std::result::Result<bool, MeltDown> {
         let n = self.count().await?;
         Ok(n > 0)
     }
 
     /// Return the first matching row, if any.
-    pub async fn first(self) -> ::std::result::Result<::std::option::Option<User>, crate::meltdown::MeltDown> {
+    pub async fn first(self) -> ::std::result::Result<::std::option::Option<User>, MeltDown> {
         use ::diesel_async::RunQueryDsl;
-        let mut conn = crate::database::acquire_conn().await?;
+        let mut conn = acquire_conn().await?;
         let rows: ::std::vec::Vec<User> = ::diesel::QueryDsl::limit(self.inner, 1)
             .select(<User as ::diesel::SelectableHelper<::diesel::pg::Pg>>::as_select())
             .load::<User>(&mut conn)
@@ -409,13 +415,13 @@ impl UserQuery {
 }
 
 impl ::std::future::IntoFuture for UserQuery {
-    type Output = ::std::result::Result<::std::vec::Vec<User>, crate::meltdown::MeltDown>;
+    type Output = ::std::result::Result<::std::vec::Vec<User>, MeltDown>;
     type IntoFuture = ::std::pin::Pin<::std::boxed::Box<dyn ::std::future::Future<Output = Self::Output> + Send>>;
 
     fn into_future(self) -> Self::IntoFuture {
         ::std::boxed::Box::pin(async move {
             use ::diesel_async::RunQueryDsl;
-            let mut conn = crate::database::acquire_conn().await?;
+            let mut conn = acquire_conn().await?;
             let rows: ::std::vec::Vec<User> = self.inner.select(<User as ::diesel::SelectableHelper<::diesel::pg::Pg>>::as_select()).load::<User>(&mut conn).await?;
             Ok(rows)
         })
@@ -441,20 +447,20 @@ impl UserQueryPaginated {
 }
 
 impl ::std::future::IntoFuture for UserQueryPaginated {
-    type Output = ::std::result::Result<crate::structs::vendored::list_query::Page<User>, crate::meltdown::MeltDown>;
+    type Output = ::std::result::Result<Page<User>, MeltDown>;
     type IntoFuture = ::std::pin::Pin<::std::boxed::Box<dyn ::std::future::Future<Output = Self::Output> + Send>>;
 
     fn into_future(self) -> Self::IntoFuture {
         ::std::boxed::Box::pin(async move {
             use ::diesel_async::RunQueryDsl;
-            let mut conn = crate::database::acquire_conn().await?;
+            let mut conn = acquire_conn().await?;
             let count_q = self.base.inner;
             let offset = ((self.page.saturating_sub(1)) as i64) * (self.page_size as i64);
             let limit = self.page_size as i64;
             let q = ::diesel::QueryDsl::limit(::diesel::QueryDsl::offset(count_q, offset), limit);
             let items: ::std::vec::Vec<User> = q.select(<User as ::diesel::SelectableHelper<::diesel::pg::Pg>>::as_select()).load::<User>(&mut conn).await?;
             let total = items.len() as i64;
-            Ok(crate::structs::vendored::list_query::Page::offset(items, total, self.page, self.page_size))
+            Ok(Page::offset(items, total, self.page, self.page_size))
         })
     }
 }
