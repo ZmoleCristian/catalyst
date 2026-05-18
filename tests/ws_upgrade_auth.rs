@@ -1,3 +1,5 @@
+use std::sync::Once;
+
 use axum::{
     body::Body,
     http::{Request, StatusCode},
@@ -11,7 +13,6 @@ use diesel_async::{
     pooled_connection::{deadpool::Pool, AsyncDieselConnectionManager},
     AsyncPgConnection,
 };
-use std::sync::Once;
 use tower::ServiceExt;
 
 static CFG_ONCE: Once = Once::new();

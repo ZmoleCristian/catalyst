@@ -1,10 +1,15 @@
 use leptos::prelude::*;
 
-use crate::structs::vendored::leptos::{AvatarSize, BadgeColor, ButtonKind, PageLayout};
-use crate::views::vendored::components::cells::BadgeCell;
-use crate::views::components::DefaultAppShell;
-use crate::views::vendored::components::{AuthGuard, AuthGuardMode, AvatarCell, Button, Card, CardTitle, PageShell};
-use crate::views::vendored::signals::session::use_session;
+use crate::{
+    structs::vendored::leptos::{AvatarSize, BadgeColor, ButtonKind, PageLayout},
+    views::{
+        components::DefaultAppShell,
+        vendored::{
+            components::{cells::BadgeCell, AuthGuard, AuthGuardMode, AvatarCell, Button, Card, CardTitle, PageShell},
+            signals::session::use_session,
+        },
+    },
+};
 
 #[component]
 pub fn ProfilePage() -> impl IntoView {

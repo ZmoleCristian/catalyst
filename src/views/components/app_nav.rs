@@ -1,11 +1,16 @@
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
 
-use crate::structs::vendored::auth::SessionContext;
-use crate::structs::vendored::leptos::{IconSize, NavEntry, NavSection};
-use crate::views::components::nav_inventory::NAV_INVENTORY;
-use crate::views::vendored::components::Icon;
-use crate::views::vendored::signals::session::use_session;
+use crate::{
+    structs::vendored::{
+        auth::SessionContext,
+        leptos::{IconSize, NavEntry, NavSection},
+    },
+    views::{
+        components::nav_inventory::NAV_INVENTORY,
+        vendored::{components::Icon, signals::session::use_session},
+    },
+};
 
 #[component]
 pub fn AppNav() -> impl IntoView {
@@ -19,11 +24,7 @@ pub fn AppNav() -> impl IntoView {
     }
 }
 
-fn render_section(
-    section: &'static NavSection,
-    session_signal: Signal<Option<SessionContext>>,
-    active_path: Memo<Option<&'static str>>,
-) -> impl IntoView {
+fn render_section(section: &'static NavSection, session_signal: Signal<Option<SessionContext>>, active_path: Memo<Option<&'static str>>) -> impl IntoView {
     let visible = move || section_visible(section, session_signal.get().as_ref());
     view! {
         <Show when=visible fallback=|| ()>
@@ -37,11 +38,7 @@ fn render_section(
     }
 }
 
-fn render_entry(
-    entry: &'static NavEntry,
-    session_signal: Signal<Option<SessionContext>>,
-    active_path: Memo<Option<&'static str>>,
-) -> impl IntoView {
+fn render_entry(entry: &'static NavEntry, session_signal: Signal<Option<SessionContext>>, active_path: Memo<Option<&'static str>>) -> impl IntoView {
     let visible = move || entry_visible(entry, session_signal.get().as_ref());
     let aria_current = move || match active_path.get() == Some(entry.path) {
         true => "page",

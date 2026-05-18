@@ -1,10 +1,7 @@
-use std::collections::BTreeMap;
-use std::marker::PhantomData;
-use std::sync::Arc;
+use std::{collections::BTreeMap, marker::PhantomData, sync::Arc};
 
 use leptos::prelude::*;
-use serde::de::DeserializeOwned;
-use serde::Serialize;
+use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Number, Value};
 
 pub use crate::structs::vendored::views::builders::{FieldMeta, FormBuilder, FormPlanEntry, InputKind};
@@ -109,15 +106,7 @@ where
                     let initial_bool = matches!(&entry.initial, Value::Bool(true));
                     bool_signals.insert(entry.name.clone(), RwSignal::new(initial_bool));
                 }
-                InputKind::Text
-                | InputKind::TextArea
-                | InputKind::Number
-                | InputKind::Date
-                | InputKind::DateTime
-                | InputKind::Email
-                | InputKind::Password
-                | InputKind::Hidden
-                | InputKind::Select(_) => {
+                InputKind::Text | InputKind::TextArea | InputKind::Number | InputKind::Date | InputKind::DateTime | InputKind::Email | InputKind::Password | InputKind::Hidden | InputKind::Select(_) => {
                     text_signals.insert(entry.name.clone(), RwSignal::new(stringify_initial(&entry.initial)));
                 }
             }
@@ -310,18 +299,12 @@ fn read_signal_value(entry: &FormPlanEntry, text: &BTreeMap<String, RwSignal<Str
             Some(sig) => sig.get_untracked().to_string(),
             None => String::from("false"),
         },
-        InputKind::Text
-        | InputKind::TextArea
-        | InputKind::Number
-        | InputKind::Date
-        | InputKind::DateTime
-        | InputKind::Email
-        | InputKind::Password
-        | InputKind::Hidden
-        | InputKind::Select(_) => match text.get(&entry.name) {
-            Some(sig) => sig.get_untracked(),
-            None => String::from(""),
-        },
+        InputKind::Text | InputKind::TextArea | InputKind::Number | InputKind::Date | InputKind::DateTime | InputKind::Email | InputKind::Password | InputKind::Hidden | InputKind::Select(_) => {
+            match text.get(&entry.name) {
+                Some(sig) => sig.get_untracked(),
+                None => String::from(""),
+            }
+        }
     }
 }
 
@@ -339,13 +322,7 @@ pub fn coerce_to_value(raw: &str, kind: &InputKind, original: &Value) -> Value {
         },
         InputKind::Number => coerce_number(raw, original_opt),
         InputKind::Hidden => coerce_hidden(raw, original_opt),
-        InputKind::Text
-        | InputKind::TextArea
-        | InputKind::Date
-        | InputKind::DateTime
-        | InputKind::Email
-        | InputKind::Password
-        | InputKind::Select(_) => coerce_string(raw, original_opt),
+        InputKind::Text | InputKind::TextArea | InputKind::Date | InputKind::DateTime | InputKind::Email | InputKind::Password | InputKind::Select(_) => coerce_string(raw, original_opt),
     }
 }
 
@@ -414,8 +391,7 @@ fn coerce_number(raw: &str, original: Option<&Value>) -> Value {
 }
 
 pub fn fields_to_t<T: DeserializeOwned>(values: &Map<String, Value>) -> Result<T, crate::meltdown::MeltDown> {
-    serde_json::from_value::<T>(Value::Object(values.clone()))
-        .map_err(|e| crate::meltdown::MeltDown::new(crate::meltdown::MeltType::DeserializationFailed, format!("FormBuilder: deserialize submitted form: {}", e)))
+    serde_json::from_value::<T>(Value::Object(values.clone())).map_err(|e| crate::meltdown::MeltDown::new(crate::meltdown::MeltType::DeserializationFailed, format!("FormBuilder: deserialize submitted form: {}", e)))
 }
 
 fn compose_class(base: &str, extra: &str) -> String {
@@ -431,10 +407,7 @@ fn error_view(msg: String) -> AnyView {
 }
 
 fn render_fields(plan: Vec<FormPlanEntry>, text: BTreeMap<String, RwSignal<String>>, bools: BTreeMap<String, RwSignal<bool>>, field_class: String) -> AnyView {
-    let nodes: Vec<AnyView> = plan
-        .into_iter()
-        .map(|entry| render_field(entry, &text, &bools, field_class.clone()))
-        .collect();
+    let nodes: Vec<AnyView> = plan.into_iter().map(|entry| render_field(entry, &text, &bools, field_class.clone())).collect();
     view! { <>{nodes}</> }.into_any()
 }
 
@@ -579,4 +552,3 @@ fn render_input(entry: FormPlanEntry, text: &BTreeMap<String, RwSignal<String>>,
     }
     .into_any()
 }
-

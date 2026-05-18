@@ -1,8 +1,6 @@
 # SPEC_PRIMER
 
-The **Primer** is the per-resource RON state file that drives codegen. One file per resource, lives at `storage/blast/state/resources/<name>.ron`. Owned by Blast — the new-table wizard writes it, `blast gen` reads it. Hand-editable.
-
-This spec documents the on-disk RON shape so an agent can author one directly without running the wizard.
+The **Primer** is the per-resource RON state file that drives codegen. One file per resource at `storage/blast/state/resources/<name>.ron`. Hand-editable; Blast wizard writes it; `blast gen all` reads it.
 
 ## File location
 
@@ -10,13 +8,13 @@ This spec documents the on-disk RON shape so an agent can author one directly wi
 storage/blast/state/resources/<resource_name>.ron
 ```
 
-`<resource_name>` is `snake_case`, matches the SQL table name, no plural inflection until codegen (singularization is automatic via inflector — override below if needed).
+`<resource_name>` is `snake_case`, matches the SQL table name (singularization handled at codegen time via inflector; override below if needed).
 
 ## Top-level shape
 
 ```ron
 ResourceState(
-    schema_version: 3,
+    schema_version: 4,
     name: "books",
     fields: { /* IndexMap<FieldName, FieldState> */ },
     verbs:  { /* IndexMap<Verb, VerbState> */ },
@@ -24,23 +22,23 @@ ResourceState(
     singular_override: None,
     soft_delete: None,
     relations: {},
-    gen_level: Composables,
+    gen_level: Pages,
 )
 ```
 
-Authoritative Rust type: `blast::state::resource::ResourceState` (`blast/src/state/resource.rs`).
+Authoritative Rust type: `blast::state::resource::ResourceState`.
 
 | Field | Required | Default | Notes |
-|-------|----------|---------|-------|
-| `schema_version` | yes | — | Always `3`. `RESOURCE_SCHEMA_VERSION` const. Bumped on breaking changes; loader runs upgraders. |
-| `name` | yes | — | Snake-case table name. Matches SQL `CREATE TABLE <name>`. |
-| `fields` | yes | — | `IndexMap<FieldName, FieldState>`. **Order is preserved** in serialization — used to drive struct field order in some codegen passes. |
-| `verbs` | yes | — | `IndexMap<Verb, VerbState>`. Each declared verb generates a flow + transport route. |
+|---|---|---|---|
+| `schema_version` | yes | — | Current: `4`. Loader runs upgraders for older files. |
+| `name` | yes | — | Snake-case table name; matches `CREATE TABLE <name>`. |
+| `fields` | yes | — | `IndexMap<FieldName, FieldState>`. Order preserved (drives struct field order in some passes). |
+| `verbs` | yes | — | `IndexMap<Verb, VerbState>`. Each declared verb generates structs + (optionally) handlers/pages. |
 | `ws_events` | no | `None` | Pub/sub config for `Relay`. |
-| `singular_override` | no | `None` | String. Overrides inflector default singularization. E.g. `data` → `Datum`. |
+| `singular_override` | no | `None` | Override inflector default. E.g. `data` → `Datum`. |
 | `soft_delete` | no | `None` | Soft-delete column config. |
 | `relations` | no | `{}` | `BTreeMap<String, Relation>`. Named FK relations to other tables. |
-| `gen_level` | no | `Composables` | Codegen depth ceiling. |
+| `gen_level` | no | `Pages` | Codegen depth ceiling. |
 
 ## Fields (`FieldState`)
 
@@ -64,55 +62,51 @@ fields: {
 ```
 
 | Field | Required | Default | Notes |
-|-------|----------|---------|-------|
-| `sql_type` | yes | — | String. See SQL type table below. |
+|---|---|---|---|
+| `sql_type` | yes | — | Diesel sql-type tag (string). |
 | `variants` | yes | — | `BTreeSet<FieldVariant>`. Which projection structs include this field. |
-| `nullable` | no | `false` | Maps to `Option<T>` in Rust, `null \| undefined` in TS. |
-| `primary_key` | no | `false` | Exactly one PK field per resource expected; codegen relies on it for routes (`/<r>/:id`). |
-| `validators` | no | `[]` | `BTreeSet<ValidatorRule>`. Emitted into Rust + TS validator pairs. |
+| `nullable` | no | `false` | Maps to `Option<T>` in the row struct. |
+| `primary_key` | no | `false` | Exactly one PK per resource. |
+| `validators` | no | `[]` | `BTreeSet<ValidatorRule>`. |
 
 ### SQL type strings
 
-The `sql_type` value is a Diesel sql-type tag (string). These are the well-supported values:
+| `sql_type` | Postgres | Rust |
+|---|---|---|
+| `"Text"` | `TEXT` | `String` |
+| `"Varchar"` | `VARCHAR(N)` | `String` |
+| `"Int4"` | `INTEGER` | `i32` |
+| `"Int8"` | `BIGINT` | `i64` |
+| `"Bool"` | `BOOLEAN` | `bool` |
+| `"Timestamp"` | `TIMESTAMP` | `chrono::NaiveDateTime` |
+| `"Timestamptz"` | `TIMESTAMPTZ` | `chrono::DateTime<Utc>` |
+| `"Date"` | `DATE` | `chrono::NaiveDate` |
+| `"Uuid"` | `UUID` | `uuid::Uuid` |
+| `"Jsonb"` | `JSONB` | `serde_json::Value` |
+| `"Numeric"` | `NUMERIC` | `bigdecimal::BigDecimal` |
+| `"Enum"` | custom enum | generated Rust enum (shared SSR + wasm) |
 
-| `sql_type` | Postgres | Rust | TS |
-|------------|----------|------|----|
-| `"Text"` | `TEXT` | `String` | `string` |
-| `"Varchar"` | `VARCHAR(N)` | `String` | `string` |
-| `"Int4"` | `INTEGER` | `i32` | `number` |
-| `"Int8"` | `BIGINT` | `i64` | `number` |
-| `"Bool"` | `BOOLEAN` | `bool` | `boolean` |
-| `"Timestamptz"` | `TIMESTAMPTZ` | `chrono::DateTime<Utc>` | `string` (ISO-8601) |
-| `"Uuid"` | `UUID` | `uuid::Uuid` | `string` |
-| `"Jsonb"` | `JSONB` | `serde_json::Value` | `unknown` |
-| `"Numeric"` | `NUMERIC` | `bigdecimal::BigDecimal` | `string` |
-| `"Enum"` | custom enum | generated Rust enum | string-literal union |
+For Postgres `ENUM` columns: `sql_type` is `"Enum"`. Codegen scans `migrations/**/up.sql` for `CREATE TYPE <x> AS ENUM (...)` and matches by column → enum-type binding. See the Pg ENUM pipeline note in `SPEC_VALIDATORS.md` and the Leptos enum-widget pattern in `SPEC_LEPTOS.md`.
 
-For Postgres `ENUM` columns: `sql_type` is the literal string `"Enum"`. Codegen scans `migrations/**/up.sql` for `CREATE TYPE <x> AS ENUM (...)` statements and matches by column → enum-type-name binding. See `SPEC_VALIDATORS.md` and the Pg ENUM pipeline in CLAUDE.md.
+FK columns: `sql_type: "Int8"` for the column itself; declare the relation under `relations`.
 
-For foreign keys: type is `"Int8"` (the FK column itself). Declare the relation under `relations` (below).
-
-The `SqlType` Rust type is a transparent newtype around `String` — any string parses, but unknown values fail at codegen time. Stick to the table.
-
-### FieldVariant — what gets emitted
-
-Each variant flag controls which generated projection struct includes the field:
+### FieldVariant — projection structs
 
 | Variant | Emits to | Used for |
-|---------|----------|----------|
+|---|---|---|
 | `Db` | `<Type>` (`Queryable` row) | DB read result; mirrors table 1:1 |
 | `Insertable` | `<Type>Insertable` | POST body for `Create` |
-| `Patch` | `<Type>Patch` | PATCH body for `Update` (all fields wrapped in `Option<>`) |
-| `Public` | `<Type>Public` | Response body for unauthenticated / public reads |
+| `Patch` | `<Type>Patch` | PATCH body for `Update` (all fields `Option`-wrapped) |
+| `Public` | `<Type>Public` | Response body for unauthenticated reads |
 | `Admin` | `<Type>Admin` | Response body for admin reads (includes hidden columns) |
 
-**Common patterns:**
+Common patterns:
 
-- `id` (PK): `[Db, Public, Admin]` — read-only, never user-input
-- `created_at` / `updated_at`: `[Db, Public, Admin]` — auto-managed
-- `deleted_at` (soft-delete): `[Db, Admin]` — admin-only visibility
-- User-input column (e.g. `title`): `[Db, Insertable, Patch, Public, Admin]`
-- Sensitive field (e.g. `password_hash`): `[Db, Insertable, Patch, Admin]` — never `Public`
+- `id` (PK): `[Db, Public, Admin]` — read-only.
+- `created_at` / `updated_at`: `[Db, Public, Admin]` — auto-managed.
+- `deleted_at` (soft-delete): `[Db, Admin]` — admin visibility only.
+- User-input column: `[Db, Insertable, Patch, Public, Admin]`.
+- Sensitive (`password_hash`): `[Db, Insertable, Patch, Admin]` — never `Public`.
 
 ### Validators
 
@@ -120,21 +114,23 @@ Each variant flag controls which generated projection struct includes the field:
 validators: [Required, MinLen(3), MaxLen(200), Email]
 ```
 
-Authoritative enum: `ValidatorRule` (`blast/src/state/resource.rs`).
+`ValidatorRule` variants (see `SPEC_VALIDATORS.md` for full list):
 
-| Variant | RON | Effect |
-|---------|-----|--------|
-| `Required` | `Required` | Non-empty (string) / Some (Option) |
-| `MinLen(N)` | `MinLen(3)` | String/array length ≥ N |
-| `MaxLen(N)` | `MaxLen(200)` | String/array length ≤ N |
-| `MinValue(N)` | `MinValue(0)` | Numeric ≥ N (i64) |
-| `MaxValue(N)` | `MaxValue(99)` | Numeric ≤ N (i64) |
-| `Pattern(s)` | `Pattern("^[a-z]+$")` | Regex match. **Same string fed to Rust + TS** — must be PCRE-portable. |
-| `OneOf([...])` | `OneOf(["a", "b"])` | Value in set |
-| `Email` | `Email` | RFC-light email regex |
-| `Url` | `Url` | URL parse |
+| Variant | Effect |
+|---|---|
+| `Required` | Non-empty (string) / Some (Option) |
+| `MinLen(N)` / `MaxLen(N)` / `ExactLen(N)` | String/array length bounds |
+| `MinValue(f64)` / `MaxValue(f64)` | Numeric bounds |
+| `Positive` / `NonNegative` / `Negative` | Numeric sign |
+| `MultipleOf(f64)` | Numeric modulo |
+| `Pattern(s)` | Regex (RE2 — linear time, no backtracking) |
+| `OneOf([...])` | Value in set |
+| `Email` / `Url` / `Uuid` / `Slug` | Format checks |
+| `Alpha` / `AlphaNumeric` / `Numeric` / `Integer` / `Decimal` | Char class |
+| `Ipv4` / `Ipv6` / `IpAddr` / `Hostname` / `HexColor` / `PhoneE164` | Network / format |
+| `Trimmed` / `NoWhitespace` / `Lowercase` / `Uppercase` / `Ascii` | Shape |
 
-Validators emit paired Rust + TS validators with byte-identical regex. See `SPEC_VALIDATORS.md`.
+Codegen emits `impl Validate` consumed by both REST handler (`?` propagation) and Leptos `<ValidatedInput>` widget (live FE checks via `Type::rules_for(field)`).
 
 ## Verbs (`VerbState`)
 
@@ -151,54 +147,68 @@ verbs: {
         )),
         emit_rest_api: true,
         emit_html_page: true,
+        crank_policy: None,
     ),
-    Get:    VerbState(auth: Public,                        list_options: None, emit_rest_api: true, emit_html_page: true),
-    Create: VerbState(auth: AuthRequired,                  list_options: None, emit_rest_api: true, emit_html_page: true),
-    Update: VerbState(auth: AdminOnly,                     list_options: None, emit_rest_api: true, emit_html_page: true),
-    Delete: VerbState(auth: Roles(["admin", "moderator"]), list_options: None, emit_rest_api: true, emit_html_page: false),
+    Get:    VerbState(auth: Public,        list_options: None, emit_rest_api: true,  emit_html_page: true,  crank_policy: None),
+    Create: VerbState(auth: AuthRequired,  list_options: None, emit_rest_api: true,  emit_html_page: true,  crank_policy: Backoff(max_attempts: 3, base_ms: 100, only_transient: true, deadline_ms: Some(5000))),
+    Update: VerbState(auth: AdminOnly,     list_options: None, emit_rest_api: true,  emit_html_page: true,  crank_policy: None),
+    Delete: VerbState(auth: Roles(["admin"]), list_options: None, emit_rest_api: true, emit_html_page: false, crank_policy: None),
 }
 ```
 
-Five verbs, all optional — declare only the ones you want. Each emits:
+Five verbs, all optional. Each emits structs and (depending on flags) handlers:
 
-| Verb | HTTP | Flow | Routine | Body type | Response |
-|------|------|------|---------|-----------|----------|
-| `List` | `GET /<r>` | `flows::generated::<r>::list` | `routines::generated::<r>::list` | — | `ListResponse<<Type>Public>` |
-| `Get` | `GET /<r>/:id` | `...get` | `...get` | — | `<Type>Public` |
-| `Create` | `POST /<r>` | `...create` | `...create` | `<Type>Insertable` | `<Type>Public` |
-| `Update` | `PATCH /<r>/:id` | `...update` | `...update` | `<Type>Patch` | `<Type>Public` |
-| `Delete` | `DELETE /<r>/:id` | `...delete` | `...delete` | — | `()` |
+| Verb | HTTP | Body type | Response |
+|---|---|---|---|
+| `List` | `GET /<r>` | — | `Page<<Type>Public>` |
+| `Get` | `GET /<r>/:id` | — | `<Type>Public` |
+| `Create` | `POST /<r>` | `<Type>Insertable` | `<Type>Public` |
+| `Update` | `PATCH /<r>/:id` | `<Type>Patch` | `<Type>Public` |
+| `Delete` | `DELETE /<r>/:id` | — | `()` |
 
 `list_options` is required on `List` if you want pagination/filter/sort, else `None`.
 
-### Per-verb emit flags
+### Per-verb flags
 
 | Field | Type | Default | Effect when `false` |
-|-------|------|---------|---------------------|
-| `emit_rest_api` | bool | `true` | Skips the `/api/<r>...` axum REST handler + route entry in the generated transport file. |
-| `emit_html_page` | bool | `true` | Skips the leptos page component + axum HTML route registration for the verb. |
+|---|---|---|---|
+| `emit_rest_api` | bool | `true` | Skip `/api/<r>...` axum handler emission |
+| `emit_html_page` | bool | `true` | Skip the Leptos page component + route registration |
 
-Both default to `true` via `#[serde(default)]`, so existing primer files written without the fields keep the prior behaviour (full REST + full HTML emit). Set to `false` to author internal-only resources (HTML-only admin views) or headless data resources (JSON API only). The flag does NOT gate the underlying `flow`, `routine`, `model`, or `struct` emission — those layers are always produced when their respective `gen_level` allows; only the transport layer entry-points are gated.
+Set to `false` for internal-only resources (HTML-only admin) or headless data resources (JSON API only).
+
+### `crank_policy` per verb
+
+```rust
+pub enum CrankPolicy {
+    None,
+    Backoff   { max_attempts: u32, base_ms: u32,  only_transient: bool, deadline_ms: Option<u32> },
+    FixedDelay{ max_attempts: u32, delay_ms: u32, only_transient: bool, deadline_ms: Option<u32> },
+    Immediate { max_attempts: u32,                only_transient: bool, deadline_ms: Option<u32> },
+}
+```
+
+Codegen reads this and emits the matching `Crank::*` chain in the generated handler. `None` → direct call, no Crank wrap.
 
 ### AuthMode
 
 ```ron
 auth: Public                          // no auth check
 auth: AuthRequired                    // any valid session
-auth: AdminOnly                       // role == "admin"
+auth: AdminOnly                       // role == Admin
+auth: Roles(["admin", "moderator"])   // role in set
 auth: ScopedTo("user_id")             // session.user_id matches resource.<col>
-auth: Roles(["admin", "moderator"])   // any role in set
 ```
 
-Maps to flow auth gates:
+Maps to gates in the generated routine:
 
-| AuthMode | Flow code |
-|----------|-----------|
+| AuthMode | Code |
+|---|---|
 | `Public` | (no check) |
-| `AuthRequired` | `ctx.require_session()` |
-| `AdminOnly` | `ctx.require_role(Role::Admin)` |
-| `Roles(set)` | `ctx.require_any(&[Role::X, ...])` |
-| `ScopedTo(field)` | `ctx.require_session()` + row predicate `<field> = session.user_id` |
+| `AuthRequired` | `ctx.require_session()?` |
+| `AdminOnly` | `ctx.require_role(Role::Admin)?` |
+| `Roles(set)` | `ctx.require_any(&[Role::X, ...])?` |
+| `ScopedTo(field)` | `ctx.require_session()?` + row predicate |
 
 ### ListOptions
 
@@ -219,22 +229,24 @@ list_options: Some(ListOptions(
 ```
 
 | Field | Type | Notes |
-|-------|------|-------|
-| `paginated` | bool | If `true`, response is `ListResponse<T>` with `?page&page_size`. If `false`, returns `Vec<T>`. |
-| `filterable_columns` | `BTreeMap<FieldName, FilterKind>` | Each emits `?filter[col]=val` query param. |
-| `sortable_columns` | `BTreeSet<FieldName>` | Allowed values for `?sort=±col`. |
-| `default_sort` | `Option<FieldName>` | Applied when no `?sort=` provided. |
-| `max_page_size` | `Option<u32>` | Caps `?page_size`. |
+|---|---|---|
+| `paginated` | bool | If `true`, response is `Page<T>` with offset/cursor pagination per the Pagination enum. |
+| `filterable_columns` | `BTreeMap<FieldName, FilterKind>` | Each emits `?filter[col]=val` plumbing. |
+| `sortable_columns` | `BTreeSet<FieldName>` | Allowed values for the typed `Sort<T>` field. |
+| `default_sort` | `Option<FieldName>` | Applied when no `sort` provided. |
+| `max_page_size` | `Option<u32>` | Caps `size`. |
 
 **FilterKind values:**
 
 | Variant | SQL | Wire |
-|---------|-----|------|
-| `Eq` | `col = $1` | `?filter[col]=val` |
-| `Range` | `col BETWEEN $1 AND $2` | `?filter[col][from]=...&filter[col][to]=...` |
-| `IlikeContains` | `col ILIKE '%' \|\| $1 \|\| '%'` | `?filter[col]=substring` |
-| `In` | `col = ANY($1)` | `?filter[col][]=a&filter[col][]=b` |
-| `Bool` | `col = $1` | `?filter[col]=true` |
+|---|---|---|
+| `Eq` | `col = $1` | `filter[col] = val` |
+| `Range` | `col BETWEEN $1 AND $2` | `filter[col][from] = ...&filter[col][to] = ...` |
+| `IlikeContains` | `col ILIKE '%' \|\| $1 \|\| '%'` | `filter[col] = substring` |
+| `In` | `col = ANY($1)` | `filter[col][] = a&filter[col][] = b` |
+| `Bool` | `col = $1` | `filter[col] = true` |
+
+Inline `<select>` for Varchar+OneOf — the form codegen emits a `<select>` with one `<option>` per OneOf value (no synthetic enum required).
 
 ## WebSocket events (`WsEventsState`)
 
@@ -247,10 +259,10 @@ ws_events: Some(WsEventsState(
 ```
 
 | Field | Notes |
-|-------|-------|
-| `trigger_columns` | Columns whose change emits a `Relay` event. Empty = any column changes the row. |
-| `payload_shape` | `Public` / `Admin` / `IdOnly` — which projection ships in the event payload. |
-| `topic_scope` | `Global` (broadcast all) / `PerRow` (`<r>:<id>`) / `ScopedTo(field)` (e.g. `"user_id"` → `<r>:user:<user_id>`). |
+|---|---|
+| `trigger_columns` | Columns whose change emits a `Relay` event. Empty = any column change. |
+| `payload_shape` | `Public` / `Admin` / `IdOnly` — projection shipped in event. |
+| `topic_scope` | `Global` (broadcast all) / `PerRow` (`<r>:row:<id>`) / `ScopedTo(field)` (`<r>:<field>:<value>`). |
 
 See `SPEC_RELAY.md` for transport.
 
@@ -263,129 +275,81 @@ soft_delete: Some(SoftDeleteConfig(
 )),
 ```
 
-The named column must also exist in `fields` (typically `Int8` or `Timestamptz`, nullable, variants `[Db, Admin]`).
+The named column must exist in `fields` (typically `Timestamptz` or `Int8`, nullable, variants `[Db, Admin]`).
 
 | `default_behavior` | Effect on `List` / `Get` |
-|--------------------|--------------------------|
-| `ExcludeDeleted` | Filter `WHERE <column> IS NULL` unless caller opts in (`?include_deleted=true`). |
+|---|---|
+| `ExcludeDeleted` | `WHERE <column> IS NULL` unless caller opts in (`?include_deleted=true`). |
 | `IncludeDeleted` | Return all rows; caller opts out (`?exclude_deleted=true`). |
 
-When set, `Delete` verb generates an `UPDATE` setting `<column> = NOW()` instead of issuing `DELETE`.
+When set, `Delete` verb generates an `UPDATE` setting `<column> = NOW()` instead of `DELETE`.
 
 ## Relations
 
 ```ron
 relations: {
-    "author":   BelongsTo(table: "users",   fk_local_field: "author_id"),
-    "comments": HasMany(table: "comments", fk_remote_field: "book_id"),
+    "author":   BelongsTo(table: "users",    fk_local_field: "author_id"),
+    "comments": HasMany(table: "comments",  fk_remote_field: "book_id"),
 }
 ```
 
 | Variant | Meaning |
-|---------|---------|
+|---|---|
 | `BelongsTo` | This resource carries the FK in `fk_local_field` → `<table>.id` |
 | `HasMany` | The other `table` carries the FK in `fk_remote_field` → this resource's id |
 
-Many-to-many is intentionally not modeled in v2. Author the join table as a separate resource.
+Many-to-many: author the join table as a separate resource.
 
-The named relation drives codegen of loader functions (`load_author(book) -> User`, `load_comments(book) -> Vec<Comment>`).
+Loader functions emitted: `load_author(book) -> User`, `load_comments(book) -> Vec<Comment>`.
 
 ## GenLevel — codegen depth
 
 ```ron
-gen_level: Composables
+gen_level: Pages
 ```
 
-| Level | Includes | Emits |
-|-------|----------|-------|
-| `Struct` | — | `src/structs/generated/<r>.rs` only (data shape) |
-| `Model` | + above | `src/models/generated/<r>.rs` (Diesel CRUD) |
-| `Route` | + above | `src/routines/generated/<r>/`, `src/flows/generated/<r>/`, `src/transport/http/generated/<r>.rs` |
-| `Types` | + above | `frontend/src/types/generated/<r>.ts`, `frontend/src/api/generated/<r>.ts` |
-| `Composables` (default) | + above | `frontend/src/composables/generated/<r>.ts`, validators |
-| `Components` | + above | `frontend/src/components/generated/forms/<r>/` |
-| `Pages` | + above | `frontend/src/pages/generated/<r>/` (full CRUD UI) |
+| Level | Emits |
+|---|---|
+| `Struct` | `src/structs/...` projections only (`Db`, `Insertable`, `Patch`, `Public`, `Admin` projection structs + validator impls) |
+| `Model` | + `src/models/<r>.rs` (Diesel CRUD) |
+| `Route` | + `src/routines/<r>.rs` + `src/routes/http/<r>.rs` |
+| `Pages` (default) | + Leptos page wiring under `src/views/custom/pages/<r>/` (List/Detail/Create/Edit) |
 
-Pick the lowest level that ships your needed surface. `Composables` is right for "I'll write my own pages." `Pages` is right for "give me the admin shell now."
+Pick the lowest level that ships your needed surface. `Pages` is the default and gives full CRUD UI.
 
-## Full example: `books` resource
+## Full example: `books`
 
 ```ron
 ResourceState(
-    schema_version: 3,
+    schema_version: 4,
     name: "books",
     fields: {
-        "id": FieldState(
-            sql_type: "Int8",
-            variants: [Db, Public, Admin],
-            nullable: false,
-            primary_key: true,
-            validators: [],
-        ),
-        "title": FieldState(
-            sql_type: "Text",
-            variants: [Db, Insertable, Patch, Public, Admin],
-            nullable: false,
-            primary_key: false,
-            validators: [Required, MaxLen(200)],
-        ),
-        "author_id": FieldState(
-            sql_type: "Int8",
-            variants: [Db, Insertable, Patch, Public, Admin],
-            nullable: false,
-            primary_key: false,
-            validators: [Required],
-        ),
-        "published": FieldState(
-            sql_type: "Bool",
-            variants: [Db, Insertable, Patch, Public, Admin],
-            nullable: false,
-            primary_key: false,
-            validators: [],
-        ),
-        "created_at": FieldState(
-            sql_type: "Int8",
-            variants: [Db, Public, Admin],
-            nullable: false,
-            primary_key: false,
-            validators: [],
-        ),
-        "updated_at": FieldState(
-            sql_type: "Int8",
-            variants: [Db, Public, Admin],
-            nullable: false,
-            primary_key: false,
-            validators: [],
-        ),
-        "deleted_at": FieldState(
-            sql_type: "Int8",
-            variants: [Db, Admin],
-            nullable: true,
-            primary_key: false,
-            validators: [],
-        ),
+        "id": FieldState(sql_type: "Int8", variants: [Db, Public, Admin], nullable: false, primary_key: true, validators: []),
+        "title": FieldState(sql_type: "Text", variants: [Db, Insertable, Patch, Public, Admin], nullable: false, primary_key: false, validators: [Required, MaxLen(200)]),
+        "author_id": FieldState(sql_type: "Int8", variants: [Db, Insertable, Patch, Public, Admin], nullable: false, primary_key: false, validators: [Required]),
+        "published": FieldState(sql_type: "Bool", variants: [Db, Insertable, Patch, Public, Admin], nullable: false, primary_key: false, validators: []),
+        "created_at": FieldState(sql_type: "Timestamptz", variants: [Db, Public, Admin], nullable: false, primary_key: false, validators: []),
+        "updated_at": FieldState(sql_type: "Timestamptz", variants: [Db, Public, Admin], nullable: false, primary_key: false, validators: []),
+        "deleted_at": FieldState(sql_type: "Timestamptz", variants: [Db, Admin], nullable: true, primary_key: false, validators: []),
     },
     verbs: {
         List: VerbState(
             auth: Public,
             list_options: Some(ListOptions(
                 paginated: true,
-                filterable_columns: {
-                    "title":     IlikeContains,
-                    "author_id": Eq,
-                    "published": Bool,
-                },
+                filterable_columns: { "title": IlikeContains, "author_id": Eq, "published": Bool },
                 sortable_columns: ["created_at", "title"],
                 default_sort: Some("created_at"),
                 max_page_size: Some(100),
             )),
             emit_rest_api: true,
             emit_html_page: true,
+            crank_policy: None,
         ),
-        Get:    VerbState(auth: Public,        list_options: None, emit_rest_api: true, emit_html_page: true),
-        Create: VerbState(auth: AuthRequired,  list_options: None, emit_rest_api: true, emit_html_page: true),
-        Update: VerbState(auth: AuthRequired,  list_options: None, emit_rest_api: true, emit_html_page: true),
-        Delete: VerbState(auth: AdminOnly,     list_options: None, emit_rest_api: true, emit_html_page: false),
+        Get:    VerbState(auth: Public,       list_options: None, emit_rest_api: true,  emit_html_page: true,  crank_policy: None),
+        Create: VerbState(auth: AuthRequired, list_options: None, emit_rest_api: true,  emit_html_page: true,  crank_policy: Backoff(max_attempts: 3, base_ms: 100, only_transient: true, deadline_ms: Some(5000))),
+        Update: VerbState(auth: AuthRequired, list_options: None, emit_rest_api: true,  emit_html_page: true,  crank_policy: None),
+        Delete: VerbState(auth: AdminOnly,    list_options: None, emit_rest_api: true,  emit_html_page: false, crank_policy: None),
     },
     ws_events: Some(WsEventsState(
         trigger_columns: ["title", "published"],
@@ -393,37 +357,27 @@ ResourceState(
         topic_scope: PerRow,
     )),
     singular_override: None,
-    soft_delete: Some(SoftDeleteConfig(
-        column: "deleted_at",
-        default_behavior: ExcludeDeleted,
-    )),
-    relations: {
-        "author": BelongsTo(table: "users", fk_local_field: "author_id"),
-    },
+    soft_delete: Some(SoftDeleteConfig(column: "deleted_at", default_behavior: ExcludeDeleted)),
+    relations: { "author": BelongsTo(table: "users", fk_local_field: "author_id") },
     gen_level: Pages,
 )
 ```
 
-The matching SQL migration:
+Matching SQL:
 
 ```sql
 -- migrations/<timestamp>_books/up.sql
 CREATE TABLE books (
-    id          BIGSERIAL PRIMARY KEY,
-    title       TEXT      NOT NULL,
-    author_id   BIGINT    NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    published   BOOLEAN   NOT NULL DEFAULT false,
-    created_at  BIGINT    NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())::BIGINT,
-    updated_at  BIGINT    NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())::BIGINT,
-    deleted_at  BIGINT
+    id          BIGSERIAL    PRIMARY KEY,
+    title       TEXT         NOT NULL,
+    author_id   BIGINT       NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    published   BOOLEAN      NOT NULL DEFAULT false,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    deleted_at  TIMESTAMPTZ
 );
 CREATE INDEX books_author_id ON books(author_id);
 CREATE INDEX books_created_at ON books(created_at);
-```
-
-```sql
--- migrations/<timestamp>_books/down.sql
-DROP TABLE books;
 ```
 
 ## Authoring workflow
@@ -431,43 +385,41 @@ DROP TABLE books;
 ```bash
 # 1. Write SQL migration
 mkdir migrations/$(date +%Y-%m-%d-%H%M%S)_books
-$EDITOR migrations/*_books/up.sql      # CREATE TABLE
-$EDITOR migrations/*_books/down.sql    # DROP TABLE
+$EDITOR migrations/*_books/up.sql
+$EDITOR migrations/*_books/down.sql
 
-# 2. Apply schema
+# 2. Apply
 blast migrate
-blast schema                           # refresh src/database/schema.rs
+blast schema                # refresh src/database/schema.rs
 
 # 3. Author the Primer
 $EDITOR storage/blast/state/resources/books.ron
 
 # 4. Codegen + build
 blast gen all
-cargo build
+cargo check
+cargo leptos build
 ```
 
-Codegen will fail loudly if:
-- A field's `sql_type` doesn't match `schema.rs` for that column
-- A `Filter`/`Sort` references a column not in `fields`
-- A `Relation` references a non-existent table
-- The PK count is anything other than `1`
-
-Errors point at the source line in the RON file.
+Codegen fails loudly if:
+- `sql_type` doesn't match `schema.rs` for that column
+- `Filter`/`Sort` references a column not in `fields`
+- `Relation` references a non-existent table
+- PK count ≠ 1
 
 ## Hard rules
 
-- **One PK per resource.** Composite PKs not supported in v2.
-- **`schema_version` must be `3`.** Loader will refuse anything newer; older files (v1, v2) auto-upgrade through the registered raw-text upgraders on load.
+- **One PK per resource.** Composite PKs not supported.
+- **`schema_version` must be current.** Loader auto-upgrades older files through registered raw-text upgraders.
 - **Field name = SQL column name.** Codegen does not rename.
-- **Verbs are independent.** You may declare just `List` and `Get` (read-only resource).
-- **`fields` order is preserved** in some emitter passes — order it however reads naturally.
-- **Don't hand-edit `<layer>/generated/`** — those get rewritten on `blast gen`. Edit the Primer instead.
+- **Verbs are independent.** Declare only what you need (read-only resource = `List` + `Get`).
+- **`fields` order is preserved** in some passes — order naturally.
 
 ## Related specs
 
 - `SPEC_ARCHITECTURE.md` — layer rules driving what each verb generates
-- `SPEC_FLOWS.md` — flow body shape (auth + Crank + routine call)
-- `SPEC_VALIDATORS.md` — validator codegen Rust + TS
-- `SPEC_RELAY.md` — WebSocket events
-- `SPEC_FRONTEND.md` — composables / pages / components consumption
+- `SPEC_VALIDATORS.md` — `ValidatorRule` enum, codegen output
+- `SPEC_RELAY.md` — WS events
+- `SPEC_CRANK.md` — `crank_policy` per verb consumed
+- `SPEC_LEPTOS.md` — pages emitted at `gen_level: Pages`
 - `blast/src/state/resource.rs` — authoritative Rust types

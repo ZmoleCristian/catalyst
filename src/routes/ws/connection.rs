@@ -5,8 +5,8 @@ use futures_util::{sink::SinkExt, stream::StreamExt};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::{
-    cata_log,
     bootstrap::cfg,
+    cata_log,
     meltdown::{MeltDown, MeltType},
     routes::ws::{
         auth,

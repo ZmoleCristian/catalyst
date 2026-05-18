@@ -1,5 +1,4 @@
-use catalyst::routes::ws::Registry;
-use catalyst::structs::vendored::ws::registry::SessionClaim;
+use catalyst::{routes::ws::Registry, structs::vendored::ws::registry::SessionClaim};
 use tokio::sync::oneshot;
 
 #[tokio::test]

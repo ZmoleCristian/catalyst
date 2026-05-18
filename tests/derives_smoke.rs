@@ -80,12 +80,10 @@ fn sub_enum_into_parent_is_total() {
 
 #[test]
 fn sub_enum_order_follows_include_list() {
-    assert_eq!(RaffleStatusActive::ALL, &[
-        RaffleStatusActive::Open,
-        RaffleStatusActive::Grace,
-        RaffleStatusActive::PendingDraw,
-        RaffleStatusActive::Drawing,
-    ]);
+    assert_eq!(
+        RaffleStatusActive::ALL,
+        &[RaffleStatusActive::Open, RaffleStatusActive::Grace, RaffleStatusActive::PendingDraw, RaffleStatusActive::Drawing,]
+    );
 }
 
 #[test]
@@ -105,7 +103,8 @@ fn sort_fields_emits_assoc_consts() {
     assert_eq!(f.sql_name(), "title");
 }
 
-fn _assert_sub_enum_trait_bound<T: SubEnum<RaffleStatus>>() {}
+fn _assert_sub_enum_trait_bound<T: SubEnum<RaffleStatus>>() {
+}
 fn _check_bounds() {
     _assert_sub_enum_trait_bound::<RaffleStatusBrowsable>();
     _assert_sub_enum_trait_bound::<RaffleStatusActive>();

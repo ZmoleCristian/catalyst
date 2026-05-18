@@ -58,7 +58,8 @@ impl Email {
     }
 
     fn parse_recipient(&self, to: &str) -> Result<Mailbox, MeltDown> {
-        to.parse().map_err(|e: lettre::address::AddressError| MeltDown::validation_failed_field("to", format!("invalid recipient: {}", to)).with_source(e))
+        to.parse()
+            .map_err(|e: lettre::address::AddressError| MeltDown::validation_failed_field("to", format!("invalid recipient: {}", to)).with_source(e))
     }
 
     async fn dispatch(&self, message: Message) -> Result<(), MeltDown> {

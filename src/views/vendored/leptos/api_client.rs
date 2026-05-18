@@ -1,9 +1,10 @@
 #[cfg(target_arch = "wasm32")]
+use serde::{de::DeserializeOwned, Serialize};
+
+#[cfg(target_arch = "wasm32")]
 use crate::meltdown::{MeltDown, MeltType};
 #[cfg(target_arch = "wasm32")]
 use crate::structs::vendored::leptos::WireError;
-#[cfg(target_arch = "wasm32")]
-use serde::{de::DeserializeOwned, Serialize};
 
 #[cfg(target_arch = "wasm32")]
 pub async fn get_json<T: DeserializeOwned>(path: &str) -> ::std::result::Result<T, MeltDown> {

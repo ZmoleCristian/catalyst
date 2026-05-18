@@ -2,13 +2,15 @@
 
 use std::sync::Arc;
 
-use catalyst::meltdown::MeltDown;
-use catalyst::structs::vendored::derives::{EnumLabel, SortFields};
-use catalyst::structs::vendored::list_query::{
-    ListQuery, Page, Pagination, Sort, SortDir,
+use catalyst::{
+    meltdown::MeltDown,
+    structs::vendored::{
+        derives::{EnumLabel, SortFields},
+        list_query::{ListQuery, Page, Pagination, Sort, SortDir},
+        views::builders::CellAlign,
+    },
+    views::vendored::builders::table::{Col, TableBuilder},
 };
-use catalyst::structs::vendored::views::builders::CellAlign;
-use catalyst::views::vendored::builders::table::{Col, TableBuilder};
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -34,9 +36,7 @@ pub struct WidgetAdminFilters {
     pub owner_id: i64,
 }
 
-async fn fetch_widget_admin_rows(
-    q: ListQuery<WidgetAdminFilters, Sort<WidgetAdminRow>>,
-) -> Result<Page<WidgetAdminRow>, MeltDown> {
+async fn fetch_widget_admin_rows(q: ListQuery<WidgetAdminFilters, Sort<WidgetAdminRow>>) -> Result<Page<WidgetAdminRow>, MeltDown> {
     let _ = q.sort.field.sql_name();
     let _ = q.sort.dir.as_sql();
     let size = match q.pagination {
@@ -52,8 +52,7 @@ async fn fetch_widget_admin_rows(
 
 pub fn admin_widgets_view() -> AnyView {
     let filters: RwSignal<WidgetAdminFilters> = RwSignal::new(WidgetAdminFilters::default());
-    let sort: RwSignal<Sort<WidgetAdminRow>> =
-        RwSignal::new(Sort::new(WidgetAdminRow::CREATED_AT, SortDir::Desc));
+    let sort: RwSignal<Sort<WidgetAdminRow>> = RwSignal::new(Sort::new(WidgetAdminRow::CREATED_AT, SortDir::Desc));
 
     TableBuilder::<WidgetAdminRow, WidgetAdminFilters>::new(fetch_widget_admin_rows)
         .filter_signal(filters.into())

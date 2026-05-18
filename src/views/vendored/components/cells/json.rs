@@ -20,11 +20,7 @@ pub fn collapsed_summary(value: &Value) -> String {
 }
 
 #[component]
-pub fn JsonCell(
-    value: Value,
-    #[prop(default = false)] collapsed: bool,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn JsonCell(value: Value, #[prop(default = false)] collapsed: bool, #[prop(optional, into)] class: String) -> impl IntoView {
     let pretty = pretty_json(&value);
     if collapsed {
         let summary = collapsed_summary(&value);
@@ -42,4 +38,3 @@ pub fn JsonCell(
         .into_any()
     }
 }
-

@@ -27,4 +27,5 @@ fn spawn_post_mount(signal: RwSignal<bool>) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn spawn_post_mount(_signal: RwSignal<bool>) {}
+fn spawn_post_mount(_signal: RwSignal<bool>) {
+}

@@ -1,11 +1,10 @@
-use std::collections::HashMap;
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use async_trait::async_trait;
 
 use crate::{
     meltdown::MeltDown,
-    structs::{vendored::file_rows::File, vendored::services::storage::Storage},
+    structs::vendored::{file_rows::File, services::storage::Storage},
 };
 
 pub struct ProcessCtx<'a> {

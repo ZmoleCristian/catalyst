@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use leptos::prelude::*;
 use serde::Serialize;
@@ -27,11 +26,7 @@ where
     }
 
     pub fn ignore(mut self, fields: &str) -> Self {
-        self.ignore = fields
-            .split(|c: char| c.is_whitespace() || c == ',')
-            .filter(|s| !s.is_empty())
-            .map(String::from)
-            .collect();
+        self.ignore = fields.split(|c: char| c.is_whitespace() || c == ',').filter(|s| !s.is_empty()).map(String::from).collect();
         self
     }
 
@@ -144,4 +139,3 @@ fn merge_class(base: &str, extra: Option<&str>) -> String {
         None => base.to_string(),
     }
 }
-

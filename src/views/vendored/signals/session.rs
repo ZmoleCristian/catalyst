@@ -1,7 +1,6 @@
 use leptos::prelude::*;
 
-use crate::structs::vendored::auth::SessionContext;
-use crate::structs::vendored::leptos::SessionStore;
+use crate::structs::vendored::{auth::SessionContext, leptos::SessionStore};
 
 pub fn provide_session_store() -> SessionStore {
     let store = match boot_session() {

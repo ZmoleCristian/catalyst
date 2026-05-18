@@ -51,8 +51,7 @@ pub fn now_ms() -> f64 {
 
 #[cfg(target_arch = "wasm32")]
 pub fn schedule_idle(store: NavStore, delay_ms: i32) {
-    use wasm_bindgen::closure::Closure;
-    use wasm_bindgen::JsCast;
+    use wasm_bindgen::{closure::Closure, JsCast};
 
     let window = match web_sys::window() {
         Some(w) => w,
@@ -70,4 +69,5 @@ pub fn schedule_idle(store: NavStore, delay_ms: i32) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn schedule_idle(_store: NavStore, _delay_ms: i32) {}
+pub fn schedule_idle(_store: NavStore, _delay_ms: i32) {
+}

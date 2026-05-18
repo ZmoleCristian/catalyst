@@ -1,7 +1,12 @@
-use std::net::SocketAddr;
-use std::sync::Once;
+use std::{net::SocketAddr, sync::Once};
 
-use axum::{body::Body, extract::ConnectInfo, http::{Request, StatusCode}, routing::post, Router};
+use axum::{
+    body::Body,
+    extract::ConnectInfo,
+    http::{Request, StatusCode},
+    routing::post,
+    Router,
+};
 use catalyst::routes::http::middleware::rate_limit::with_auth_rate_limit;
 use tower::ServiceExt;
 
@@ -17,11 +22,7 @@ fn ensure_cfg() {
 
 fn build_app() -> Router {
     ensure_cfg();
-    let throttled = with_auth_rate_limit(
-        Router::<()>::new()
-            .route("/path/a", post(|| async { StatusCode::OK }))
-            .route("/path/b", post(|| async { StatusCode::OK })),
-    );
+    let throttled = with_auth_rate_limit(Router::<()>::new().route("/path/a", post(|| async { StatusCode::OK })).route("/path/b", post(|| async { StatusCode::OK })));
     throttled
 }
 

@@ -1,11 +1,7 @@
 use leptos::prelude::*;
 
 #[component]
-pub fn CardTitle(
-    #[prop(into)] text: String,
-    #[prop(into, default = String::new())] href: String,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn CardTitle(#[prop(into)] text: String, #[prop(into, default = String::new())] href: String, #[prop(optional, into)] class: String) -> impl IntoView {
     let inner = text.clone();
     let rendered = match href.is_empty() {
         true => view! { <h3 class="card-title">{inner}</h3> }.into_any(),

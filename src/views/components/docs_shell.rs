@@ -1,15 +1,14 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
 
-use crate::structs::vendored::leptos::{DocsNavEntry, RouteName};
-use crate::views::components::topbar_auth::TopbarAuth;
+use crate::{
+    structs::vendored::leptos::{DocsNavEntry, RouteName},
+    views::components::topbar_auth::TopbarAuth,
+};
 
 #[component]
 pub fn DocsShell(#[prop(optional, into)] class: String, children: Children) -> impl IntoView {
-    let entries = vec![
-        DocsNavEntry::new(RouteName::Welcome, "Home").exact(),
-        DocsNavEntry::new(RouteName::Ui, "UI kit"),
-    ];
+    let entries = vec![DocsNavEntry::new(RouteName::Welcome, "Home").exact(), DocsNavEntry::new(RouteName::Ui, "UI kit")];
     let app_name = crate::cfg().app.name.clone();
     view! {
         <div class=format!("docs-shell {class}")>
@@ -33,11 +32,7 @@ pub fn DocsShell(#[prop(optional, into)] class: String, children: Children) -> i
 }
 
 #[component]
-fn DocsNavSection(
-    label: &'static str,
-    entries: Vec<DocsNavEntry>,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+fn DocsNavSection(label: &'static str, entries: Vec<DocsNavEntry>, #[prop(optional, into)] class: String) -> impl IntoView {
     view! {
         <div class=format!("docs-shell-nav-section {class}")>
             <h3 class="docs-shell-nav-section-label">{label}</h3>

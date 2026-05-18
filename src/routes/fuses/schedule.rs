@@ -46,9 +46,7 @@ pub fn schedule_from_row(kind: &str, spec: &str) -> Result<Schedule, MeltDown> {
                 .ok_or_else(|| MeltDown::new(MeltType::BadRequest, format!("schedule interval missing 'every:' prefix: {:?}", spec)))?
                 .strip_suffix('s')
                 .ok_or_else(|| MeltDown::new(MeltType::BadRequest, format!("schedule interval missing 's' suffix: {:?}", spec)))?;
-            let secs: u64 = stripped
-                .parse()
-                .map_err(|e| MeltDown::new(MeltType::BadRequest, format!("schedule interval parse '{}': {}", stripped, e)))?;
+            let secs: u64 = stripped.parse().map_err(|e| MeltDown::new(MeltType::BadRequest, format!("schedule interval parse '{}': {}", stripped, e)))?;
             Ok(Schedule::Every(Duration::from_secs(secs)))
         }
         "cron" => {

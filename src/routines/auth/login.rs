@@ -1,6 +1,6 @@
 use crate::{
-    cata_log,
     bootstrap::cfg,
+    cata_log,
     meltdown::*,
     models::auth::{sessions, users as auth_users},
     services::vendored::{crypto, time},

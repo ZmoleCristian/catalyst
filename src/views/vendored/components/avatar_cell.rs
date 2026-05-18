@@ -21,12 +21,7 @@ pub fn initials_for(name: &str) -> String {
 }
 
 #[component]
-pub fn AvatarCell(
-    name: String,
-    #[prop(into, default = String::new())] url: String,
-    #[prop(default = AvatarSize::Md)] size: AvatarSize,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn AvatarCell(name: String, #[prop(into, default = String::new())] url: String, #[prop(default = AvatarSize::Md)] size: AvatarSize, #[prop(optional, into)] class: String) -> impl IntoView {
     let initials = initials_for(&name);
     let alt = name.clone();
     let size_attr = size.as_str();
@@ -41,4 +36,3 @@ pub fn AvatarCell(
         </span>
     }
 }
-

@@ -1,7 +1,6 @@
-use std::sync::OnceLock;
-
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
+use std::sync::OnceLock;
 
 use crate::{cata_log, meltdown::*, structs::vendored::config::AppConfig};
 
@@ -48,9 +47,7 @@ pub async fn ignite() -> Result<crate::ctx::Ctx, MeltDown> {
 
     install(load_config(Path::new("catalyst.toml"))?)?;
 
-    crate::services::vendored::meltdown::register_provider(Box::new(
-        crate::services::meltdown::AppProvider,
-    ));
+    crate::services::vendored::meltdown::register_provider(Box::new(crate::services::meltdown::AppProvider));
 
     cata_log!(Info, "Starting Catalyst bootstrap...");
     run_migrations()?;

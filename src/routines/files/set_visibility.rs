@@ -2,7 +2,7 @@ use crate::{
     cata_log,
     meltdown::*,
     models::files::files as files_model,
-    structs::{vendored::file_rows::File, vendored::files::SetVisibilityInput},
+    structs::vendored::{file_rows::File, files::SetVisibilityInput},
     Ctx,
 };
 

@@ -1,6 +1,8 @@
-use leptos::callback::Callback;
-use leptos::ev::{FocusEvent, MouseEvent};
-use leptos::prelude::*;
+use leptos::{
+    callback::Callback,
+    ev::{FocusEvent, MouseEvent},
+    prelude::*,
+};
 use leptos_router::components::A;
 
 use crate::structs::vendored::leptos::UserMenuOpen;
@@ -70,11 +72,7 @@ pub fn UserMenuHeader(#[prop(optional, into)] class: String, children: Children)
 }
 
 #[component]
-pub fn UserMenuLink(
-    #[prop(into)] href: String,
-    #[prop(optional, into)] class: String,
-    children: Children,
-) -> impl IntoView {
+pub fn UserMenuLink(#[prop(into)] href: String, #[prop(optional, into)] class: String, children: Children) -> impl IntoView {
     view! {
         <A href=href>
             <span class=format!("user-menu-row {class}") role="menuitem">{children()}</span>
@@ -83,11 +81,7 @@ pub fn UserMenuLink(
 }
 
 #[component]
-pub fn UserMenuButton(
-    on_click: Callback<MouseEvent>,
-    #[prop(optional, into)] class: String,
-    children: Children,
-) -> impl IntoView {
+pub fn UserMenuButton(on_click: Callback<MouseEvent>, #[prop(optional, into)] class: String, children: Children) -> impl IntoView {
     let on_md = move |ev: MouseEvent| {
         on_click.run(ev);
     };

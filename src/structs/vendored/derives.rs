@@ -15,13 +15,5 @@ pub trait EnumIter: Sized + Copy + 'static {
 pub trait SubEnum<Parent>: ::core::convert::TryFrom<Parent> + ::core::convert::Into<Parent> + Sized {}
 
 pub trait SortFields {
-    type Field: Copy
-        + 'static
-        + Send
-        + Sync
-        + PartialEq
-        + EnumIter
-        + EnumLabel
-        + ::serde::Serialize
-        + ::serde::de::DeserializeOwned;
+    type Field: Copy + 'static + Send + Sync + PartialEq + EnumIter + EnumLabel + ::serde::Serialize + ::serde::de::DeserializeOwned;
 }

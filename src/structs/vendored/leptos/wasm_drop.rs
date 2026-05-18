@@ -16,10 +16,12 @@ impl<T: 'static> WasmDrop<T> {
 }
 
 #[cfg(target_arch = "wasm32")]
-unsafe impl<T: 'static> Send for WasmDrop<T> {}
+unsafe impl<T: 'static> Send for WasmDrop<T> {
+}
 
 #[cfg(target_arch = "wasm32")]
-unsafe impl<T: 'static> Sync for WasmDrop<T> {}
+unsafe impl<T: 'static> Sync for WasmDrop<T> {
+}
 
 #[cfg(target_arch = "wasm32")]
 pub struct WasmCleanup(RefCell<Option<Box<dyn FnOnce() + 'static>>>);
@@ -40,7 +42,9 @@ impl WasmCleanup {
 }
 
 #[cfg(target_arch = "wasm32")]
-unsafe impl Send for WasmCleanup {}
+unsafe impl Send for WasmCleanup {
+}
 
 #[cfg(target_arch = "wasm32")]
-unsafe impl Sync for WasmCleanup {}
+unsafe impl Sync for WasmCleanup {
+}

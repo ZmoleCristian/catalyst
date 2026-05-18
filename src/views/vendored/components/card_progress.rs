@@ -1,11 +1,7 @@
 use leptos::prelude::*;
 
 #[component]
-pub fn CardProgress(
-    pct: i32,
-    #[prop(into, optional)] label: String,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn CardProgress(pct: i32, #[prop(into, optional)] label: String, #[prop(optional, into)] class: String) -> impl IntoView {
     let clamped = pct.clamp(0, 100);
     let style_attr = format!("width: {}%", clamped);
     let caption = match label.is_empty() {

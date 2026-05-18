@@ -161,4 +161,3 @@ fn merge_class(base: &str, extra: Option<&str>) -> String {
         None => base.to_string(),
     }
 }
-

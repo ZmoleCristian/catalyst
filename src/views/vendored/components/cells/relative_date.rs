@@ -30,14 +30,10 @@ pub fn relative_label(value: &DateTime<Utc>, now: &DateTime<Utc>) -> String {
 }
 
 #[component]
-pub fn RelativeDateCell(
-    value: DateTime<Utc>,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn RelativeDateCell(value: DateTime<Utc>, #[prop(optional, into)] class: String) -> impl IntoView {
     let iso = value.to_rfc3339();
     let label = relative_label(&value, &Utc::now());
     view! {
         <time class=format!("relative-date-relative {class}") datetime=iso.clone() title=iso>{label}</time>
     }
 }
-

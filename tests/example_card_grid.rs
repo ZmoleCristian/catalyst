@@ -1,20 +1,20 @@
 #![recursion_limit = "4096"]
 
-use catalyst::meltdown::MeltDown;
-use catalyst::structs::vendored::derives::{EnumIter, EnumLabel, SortFields};
-use catalyst::structs::vendored::list_query::{
-    ListQuery, Page, Pagination, Sort, SortDir,
-};
-use catalyst::views::vendored::builders::card_grid::CardGridBuilder;
-use catalyst::views::vendored::components::{
-    Card, CardChip, CardCta, CardImage, CardProgress, CardSpecs, CardTitle,
+use catalyst::{
+    meltdown::MeltDown,
+    structs::vendored::{
+        derives::{EnumIter, EnumLabel, SortFields},
+        list_query::{ListQuery, Page, Pagination, Sort, SortDir},
+    },
+    views::vendored::{
+        builders::card_grid::CardGridBuilder,
+        components::{Card, CardChip, CardCta, CardImage, CardProgress, CardSpecs, CardTitle},
+    },
 };
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
-#[derive(
-    EnumLabel, EnumIter, Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize,
-)]
+#[derive(EnumLabel, EnumIter, Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WidgetStatus {
     #[label("Open")]
@@ -43,9 +43,7 @@ pub struct WidgetFilters {
     pub search: String,
 }
 
-async fn fetch_widget_cards(
-    q: ListQuery<WidgetFilters, Sort<WidgetCardPublic>>,
-) -> Result<Page<WidgetCardPublic>, MeltDown> {
+async fn fetch_widget_cards(q: ListQuery<WidgetFilters, Sort<WidgetCardPublic>>) -> Result<Page<WidgetCardPublic>, MeltDown> {
     let (page, size) = match q.pagination {
         Pagination::Offset { page, size } => (page, size),
         Pagination::Cursor { size, .. } => (1, size),
@@ -55,40 +53,37 @@ async fn fetch_widget_cards(
 
 pub fn widgets_page_view() -> AnyView {
     let filters: RwSignal<WidgetFilters> = RwSignal::new(WidgetFilters::default());
-    let sort: RwSignal<Sort<WidgetCardPublic>> =
-        RwSignal::new(Sort::new(WidgetCardPublic::CREATED_AT, SortDir::Desc));
+    let sort: RwSignal<Sort<WidgetCardPublic>> = RwSignal::new(Sort::new(WidgetCardPublic::CREATED_AT, SortDir::Desc));
 
-    CardGridBuilder::<WidgetCardPublic, WidgetFilters, Sort<WidgetCardPublic>>::new(
-        fetch_widget_cards,
-    )
-    .filter_signal(filters.into())
-    .sort_signal(sort.into())
-    .page_size(24)
-    .render(|row: &WidgetCardPublic| {
-        let title = row.title.clone();
-        let title_href = format!("/widgets/{}", row.id);
-        let thumb = row.thumb_url.clone();
-        let status = row.status;
-        let year = row.year.to_string();
-        let price = format!("{}p", row.price_pence);
-        let pct = row.progress_pct;
-        let cta_href = format!("/widgets/{}/enter", row.id);
-        view! {
-            <Card>
-                <CardImage src=thumb/>
-                <CardTitle text=title href=title_href/>
-                <CardChip<WidgetStatus> value=status/>
-                <CardSpecs items=vec![
-                    (String::from("Year"), year),
-                    (String::from("Price"), price),
-                ]/>
-                <CardProgress pct=pct/>
-                <CardCta href=cta_href>"Enter"</CardCta>
-            </Card>
-        }
-        .into_any()
-    })
-    .build()
+    CardGridBuilder::<WidgetCardPublic, WidgetFilters, Sort<WidgetCardPublic>>::new(fetch_widget_cards)
+        .filter_signal(filters.into())
+        .sort_signal(sort.into())
+        .page_size(24)
+        .render(|row: &WidgetCardPublic| {
+            let title = row.title.clone();
+            let title_href = format!("/widgets/{}", row.id);
+            let thumb = row.thumb_url.clone();
+            let status = row.status;
+            let year = row.year.to_string();
+            let price = format!("{}p", row.price_pence);
+            let pct = row.progress_pct;
+            let cta_href = format!("/widgets/{}/enter", row.id);
+            view! {
+                <Card>
+                    <CardImage src=thumb/>
+                    <CardTitle text=title href=title_href/>
+                    <CardChip<WidgetStatus> value=status/>
+                    <CardSpecs items=vec![
+                        (String::from("Year"), year),
+                        (String::from("Price"), price),
+                    ]/>
+                    <CardProgress pct=pct/>
+                    <CardCta href=cta_href>"Enter"</CardCta>
+                </Card>
+            }
+            .into_any()
+        })
+        .build()
 }
 
 #[test]

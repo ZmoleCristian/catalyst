@@ -1,10 +1,18 @@
 use leptos::prelude::*;
 
-use crate::structs::icons::IconKind;
-use crate::structs::vendored::leptos::{AlertKind, BadgeColor, Currency, IconSize, PageLayout, StatusKind};
-use crate::views::components::DefaultAppShell;
-use crate::views::vendored::components::cells::{BadgeCell, MoneyCell, RelativeDateCell};
-use crate::views::vendored::components::{Alert, AuthGuard, AuthGuardMode, Card, CardTitle, Icon, PageShell, StatusDot};
+use crate::{
+    structs::{
+        icons::IconKind,
+        vendored::leptos::{AlertKind, BadgeColor, Currency, IconSize, PageLayout, StatusKind},
+    },
+    views::{
+        components::DefaultAppShell,
+        vendored::components::{
+            cells::{BadgeCell, MoneyCell, RelativeDateCell},
+            Alert, AuthGuard, AuthGuardMode, Card, CardTitle, Icon, PageShell, StatusDot,
+        },
+    },
+};
 
 #[component]
 pub fn DashboardPage() -> impl IntoView {

@@ -1,7 +1,6 @@
 use leptos::prelude::*;
 
-use crate::views::vendored::components::icon::Iconic;
-use crate::views::vendored::components::icon_field::IconField;
+use crate::views::vendored::components::{icon::Iconic, icon_field::IconField};
 
 #[component]
 pub fn IconInput<I>(

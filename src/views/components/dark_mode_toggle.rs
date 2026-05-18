@@ -1,9 +1,12 @@
 use leptos::prelude::*;
 
-use crate::structs::icons::IconKind;
-use crate::structs::vendored::leptos::{IconSize, Theme};
-use crate::views::vendored::components::Icon;
-use crate::views::vendored::signals::theme::use_theme;
+use crate::{
+    structs::{
+        icons::IconKind,
+        vendored::leptos::{IconSize, Theme},
+    },
+    views::vendored::{components::Icon, signals::theme::use_theme},
+};
 
 #[component]
 pub fn DarkModeToggle(#[prop(optional, into)] class: String) -> impl IntoView {

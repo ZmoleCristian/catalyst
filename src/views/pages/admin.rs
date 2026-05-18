@@ -1,10 +1,15 @@
 use leptos::prelude::*;
 
-use crate::structs::icons::IconKind;
-use crate::structs::vendored::leptos::{IconSize, PageLayout};
-use crate::views::components::DefaultAppShell;
-use crate::views::vendored::components::Skeleton;
-use crate::views::vendored::components::{AuthGuard, AuthGuardMode, Card, CardTitle, Icon, PageShell};
+use crate::{
+    structs::{
+        icons::IconKind,
+        vendored::leptos::{IconSize, PageLayout},
+    },
+    views::{
+        components::DefaultAppShell,
+        vendored::components::{AuthGuard, AuthGuardMode, Card, CardTitle, Icon, PageShell, Skeleton},
+    },
+};
 
 #[component]
 pub fn AdminPage() -> impl IntoView {

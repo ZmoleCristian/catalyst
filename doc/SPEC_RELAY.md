@@ -1,8 +1,8 @@
 # SPEC_RELAY
 
-WebSocket multiplexer + pub/sub. Lives in `crate::transport::ws`. One WS connection per authenticated session, all topics multiplexed over it.
+WebSocket multiplexer + pub/sub. Lives in `src/routes/ws/` (handler) + `src/services/vendored/` (registry). One WS connection per authenticated session; all topics multiplex over it.
 
-## Why Multiplex
+## Why multiplex
 
 Opening one WS per resource subscription (orders, users, presence) creates N sockets per page, N TCP connections, N reconnect loops. Multiplexed single socket: one connection per session, subscribes dynamically to any topic. Shared reconnect logic.
 
@@ -14,90 +14,87 @@ client → server: {"op": "unsubscribe", "topic": "orders:customer:42"}
 client → server: {"op": "ping"}
 
 server → client: {"topic": "orders:customer:42", "event": {"type": "Changed", "row": {...}}}
-server → client: {"op": "ack", "topic": "orders:customer:42"}
+server → client: {"op": "ack",   "topic": "orders:customer:42"}
 server → client: {"op": "error", "topic": "...", "reason": "forbidden"}
 server → client: {"op": "pong"}
 ```
 
 Topics are string-valued: `{resource}:{scope_kind}:{scope_value}`. Examples:
+
 - `orders:customer:42`
 - `presence:team:all`
 - `users:id:7`
+- `raffles:row:42`
+- `raffles:list`
 
-Topic grammar is determined by WS event declarations in the resource state file; user code doesn't build raw topic strings by hand — typed helpers construct them.
+Topic grammar derives from `ws_events` declarations in the Primer. Typed helpers construct topics; user code never builds raw topic strings by hand.
 
-## Connection Lifecycle
+## Connection lifecycle
 
-```
-1. Client opens WS at /ws with auth (cookie or Authorization: Bearer)
-2. Server validates session (via session middleware); attaches user context
-3. Client sends subscribe messages for the topics it wants
-4. Server per subscription: runs can_subscribe() auth check for that topic
-5. On DB write matching a subscribed topic, model calls relay::publish after commit
-6. On unsubscribe or disconnect, server removes subscriptions and cleans up
-7. Server keeps session_id → HashSet<topic> in memory
-8. Periodic ping/pong keeps connection alive; auto-reconnect in FE client
-```
+1. Client opens WS at `/ws` with auth (cookie or `Authorization: Bearer`).
+2. Server validates session via the same middleware as HTTP; attaches `Ctx`.
+3. Client sends subscribe messages for topics it wants.
+4. Server per subscription: runs `can_subscribe()` auth check for that topic type.
+5. On DB write matching a subscribed topic, the routine calls `ctx.touch_row(table, id)` or `ctx.touch_list(table)` after commit.
+6. On unsubscribe or disconnect, server removes subscriptions.
+7. Server keeps `session_id → HashSet<topic>` in memory.
+8. Periodic ping/pong keeps connection alive; auto-reconnect in the FE client.
 
-WS message handlers are transport. Per the layer contract, they call one flow per message — never models, routines, or services directly. The flow declares the `Crank` retry policy for the operation and delegates work to routines; routines call models and services.
+WS frame handlers live in `src/routes/ws/`. Per LAYER:11, they call routines — never models, services, or DB directly.
 
-## Subscription Authorization
+## Subscription authorization
 
-Per WS-enabled primer, user writes a `can_subscribe` impl:
+Per WS-enabled Primer, user writes a `can_subscribe` impl:
 
 ```rust
-
-
 impl WsAuth for OrderTopic {
     async fn can_subscribe(ctx: &Ctx, topic: &OrderTopic) -> bool {
         match topic {
             OrderTopic::Customer { customer_id } => {
-                ctx.session.user_id == *customer_id || ctx.session.is_admin()
+                ctx.session_user_id().map(|uid| uid == *customer_id).unwrap_or(false)
+                    || ctx.is_admin()
             }
         }
     }
 }
 ```
 
-`Ctx` is the universal session handle threaded through every layer. The WS handler receives it on upgrade and passes it into `can_subscribe`; no direct session-store lookup needed here.
+`Ctx` is the universal session handle. The WS handler receives it on upgrade and passes it to `can_subscribe`.
 
-- If `can_subscribe` returns true, server adds the subscription and emits `{"op":"ack"}`
-- If false, server emits `{"op":"error","reason":"forbidden"}` and doesn't add the subscription
+- `true` → server adds the subscription, emits `{"op":"ack"}`.
+- `false` → server emits `{"op":"error","reason":"forbidden"}`, doesn't add.
 
-Blast scaffolds a stub for each WS-enabled resource (declared in the resource state file). User fills in the auth logic. This is the only manual step per WS-enabled resource.
+Blast scaffolds a stub for each WS-enabled resource. User fills in auth.
 
-## Publish Driver
+## Publish driver
 
-Two supported drivers, per-primer:
+Two supported drivers, per-Primer:
 
 ### App-layer (default)
 
-Generated model writes call `relay::publish` after successful DB commit:
+Routines call `ctx.touch_row("raffles", id)` / `ctx.touch_list("raffles")` after successful commit:
 
 ```rust
-
-pub async fn update_status(conn: &mut Conn, id: i64, status: OrderStatus) -> Result<Order, MeltDown> {
-    let updated = diesel::update(...).execute_and_fetch(conn).await?;
-    relay::channel::<OrderEvent>(&format!("orders:customer:{}", updated.customer_id))
-        .publish(OrderEvent::Changed(updated.clone().into_public()));
-    Ok(updated)
+pub async fn buy_ticket(ctx: &Ctx, raffle_id: i64) -> Result<Ticket, MeltDown> {
+    let ticket = models::tickets::insert(&mut ctx.db().await?, raffle_id).await?;
+    ctx.touch_row("raffles", raffle_id);
+    Ok(ticket)
 }
 ```
 
-Simple. Fast. Only fires when writes go through the model layer. Changes from outside the app (raw SQL, migrations, admin consoles) won't publish.
+`touch_row` / `touch_list` publish a sentinel payload (`serde_json::Value::Null`). FE `use_live_resource` only cares about frame arrival, not payload — re-fetches from DB on every frame (per the state-hierarchy rule).
 
-The call chain is: flow (with Crank retry policy) → routine → model → `relay::publish`. The model is the correct publish site because it holds the DB result and the post-commit moment. Flows and routines do not call `relay::publish` directly.
+Simple. Fast. Only fires when writes go through routines. Changes from outside the app (raw SQL, migrations, admin consoles) won't publish.
 
 ### Postgres LISTEN/NOTIFY (opt-in)
 
-For resources where changes come from outside the app layer, declare `ws_driver: "postgres"` in the resource state file. Blast generates Postgres triggers on the resource's table that `pg_notify` on change. Catalyst process opens a LISTEN connection and routes notifies to relay channels.
+For resources where changes come from outside the app layer, declare `ws_driver: "postgres"` in the Primer. Blast generates Postgres triggers on the table that `pg_notify` on change. Catalyst opens a LISTEN connection and routes notifies to relay channels.
 
-Heavier infrastructure. Catches ALL changes regardless of source. Use when the app isn't the sole writer.
+Heavier infrastructure. Catches ALL changes regardless of source.
 
-## Channel Primitive
+## Channel primitive
 
 ```rust
-
 pub struct Channel<T: Serialize + Clone + Send + Sync + 'static> {
     topic: String,
     _phantom: PhantomData<T>,
@@ -111,9 +108,9 @@ impl<T> Channel<T> {
 pub fn channel<T>(topic: impl Into<String>) -> Channel<T>;
 ```
 
-Internally backed by tokio broadcast channels. Topic → `broadcast::Sender<T>` map kept in the `Relay` app-state singleton.
+Internally backed by tokio broadcast channels. Topic → `broadcast::Sender<T>` map in the `Relay` app-state singleton.
 
-## Per-Session State
+## Per-session state
 
 ```rust
 pub struct WsSession {
@@ -123,137 +120,114 @@ pub struct WsSession {
 }
 ```
 
-Session state is held per-connection while the WS is open. When the WS closes, subscriptions are cleaned up.
+Per-connection while WS is open. On close, subscriptions are cleaned up.
 
 ## Leptos consumption
 
-Pages opt into a topic via `use_live_resource(loader, topic)` from `src/views/signals/vendored/reactivity.rs` (see `SPEC_LEPTOS.md` "Tier 3 — Live"). The helper opens a single multiplexed `/ws` connection per page mount, sends a `Subscribe` frame for the given topic, and re-runs `loader` on every inbound frame — payload-agnostic, DB-reconciliation per the rule below. Closes on owner cleanup with exponential backoff reconnect (250ms → 8s cap) for in-page disconnects.
+Pages opt into a topic via `use_live_resource(loader, topic)` from `src/views/vendored/signals/`. The helper opens a single multiplexed `/ws` connection per page mount, sends a `Subscribe` frame for the given topic, and re-runs `loader` on every inbound frame — payload-agnostic, DB-reconciliation per the rule below. Closes on owner cleanup with exponential backoff reconnect (250ms → 8s cap) for in-page disconnects.
 
-## Reconnect Behavior (client-side)
+Builders integrate via `.refetch_topic("raffles:list")`. Same plumbing — the builder re-fetches when the topic fires.
 
-Frontend `WsClient` singleton:
-- Auto-reconnect with exponential backoff on disconnect
-- On reconnect, re-subscribes to all topics that were active before
-- Ping/pong every 30s to detect dead connections
-- Exposes `.subscribe(topic, handler)` and `.unsubscribe(topic)` for composables
+## Reconnect — DB reconciliation
 
-Generated composables (`useOrders({ live: true })`) call `WsClient.subscribe()` on mount and `unsubscribe()` on unmount. One socket, many topics.
-
-### Reconnect via DB
-
-No in-memory replay buffer. The server does not record missed events while the client was disconnected. There is no event log to drain on reconnect.
+No in-memory replay buffer. Server does not record missed events.
 
 Protocol on reconnect:
 
-```
-1. WsClient detects disconnect (socket error or ping timeout)
-2. WsClient begins exponential backoff (initial 500ms, cap 30s)
-3. WsClient opens a new WS connection, re-authenticates via session cookie/bearer
-4. WsClient re-sends subscribe messages for all previously-active topics
-5. Server responds to each subscribe with {"op":"ack","topic":"..."} after
-   running can_subscribe() auth check
-6. On receiving ack, composable re-fetches current state via HTTP from DB
-7. Composable replaces its local reactive data with the fresh DB snapshot
-8. Subsequent events from this point forward update the composable normally
-```
+1. `WsClient` detects disconnect (socket error or ping timeout).
+2. Exponential backoff (initial 250ms, cap 8s — configurable via `catalyst.toml [ws]`).
+3. Open new connection, re-authenticate via cookie/bearer.
+4. Re-send subscribe messages for all previously-active topics.
+5. Server responds with `{"op":"ack","topic":"..."}` after `can_subscribe` check.
+6. On ack, consumer re-fetches current state via HTTP from DB.
+7. Consumer replaces local reactive data with fresh DB snapshot.
 
-The re-fetch in step 6 is mandatory. It closes the gap that opened during the disconnected window. DB is authoritative; the reconnect path is identical to initial load.
+The re-fetch in step 6 is mandatory. Closes the gap that opened during disconnect.
 
 **Why no replay buffer:**
-- Fewer failure modes. No replay logic, no buffer overflow, no ordering ambiguity.
-- "FE state is a war crime" rule applies: replaying events to reconstruct state is client-side state accumulation in disguise.
-- The re-fetch is cheap. At the scale this stack targets (≤10K users, single VPS), a DB round-trip on reconnect is not a bottleneck.
 
-**Consequence:** if a client was offline for 10 minutes and 50 rows changed, it sees all 50 in the re-fetch. It does not receive 50 individual events. This is correct; the DB reflects the current truth.
+- Fewer failure modes (no buffer overflow, no ordering ambiguity).
+- "FE state is a war crime" — replaying events to reconstruct state is client-side state accumulation in disguise.
+- Re-fetch is cheap at target scale (≤10K users, single VPS).
 
-## FE Reconciliation Pattern
+**Consequence:** if a client was offline for 10 minutes and 50 rows changed, it sees all 50 in the re-fetch. Doesn't receive 50 individual events. Correct — DB reflects current truth.
 
-Per `DB > memory > FE state` rule, WS events do not drive client state directly. Two allowed patterns:
+## FE reconciliation patterns
 
-### Pattern A: re-fetch on event
-WS event says "orders:customer:42 changed" → composable re-GETs `/api/orders?customer_id=42`. DB is authoritative. Simplest, most reliable.
+Per `DB > memory > FE state` rule, WS events do not drive client state directly.
 
-### Pattern B: full-row push
-WS event payload is the entire `OrderPublic` row. Composable replaces its local copy. Still DB-sourced; just skips the round-trip.
+### Pattern A — re-fetch on event (default)
 
-**Not allowed:** partial payloads like `{"op":"delete","id":42}` where the FE infers the DB state by mutating local arrays. That's FE-state-driven; banned.
+WS event "raffles:row:42 changed" → consumer re-GETs `/api/raffles/42`. DB is authoritative.
 
-The resource state file chooses the payload mode (`ws_payload: FullPublicRow` or `ws_payload: IdOnly`). Blast generates the composable accordingly.
+### Pattern B — full-row push
 
-## Typed Events
+Event payload IS the entire `RafflePublic` row. Consumer replaces local copy. Still DB-sourced; skips the round-trip. Pick via Primer `ws_payload: FullPublicRow`.
 
-Each WS-enabled resource state file produces a typed event enum:
+**Not allowed:** partial payloads like `{"op":"delete","id":42}` where FE infers DB state by mutating local arrays. FE-state-driven; banned.
+
+## Typed events
+
+Each WS-enabled resource gets a typed event enum:
 
 ```rust
-
 pub enum OrderEvent {
     Changed(OrderPublic),
     Deleted { id: i64 },
 }
 ```
 
-```ts
+Wire shape (server → client):
 
-export type OrderEvent =
-  | { type: "Changed"; row: OrderPublic }
-  | { type: "Deleted"; id: number };
-```
-
-Typed both sides. No stringly-typed event dispatch.
-
-## Topic Scope
-
-The resource state file declares how topics partition (e.g. `ws_scope: TopicParam("customer_id")`). Options:
-- `TopicParam("field")` — topic = `"orders:customer:{field_value}"`
-- `Global` — topic = `"orders:all"`
-- `UserId` — topic = `"orders:user:{session.user_id}"`
-- `RoleGated(["admin"])` — topic = `"orders:admin"`
-
-Dictates what topics exist and who can subscribe (via the `can_subscribe` handler).
-
-## Anti-Patterns
-
-**WS handler calling models or services directly:**
-```rust
-// ❌ wrong — transport must not reach past flows
-async fn handle_message(ctx: &Ctx, msg: WsMsg) {
-    models::orders::update_status(&mut conn, msg.id, msg.status).await?;
+```json
+{
+  "topic": "orders:customer:42",
+  "event": { "type": "Changed", "row": { ... } }
 }
 ```
 
-WS handlers are transport. One message → one flow call. The flow owns the `Crank` retry policy and delegates to routines; routines call models and services. The handler owns nothing except dispatch.
+Wasm side deserializes via shared types. No stringly-typed event dispatch.
 
-**Publishing events FE state should recompute:**
+## Topic scope
+
+Primer declares topic partitioning via `topic_scope`:
+
+- `Global` — topic = `"<r>:all"`
+- `PerRow` — topic = `"<r>:row:<id>"`
+- `ScopedTo("field")` — topic = `"<r>:<field>:<value>"`
+- `UserId` — topic = `"<r>:user:<session.user_id>"`
+- `RoleGated(["admin"])` — topic = `"<r>:admin"`
+
+Dictates topic shape and who can subscribe (via `can_subscribe`).
+
+## Anti-patterns
+
+**WS handler calling models directly:**
 ```rust
-
-relay::publish(ChatEvent::UserTyping { user_id })
+async fn handle_message(ctx: &Ctx, msg: WsMsg) {
+    models::orders::update_status(&mut conn, msg.id, msg.status).await?;  // BAD — LAYER:11
+}
 ```
+WS handlers are entry points. One message → one routine call.
 
-Typing indicators are ephemeral and not in DB. Belongs to a different pattern (like Presence), not Relay's contract-backed flow.
+**Publishing ephemeral state:**
+```rust
+relay::publish(ChatEvent::UserTyping { user_id })  // belongs to a Presence pattern, not Relay
+```
+Typing indicators aren't in DB. Different pattern, not Relay's contract.
 
 **Subscribing without auth check:**
-```rust
-
-```
-
-The compiler requires a `WsAuth` impl per topic type before registration. Blast scaffolds a stub; user must fill it in.
+The compiler requires a `WsAuth` impl per topic type before registration. Stub scaffolded; user fills it in.
 
 **Many sockets per page:**
-```ts
-
-const ws1 = new WebSocket("/ws/orders");
-const ws2 = new WebSocket("/ws/users");
-```
-
-One `WsClient` singleton. Subscribe to many topics over one socket.
+One `WsClient` singleton per session. Subscribe to many topics over one socket.
 
 **Multi-process without Postgres driver:**
-If the app runs multiple Catalyst processes (horizontal scale), app-layer publish only reaches subscribers on the same process. Switch those resources' primer to `WsDriver::Postgres` or embrace the single-process assumption.
+If the app runs multiple processes, app-layer publish only reaches subscribers on the same process. Switch resources' Primer to `WsDriver::Postgres` or accept single-process.
 
-## Related Specs
+## Related specs
 
-- `SPEC_CONFIG.md` — resource state file format (WS events declared per resource)
+- `SPEC_PRIMER.md` — `ws_events` declaration shape
 - `SPEC_SESSIONS.md` — WS upgrade auth flow
-- `SPEC_FRONTEND.md` — shared WsClient, composable integration
-- `SPEC_ARCHITECTURE.md` — `transport/ws/` layer placement
-- `blast/doc/SPEC_CODEGEN.md` — Blast generates WS event enums from resource state
+- `SPEC_LEPTOS.md` — `use_live_resource` + builder `.refetch_topic`
+- `SPEC_ARCHITECTURE.md` — `routes/ws/` layer placement

@@ -1,6 +1,8 @@
 use leptos::prelude::*;
-use leptos_router::hooks::{use_location, use_navigate, use_query_map};
-use leptos_router::NavigateOptions;
+use leptos_router::{
+    hooks::{use_location, use_navigate, use_query_map},
+    NavigateOptions,
+};
 
 pub use crate::structs::vendored::leptos::TabItem;
 
@@ -76,10 +78,7 @@ fn render_qs(pairs: &[(String, String)]) -> String {
 }
 
 #[component]
-pub fn Tabs(
-    items: Vec<TabItem>,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn Tabs(items: Vec<TabItem>, #[prop(optional, into)] class: String) -> impl IntoView {
     let default_key = first_tab_key(&items);
     let default_for_active = default_key.clone();
     let query_map = use_query_map();

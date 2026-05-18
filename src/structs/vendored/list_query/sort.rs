@@ -1,7 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-use crate::structs::vendored::derives::{EnumIter, SortFields};
-use crate::structs::vendored::list_query::SortDir;
+use crate::structs::vendored::{
+    derives::{EnumIter, SortFields},
+    list_query::SortDir,
+};
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
 pub struct Sort<T: SortFields> {
@@ -15,7 +17,8 @@ impl<T: SortFields> Clone for Sort<T> {
     }
 }
 
-impl<T: SortFields> Copy for Sort<T> {}
+impl<T: SortFields> Copy for Sort<T> {
+}
 
 impl<T: SortFields> Sort<T> {
     pub const fn new(field: T::Field, dir: SortDir) -> Self {

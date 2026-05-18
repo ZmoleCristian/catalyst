@@ -1,18 +1,25 @@
 use leptos::prelude::*;
 use leptos_meta::{provide_meta_context, MetaTags, Title};
-use leptos_router::components::{Route, Router, Routes};
-use leptos_router::path;
+use leptos_router::{
+    components::{Route, Router, Routes},
+    path,
+};
 
-use crate::views::pages::{LoginPage, LogoutPage, ProfilePage, RegisterPage};
-use crate::views::vendored::leptos::routes::table::GeneratedRoutes;
-use crate::views::components::NavProgress;
-use crate::views::vendored::components::ToastHost;
-use crate::views::pages::{AdminPage, DashboardPage, NotFoundPage, UiKitPage, WelcomePage};
-use crate::views::vendored::signals::hydration::provide_hydration_store;
-use crate::views::vendored::signals::nav::provide_nav_store;
-use crate::views::vendored::signals::session::{provide_session_store, ssr_session_payload};
-use crate::views::vendored::signals::theme::{provide_theme_store, ssr_theme_attr};
-use crate::views::vendored::signals::toast::provide_toast_store;
+use crate::views::{
+    components::NavProgress,
+    pages::{AdminPage, DashboardPage, LoginPage, LogoutPage, NotFoundPage, ProfilePage, RegisterPage, UiKitPage, WelcomePage},
+    vendored::{
+        components::ToastHost,
+        leptos::routes::table::GeneratedRoutes,
+        signals::{
+            hydration::provide_hydration_store,
+            nav::provide_nav_store,
+            session::{provide_session_store, ssr_session_payload},
+            theme::{provide_theme_store, ssr_theme_attr},
+            toast::provide_toast_store,
+        },
+    },
+};
 
 pub fn shell(options: leptos::prelude::LeptosOptions) -> impl IntoView {
     let css_href = format!("/pkg/{}.css", options.output_name.as_ref());
@@ -66,4 +73,3 @@ pub fn App() -> impl IntoView {
         </Router>
     }
 }
-

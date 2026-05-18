@@ -6,14 +6,12 @@ use crate::{
     cata_log,
     ctx::CtxPool,
     meltdown::*,
-    models::{files_crud as files_gen, files::files as files_model},
+    models::{files::files as files_model, files_crud as files_gen},
     services::vendored::{file_processor, storage},
-    structs::{
-        vendored::file_rows::{File, FileInsertable},
-        vendored::{
-            files::UploadInput,
-            services::file_processor::{FileProcessor, ProcessCtx},
-        },
+    structs::vendored::{
+        file_rows::{File, FileInsertable},
+        files::UploadInput,
+        services::file_processor::{FileProcessor, ProcessCtx},
     },
     Ctx,
 };
@@ -144,15 +142,7 @@ async fn run_processor(file: File, bytes: Vec<u8>, processor: Arc<dyn FileProces
         }
     };
     match files_model::finalize_processing(&mut conn, file.id, output.canonical_size, json).await {
-        Ok(updated) => cata_log!(
-            Info,
-            format!(
-                "processing finalized for file_id={} size={} variants={}",
-                updated.id,
-                updated.size,
-                output.variants.len()
-            )
-        ),
+        Ok(updated) => cata_log!(Info, format!("processing finalized for file_id={} size={} variants={}", updated.id, updated.size, output.variants.len())),
         Err(e) => cata_log!(Error, format!("finalize_processing failed for file_id={}: {}", file.id, e)),
     }
 }

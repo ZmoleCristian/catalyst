@@ -1,17 +1,13 @@
-use std::future::Future;
-use std::pin::Pin;
-use std::sync::Arc;
+use std::{future::Future, pin::Pin, sync::Arc};
 
 use leptos::prelude::{AnyView, Signal};
 
-use crate::meltdown::MeltDown;
-use crate::structs::vendored::list_query::{ListQuery, Page};
+use crate::{
+    meltdown::MeltDown,
+    structs::vendored::list_query::{ListQuery, Page},
+};
 
-pub type CardGridFetcher<T, F, S> = Arc<
-    dyn Fn(ListQuery<F, S>) -> Pin<Box<dyn Future<Output = Result<Page<T>, MeltDown>> + Send>>
-        + Send
-        + Sync,
->;
+pub type CardGridFetcher<T, F, S> = Arc<dyn Fn(ListQuery<F, S>) -> Pin<Box<dyn Future<Output = Result<Page<T>, MeltDown>> + Send>> + Send + Sync>;
 
 pub type CardGridRender<T> = Arc<dyn Fn(&T) -> AnyView + Send + Sync>;
 

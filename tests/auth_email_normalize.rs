@@ -11,10 +11,7 @@ use diesel_async::{
 
 fn build_pool(url: &str) -> Result<Pool<AsyncPgConnection>, MeltDown> {
     let cfg = AsyncDieselConnectionManager::<AsyncPgConnection>::new(url);
-    Pool::builder(cfg)
-        .max_size(2)
-        .build()
-        .map_err(|e| MeltDown::db_connection(format!("test pool build failed: {}", e)))
+    Pool::builder(cfg).max_size(2).build().map_err(|e| MeltDown::db_connection(format!("test pool build failed: {}", e)))
 }
 
 #[tokio::test]
@@ -27,7 +24,10 @@ async fn whitespace_uppercase_email_normalizes_round_trip() -> Result<(), MeltDo
     let pool = build_pool(&url)?;
     let ctx = Ctx::anonymous(pool);
 
-    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|e| MeltDown::bad_request(format!("clock: {}", e)))?.as_nanos();
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| MeltDown::bad_request(format!("clock: {}", e)))?
+        .as_nanos();
     let dirty = format!("  Tester+{}@Example.COM  ", nonce);
     let clean = format!("tester+{}@example.com", nonce);
 

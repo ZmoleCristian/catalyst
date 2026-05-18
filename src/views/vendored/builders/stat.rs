@@ -1,5 +1,4 @@
-use std::collections::HashMap;
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use leptos::prelude::*;
 use serde::Serialize;
@@ -89,11 +88,7 @@ where
 
         let formatters = self.formatters.clone();
 
-        let cards: Vec<AnyView> = self
-            .stats
-            .into_iter()
-            .map(|stat| render_stat_card(stat, &map, &formatters, &card_class, &label_class, &value_class))
-            .collect();
+        let cards: Vec<AnyView> = self.stats.into_iter().map(|stat| render_stat_card(stat, &map, &formatters, &card_class, &label_class, &value_class)).collect();
 
         view! {
             <section class=grid_class>{cards}</section>
@@ -149,4 +144,3 @@ fn merge_class(base: &str, extra: Option<&str>) -> String {
         None => base.to_string(),
     }
 }
-

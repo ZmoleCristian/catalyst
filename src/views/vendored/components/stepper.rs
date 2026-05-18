@@ -3,10 +3,7 @@ use leptos::prelude::*;
 pub use crate::structs::vendored::leptos::{StepItem, StepStatus};
 
 #[component]
-pub fn Stepper(
-    items: Vec<StepItem>,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn Stepper(items: Vec<StepItem>, #[prop(optional, into)] class: String) -> impl IntoView {
     let last_idx = items.len().saturating_sub(1);
     view! {
         <ol class=format!("stepper {class}")>
@@ -34,4 +31,3 @@ pub fn Stepper(
         </ol>
     }
 }
-

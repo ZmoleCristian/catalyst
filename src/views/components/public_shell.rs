@@ -24,11 +24,13 @@ pub fn PublicShell(
                     {kicker_view}
                     <span class="public-shell-brand-name">{brand}</span>
                 </span>
-            }.into_any()
+            }
+            .into_any()
         }
         false => view! {
             <img class="public-shell-topbar-logo" src=logo_src alt=brand_for_alt/>
-        }.into_any(),
+        }
+        .into_any(),
     };
     view! {
         <div class=format!("public-shell {class}")>

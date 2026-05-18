@@ -12,6 +12,7 @@ pub mod nav;
 pub mod nav_store;
 pub mod page_layout;
 pub mod polled_state;
+pub mod query_dialog;
 pub mod reactive_resource;
 pub mod route_name;
 pub mod session_store;
@@ -22,7 +23,6 @@ pub mod tab_item;
 pub mod theme;
 pub mod toast;
 pub mod toast_store;
-pub mod query_dialog;
 pub mod user_menu_open;
 pub mod wasm_drop;
 pub mod wire;
@@ -40,6 +40,9 @@ pub use icon_size::IconSize;
 pub use nav::{NavEntry, NavSection};
 pub use nav_store::{NavState, NavStore};
 pub use page_layout::PageLayout;
+#[cfg(target_arch = "wasm32")]
+pub use polled_state::PolledState;
+pub use query_dialog::QueryDialog;
 pub use reactive_resource::{LiveResource, PolledResource, ReactiveSignal};
 pub use route_name::RouteName;
 pub use session_store::SessionStore;
@@ -50,11 +53,7 @@ pub use tab_item::TabItem;
 pub use theme::Theme;
 pub use toast::{Toast, ToastKind};
 pub use toast_store::ToastStore;
-pub use query_dialog::QueryDialog;
 pub use user_menu_open::UserMenuOpen;
-pub use wire::{parse_kind, WireError};
-
-#[cfg(target_arch = "wasm32")]
-pub use polled_state::PolledState;
 #[cfg(target_arch = "wasm32")]
 pub use wasm_drop::{WasmCleanup, WasmDrop};
+pub use wire::{parse_kind, WireError};

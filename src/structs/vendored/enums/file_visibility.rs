@@ -1,5 +1,3 @@
-use serde::{Deserialize, Serialize};
-
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::Write;
 
@@ -13,6 +11,7 @@ use diesel::expression::AsExpression;
 use diesel::pg::Pg;
 #[cfg(not(target_arch = "wasm32"))]
 use diesel::serialize::{self, IsNull, Output, ToSql};
+use serde::{Deserialize, Serialize};
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::database::schema::sql_types::FileVisibility as FileVisibilitySqlType;
@@ -63,10 +62,7 @@ impl ToSql<FileVisibilitySqlType, Pg> for FileVisibility {
 }
 
 impl FileVisibility {
-    pub const OPTIONS: &'static [(FileVisibility, &'static str, Option<&'static str>)] = &[
-        (FileVisibility::Private, "Private", None),
-        (FileVisibility::Public, "Public", None),
-    ];
+    pub const OPTIONS: &'static [(FileVisibility, &'static str, Option<&'static str>)] = &[(FileVisibility::Private, "Private", None), (FileVisibility::Public, "Public", None)];
 }
 
 impl crate::structs::vendored::enum_options::EnumOptions for FileVisibility {

@@ -1,8 +1,10 @@
 use leptos::prelude::*;
 
-use crate::cfg;
-use crate::meltdown::{MeltDown, MeltType};
-use crate::structs::vendored::leptos::Theme;
+use crate::{
+    cfg,
+    meltdown::{MeltDown, MeltType},
+    structs::vendored::leptos::Theme,
+};
 
 fn theme_cookie() -> &'static str {
     cfg().ui.theme_cookie_name.as_str()
@@ -53,13 +55,8 @@ fn boot_theme() -> Theme {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn ssr_resolve_theme() -> Result<Theme, MeltDown> {
     let parts = use_context::<axum::http::request::Parts>().ok_or_else(|| MeltDown::new(MeltType::NotFound, "no http parts in context"))?;
-    let raw_value = parts
-        .headers
-        .get(axum::http::header::COOKIE)
-        .ok_or_else(|| MeltDown::new(MeltType::NotFound, "no cookie header"))?;
-    let raw = raw_value
-        .to_str()
-        .map_err(|e| MeltDown::new(MeltType::BadRequest, format!("cookie header not utf-8: {}", e)))?;
+    let raw_value = parts.headers.get(axum::http::header::COOKIE).ok_or_else(|| MeltDown::new(MeltType::NotFound, "no cookie header"))?;
+    let raw = raw_value.to_str().map_err(|e| MeltDown::new(MeltType::BadRequest, format!("cookie header not utf-8: {}", e)))?;
     let value = cookie_value_from_header(raw, theme_cookie()).ok_or_else(|| MeltDown::new(MeltType::NotFound, "theme cookie missing"))?;
     Theme::from_cookie(&value)
 }

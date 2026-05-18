@@ -11,11 +11,11 @@ use crate::{
     cata_log,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
-    structs::vendored::middleware::router_extensions::RouterExtensions,
     routes::{
         http::middleware::{error_handler::error_handling_middleware, trace},
         ws,
     },
+    structs::vendored::middleware::router_extensions::RouterExtensions,
 };
 
 pub async fn serve(base_ctx: Ctx, exts: RouterExtensions) -> Result<(), MeltDown> {

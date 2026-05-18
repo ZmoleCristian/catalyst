@@ -1,13 +1,12 @@
 #![allow(unused_imports, dead_code, clippy::needless_borrow)]
 
 use ::diesel::{BoolExpressionMethods, ExpressionMethods, JoinOnDsl, NullableExpressionMethods, PgTextExpressionMethods, QueryDsl};
+
 use crate::structs::vendored::file_rows::{File, FileInsertable};
 
-pub async fn get(
-    conn: &mut ::diesel_async::AsyncPgConnection,
-    id: i64,
-) -> ::std::result::Result<File, crate::meltdown::MeltDown> {
+pub async fn get(conn: &mut ::diesel_async::AsyncPgConnection, id: i64) -> ::std::result::Result<File, crate::meltdown::MeltDown> {
     use ::diesel_async::RunQueryDsl;
+
     use crate::database::schema::files::dsl as schema;
     let row: File = schema::files
         .filter(schema::id.eq(id))
@@ -15,19 +14,15 @@ pub async fn get(
         .first::<File>(conn)
         .await
         .map_err(|e: ::diesel::result::Error| match e {
-            ::diesel::result::Error::NotFound => {
-                crate::meltdown::MeltDown::not_found("files", id.to_string())
-            }
+            ::diesel::result::Error::NotFound => crate::meltdown::MeltDown::not_found("files", id.to_string()),
             other => crate::meltdown::MeltDown::from(other),
         })?;
     Ok(row)
 }
 
-pub async fn create(
-    conn: &mut ::diesel_async::AsyncPgConnection,
-    input: &FileInsertable,
-) -> ::std::result::Result<File, crate::meltdown::MeltDown> {
+pub async fn create(conn: &mut ::diesel_async::AsyncPgConnection, input: &FileInsertable) -> ::std::result::Result<File, crate::meltdown::MeltDown> {
     use ::diesel_async::RunQueryDsl;
+
     use crate::database::schema::files::dsl as schema;
     let row: File = ::diesel::insert_into(schema::files)
         .values(input)
@@ -37,7 +32,6 @@ pub async fn create(
     Ok(row)
 }
 
-
 impl File {
     /// Auto-conn variant of the module-level get fn.
     pub async fn get(id: i64) -> ::std::result::Result<File, crate::meltdown::MeltDown> {
@@ -46,13 +40,10 @@ impl File {
     }
 
     /// Auto-conn variant of the module-level create fn.
-    pub async fn create(
-        input: &FileInsertable,
-    ) -> ::std::result::Result<File, crate::meltdown::MeltDown> {
+    pub async fn create(input: &FileInsertable) -> ::std::result::Result<File, crate::meltdown::MeltDown> {
         let mut conn = crate::database::acquire_conn().await?;
         self::create(&mut conn, input).await
     }
-
 }
 
 impl File {
@@ -64,9 +55,7 @@ impl File {
             .get_result::<i64>(&mut conn)
             .await
             .map_err(|e: ::diesel::result::Error| match e {
-                ::diesel::result::Error::NotFound => {
-                    crate::meltdown::MeltDown::not_found("files", "count".to_string())
-                }
+                ::diesel::result::Error::NotFound => crate::meltdown::MeltDown::not_found("files", "count".to_string()),
                 other => crate::meltdown::MeltDown::from(other),
             })?;
         Ok(n)
@@ -79,21 +68,14 @@ impl File {
 }
 
 pub struct FileQuery {
-    pub(crate) inner: ::diesel::query_builder::BoxedSelectStatement<
-        'static,
-        crate::database::schema::files::SqlType,
-        ::diesel::internal::table_macro::FromClause<crate::database::schema::files::table>,
-        ::diesel::pg::Pg,
-    >,
+    pub(crate) inner: ::diesel::query_builder::BoxedSelectStatement<'static, crate::database::schema::files::SqlType, ::diesel::internal::table_macro::FromClause<crate::database::schema::files::table>, ::diesel::pg::Pg>,
 }
 
 impl FileQuery {
     /// Construct a fresh builder.
     pub fn new() -> Self {
         let inner = crate::database::schema::files::dsl::files.into_boxed();
-        Self {
-            inner,
-        }
+        Self { inner }
     }
 
     /// Re-exported constructor shortcut; equivalent to FileQuery::new.
@@ -429,20 +411,14 @@ impl FileQuery {
 
     /// Wrap the in-flight query for paginated execution.
     pub fn paginate(self, page: u32, page_size: u32) -> FileQueryPaginated {
-        FileQueryPaginated {
-            base: self,
-            page,
-            page_size,
-        }
+        FileQueryPaginated { base: self, page, page_size }
     }
 
     /// Count rows matching the in-flight filters.
     pub async fn count(self) -> ::std::result::Result<i64, crate::meltdown::MeltDown> {
         use ::diesel_async::RunQueryDsl;
         let mut conn = crate::database::acquire_conn().await?;
-        let n: i64 = ::diesel::QueryDsl::count(self.inner)
-            .get_result::<i64>(&mut conn)
-            .await?;
+        let n: i64 = ::diesel::QueryDsl::count(self.inner).get_result::<i64>(&mut conn).await?;
         Ok(n)
     }
 
@@ -453,9 +429,7 @@ impl FileQuery {
     }
 
     /// Return the first matching row, if any.
-    pub async fn first(
-        self,
-    ) -> ::std::result::Result<::std::option::Option<File>, crate::meltdown::MeltDown> {
+    pub async fn first(self) -> ::std::result::Result<::std::option::Option<File>, crate::meltdown::MeltDown> {
         use ::diesel_async::RunQueryDsl;
         let mut conn = crate::database::acquire_conn().await?;
         let rows: ::std::vec::Vec<File> = ::diesel::QueryDsl::limit(self.inner, 1)
@@ -467,19 +441,14 @@ impl FileQuery {
 }
 
 impl ::std::future::IntoFuture for FileQuery {
-    type Output =
-        ::std::result::Result<::std::vec::Vec<File>, crate::meltdown::MeltDown>;
-    type IntoFuture =
-        ::std::pin::Pin<::std::boxed::Box<dyn ::std::future::Future<Output = Self::Output> + Send>>;
+    type Output = ::std::result::Result<::std::vec::Vec<File>, crate::meltdown::MeltDown>;
+    type IntoFuture = ::std::pin::Pin<::std::boxed::Box<dyn ::std::future::Future<Output = Self::Output> + Send>>;
 
     fn into_future(self) -> Self::IntoFuture {
         ::std::boxed::Box::pin(async move {
             use ::diesel_async::RunQueryDsl;
             let mut conn = crate::database::acquire_conn().await?;
-            let rows: ::std::vec::Vec<File> = self.inner
-                .select(<File as ::diesel::SelectableHelper<::diesel::pg::Pg>>::as_select())
-                .load::<File>(&mut conn)
-                .await?;
+            let rows: ::std::vec::Vec<File> = self.inner.select(<File as ::diesel::SelectableHelper<::diesel::pg::Pg>>::as_select()).load::<File>(&mut conn).await?;
             Ok(rows)
         })
     }
@@ -504,12 +473,8 @@ impl FileQueryPaginated {
 }
 
 impl ::std::future::IntoFuture for FileQueryPaginated {
-    type Output = ::std::result::Result<
-        crate::structs::vendored::list_query::Page<File>,
-        crate::meltdown::MeltDown,
-    >;
-    type IntoFuture =
-        ::std::pin::Pin<::std::boxed::Box<dyn ::std::future::Future<Output = Self::Output> + Send>>;
+    type Output = ::std::result::Result<crate::structs::vendored::list_query::Page<File>, crate::meltdown::MeltDown>;
+    type IntoFuture = ::std::pin::Pin<::std::boxed::Box<dyn ::std::future::Future<Output = Self::Output> + Send>>;
 
     fn into_future(self) -> Self::IntoFuture {
         ::std::boxed::Box::pin(async move {
@@ -519,17 +484,9 @@ impl ::std::future::IntoFuture for FileQueryPaginated {
             let offset = ((self.page.saturating_sub(1)) as i64) * (self.page_size as i64);
             let limit = self.page_size as i64;
             let q = ::diesel::QueryDsl::limit(::diesel::QueryDsl::offset(count_q, offset), limit);
-            let items: ::std::vec::Vec<File> = q
-                .select(<File as ::diesel::SelectableHelper<::diesel::pg::Pg>>::as_select())
-                .load::<File>(&mut conn)
-                .await?;
+            let items: ::std::vec::Vec<File> = q.select(<File as ::diesel::SelectableHelper<::diesel::pg::Pg>>::as_select()).load::<File>(&mut conn).await?;
             let total = items.len() as i64;
-            Ok(crate::structs::vendored::list_query::Page::offset(
-                items,
-                total,
-                self.page,
-                self.page_size,
-            ))
+            Ok(crate::structs::vendored::list_query::Page::offset(items, total, self.page, self.page_size))
         })
     }
 }

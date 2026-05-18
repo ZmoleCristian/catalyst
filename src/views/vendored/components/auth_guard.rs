@@ -1,9 +1,13 @@
 use leptos::prelude::*;
 use leptos_router::components::Redirect;
 
-use crate::structs::vendored::UserRole;
-use crate::structs::vendored::leptos::{AuthGuardMode, RouteName};
-use crate::views::vendored::signals::session::use_session;
+use crate::{
+    structs::vendored::{
+        leptos::{AuthGuardMode, RouteName},
+        UserRole,
+    },
+    views::vendored::signals::session::use_session,
+};
 
 #[component]
 pub fn AuthGuard(mode: AuthGuardMode, children: ChildrenFn) -> impl IntoView {

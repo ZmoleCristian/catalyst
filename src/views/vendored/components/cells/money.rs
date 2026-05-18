@@ -11,14 +11,7 @@ pub fn format_money(amount: i64, currency: Currency) -> String {
     } else {
         let major = abs / divisor;
         let minor = abs % divisor;
-        format!(
-            "{}{}{}.{:0>width$}",
-            sign,
-            currency.symbol(),
-            group_thousands(major),
-            minor,
-            width = decimals as usize,
-        )
+        format!("{}{}{}.{:0>width$}", sign, currency.symbol(), group_thousands(major), minor, width = decimals as usize,)
     }
 }
 
@@ -41,14 +34,9 @@ pub fn group_thousands(n: i64) -> String {
 }
 
 #[component]
-pub fn MoneyCell(
-    amount: i64,
-    #[prop(default = Currency::Usd)] currency: Currency,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn MoneyCell(amount: i64, #[prop(default = Currency::Usd)] currency: Currency, #[prop(optional, into)] class: String) -> impl IntoView {
     let display = format_money(amount, currency);
     view! {
         <span class=format!("money {class}")>{display}</span>
     }
 }
-

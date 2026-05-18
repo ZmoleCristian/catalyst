@@ -1,12 +1,11 @@
-use std::future::Future;
-use std::sync::Arc;
+use std::{future::Future, sync::Arc};
 
 use leptos::prelude::*;
 
-use crate::meltdown::MeltDown;
-use crate::structs::vendored::list_query::{ListQuery, Page, Pagination};
-pub use crate::structs::vendored::views::builders::{
-    CardGridBuilder, CardGridFetcher, CardGridRender,
+pub use crate::structs::vendored::views::builders::{CardGridBuilder, CardGridFetcher, CardGridRender};
+use crate::{
+    meltdown::MeltDown,
+    structs::vendored::list_query::{ListQuery, Page, Pagination},
 };
 
 impl<T, F, S> CardGridBuilder<T, F, S>
@@ -20,8 +19,7 @@ where
         Fn0: Fn(ListQuery<F, S>) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<Page<T>, MeltDown>> + Send + 'static,
     {
-        let arc_fetcher: CardGridFetcher<T, F, S> =
-            Arc::new(move |q| Box::pin(fetcher(q)));
+        let arc_fetcher: CardGridFetcher<T, F, S> = Arc::new(move |q| Box::pin(fetcher(q)));
         let render: CardGridRender<T> = Arc::new(|_| ().into_any());
         Self {
             fetcher: arc_fetcher,

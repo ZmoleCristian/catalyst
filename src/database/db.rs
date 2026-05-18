@@ -1,7 +1,10 @@
 use std::sync::OnceLock;
 
 use diesel_async::{
-    pooled_connection::{deadpool::{Object, Pool}, AsyncDieselConnectionManager},
+    pooled_connection::{
+        deadpool::{Object, Pool},
+        AsyncDieselConnectionManager,
+    },
     AsyncPgConnection,
 };
 

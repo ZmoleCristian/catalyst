@@ -2,8 +2,10 @@ use std::sync::OnceLock;
 
 use serde_json::Value;
 
-use crate::cata_log;
-use crate::structs::{vendored::auth::SessionContext, User};
+use crate::{
+    cata_log,
+    structs::{vendored::auth::SessionContext, User},
+};
 
 type Validator = Box<dyn Fn(&SessionContext) -> bool + Send + Sync + 'static>;
 type ExtrasBuilder = Box<dyn Fn(&User) -> Value + Send + Sync + 'static>;

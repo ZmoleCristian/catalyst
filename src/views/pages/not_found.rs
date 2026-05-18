@@ -1,8 +1,12 @@
 use leptos::prelude::*;
 
-use crate::structs::icons::IconKind;
-use crate::structs::vendored::leptos::{IconSize, RouteName};
-use crate::views::vendored::components::{Icon, PageLayout, PageShell};
+use crate::{
+    structs::{
+        icons::IconKind,
+        vendored::leptos::{IconSize, RouteName},
+    },
+    views::vendored::components::{Icon, PageLayout, PageShell},
+};
 
 #[component]
 pub fn NotFoundPage() -> impl IntoView {

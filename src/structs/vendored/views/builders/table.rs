@@ -1,20 +1,16 @@
-use std::future::Future;
-use std::pin::Pin;
-use std::sync::Arc;
+use std::{future::Future, pin::Pin, sync::Arc};
 
 use leptos::prelude::{AnyView, Signal};
 
-use crate::meltdown::MeltDown;
-use crate::structs::vendored::derives::SortFields;
-use crate::structs::vendored::list_query::{ListQuery, Page, Sort};
+use crate::{
+    meltdown::MeltDown,
+    structs::vendored::{
+        derives::SortFields,
+        list_query::{ListQuery, Page, Sort},
+    },
+};
 
-pub type TableFetcher<T, F> = Arc<
-    dyn Fn(
-            ListQuery<F, Sort<T>>,
-        ) -> Pin<Box<dyn Future<Output = Result<Page<T>, MeltDown>> + Send>>
-        + Send
-        + Sync,
->;
+pub type TableFetcher<T, F> = Arc<dyn Fn(ListQuery<F, Sort<T>>) -> Pin<Box<dyn Future<Output = Result<Page<T>, MeltDown>> + Send>> + Send + Sync>;
 
 pub type ColRender<T> = Arc<dyn Fn(&T) -> AnyView + Send + Sync>;
 pub type RowClassFn<T> = Arc<dyn Fn(&T) -> String + Send + Sync>;

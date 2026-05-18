@@ -3,10 +3,7 @@ use leptos::prelude::*;
 
 pub use crate::structs::vendored::leptos::DateFormat;
 
-const MONTH_SHORT: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
+const MONTH_SHORT: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DOW_SHORT: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 pub fn format_date(dt: &DateTime<Utc>, fmt: DateFormat) -> String {
@@ -23,15 +20,10 @@ pub fn format_date(dt: &DateTime<Utc>, fmt: DateFormat) -> String {
 }
 
 #[component]
-pub fn DateCell(
-    value: DateTime<Utc>,
-    #[prop(default = DateFormat::Short)] format: DateFormat,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn DateCell(value: DateTime<Utc>, #[prop(default = DateFormat::Short)] format: DateFormat, #[prop(optional, into)] class: String) -> impl IntoView {
     let iso = value.to_rfc3339();
     let display = format_date(&value, format);
     view! {
         <time class=format!("date {class}") datetime=iso>{display}</time>
     }
 }
-

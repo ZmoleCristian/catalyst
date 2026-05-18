@@ -2,8 +2,10 @@ use std::future::Future;
 
 use leptos::prelude::*;
 
-use crate::meltdown::MeltDown;
-use crate::structs::vendored::leptos::{LiveResource, PolledResource, ReactiveSignal};
+use crate::{
+    meltdown::MeltDown,
+    structs::vendored::leptos::{LiveResource, PolledResource, ReactiveSignal},
+};
 
 pub fn use_resource_effect<T, F, Fut>(loader: F) -> ReactiveSignal<T>
 where
@@ -104,18 +106,17 @@ where
 
 #[cfg(target_arch = "wasm32")]
 mod polled {
-    use std::cell::RefCell;
-    use std::future::Future;
-    use std::rc::Rc;
+    use std::{cell::RefCell, future::Future, rc::Rc};
 
     use gloo_timers::callback::Interval;
     use leptos::prelude::*;
-    use wasm_bindgen::closure::Closure;
-    use wasm_bindgen::JsCast;
+    use wasm_bindgen::{closure::Closure, JsCast};
     use web_sys::VisibilityState;
 
-    use crate::meltdown::{MeltDown, MeltType};
-    use crate::structs::vendored::leptos::{PolledState, ReactiveSignal, WasmDrop};
+    use crate::{
+        meltdown::{MeltDown, MeltType},
+        structs::vendored::leptos::{PolledState, ReactiveSignal, WasmDrop},
+    };
 
     pub(super) fn wire<T, F, Fut>(loader: F, signal: ReactiveSignal<T>, refetch_trigger: RwSignal<u32>, interval_ms: u32)
     where
@@ -196,19 +197,17 @@ mod polled {
 
 #[cfg(target_arch = "wasm32")]
 mod live {
-    use std::cell::Cell;
-    use std::future::Future;
-    use std::rc::Rc;
+    use std::{cell::Cell, future::Future, rc::Rc};
 
-    use futures_util::stream::StreamExt;
-    use futures_util::SinkExt;
-    use gloo_net::websocket::futures::WebSocket;
-    use gloo_net::websocket::Message;
+    use futures_util::{stream::StreamExt, SinkExt};
+    use gloo_net::websocket::{futures::WebSocket, Message};
     use gloo_timers::future::TimeoutFuture;
     use leptos::prelude::*;
 
-    use crate::meltdown::{MeltDown, MeltType};
-    use crate::structs::vendored::leptos::{ReactiveSignal, WasmCleanup};
+    use crate::{
+        meltdown::{MeltDown, MeltType},
+        structs::vendored::leptos::{ReactiveSignal, WasmCleanup},
+    };
 
     fn backoff_initial_ms() -> u32 {
         crate::cfg().ws.backoff_initial_ms

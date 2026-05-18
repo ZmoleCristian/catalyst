@@ -1,8 +1,9 @@
 use leptos::prelude::*;
 
-use crate::structs::icons::IconKind;
-use crate::structs::vendored::leptos::IconSize;
-use crate::views::vendored::components::Icon;
+use crate::{
+    structs::{icons::IconKind, vendored::leptos::IconSize},
+    views::vendored::components::Icon,
+};
 
 #[component]
 pub fn NumberInput(

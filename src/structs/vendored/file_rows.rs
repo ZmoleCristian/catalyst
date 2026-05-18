@@ -1,8 +1,9 @@
-use serde::{Deserialize, Serialize};
-#[cfg(not(target_arch = "wasm32"))]
-use crate::database::schema::files;
 #[cfg(not(target_arch = "wasm32"))]
 use diesel::{AsChangeset, Identifiable, Insertable, Queryable, Selectable};
+use serde::{Deserialize, Serialize};
+
+#[cfg(not(target_arch = "wasm32"))]
+use crate::database::schema::files;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -100,4 +101,3 @@ impl From<File> for FileAdmin {
         }
     }
 }
-

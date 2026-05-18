@@ -1,5 +1,4 @@
-use leptos::html;
-use leptos::prelude::*;
+use leptos::{html, prelude::*};
 
 use crate::structs::vendored::enum_options::EnumOptions;
 
@@ -197,13 +196,7 @@ where
     out
 }
 
-fn render_filtered<E>(
-    value: RwSignal<Vec<E>>,
-    query: RwSignal<String>,
-    open: RwSignal<bool>,
-    highlighted: RwSignal<usize>,
-    uncategorized_label: String,
-) -> impl IntoView
+fn render_filtered<E>(value: RwSignal<Vec<E>>, query: RwSignal<String>, open: RwSignal<bool>, highlighted: RwSignal<usize>, uncategorized_label: String) -> impl IntoView
 where
     E: EnumOptions + Send + Sync,
 {

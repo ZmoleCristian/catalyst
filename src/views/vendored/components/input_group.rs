@@ -1,12 +1,7 @@
 use leptos::prelude::*;
 
 #[component]
-pub fn InputGroup(
-    #[prop(into, default = String::new())] prefix: String,
-    #[prop(into, default = String::new())] suffix: String,
-    #[prop(optional, into)] class: String,
-    children: ChildrenFn,
-) -> impl IntoView {
+pub fn InputGroup(#[prop(into, default = String::new())] prefix: String, #[prop(into, default = String::new())] suffix: String, #[prop(optional, into)] class: String, children: ChildrenFn) -> impl IntoView {
     let prefix_stored = StoredValue::new(prefix);
     let suffix_stored = StoredValue::new(suffix);
     let class_stored = StoredValue::new(class);

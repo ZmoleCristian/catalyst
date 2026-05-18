@@ -34,4 +34,3 @@ pub fn info(msg: impl Into<String>) {
 pub fn warning(msg: impl Into<String>) {
     use_toast().warning(msg);
 }
-

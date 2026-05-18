@@ -2,20 +2,15 @@
 
 mod database;
 mod models;
-mod routines;
 mod routes;
+mod routines;
 mod services;
 mod structs;
 mod views;
 
-pub use services::vendored::bootstrap;
-pub use services::vendored::crank;
-pub use services::vendored::ctx;
-pub use services::vendored::log as cata_log;
-pub use services::vendored::meltdown;
-
 pub use bootstrap::cfg;
 pub use ctx::Ctx;
+pub use services::vendored::{bootstrap, crank, ctx, log as cata_log, meltdown};
 
 #[tokio::main]
 async fn main() -> Result<(), meltdown::MeltDown> {

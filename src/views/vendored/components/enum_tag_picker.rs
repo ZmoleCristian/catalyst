@@ -3,12 +3,7 @@ use leptos::prelude::*;
 use crate::structs::vendored::enum_options::EnumOptions;
 
 #[component]
-pub fn EnumTagPicker<E>(
-    value: RwSignal<Vec<E>>,
-    #[prop(into)] id: String,
-    #[prop(into, default = String::from("Add…"))] placeholder: String,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView
+pub fn EnumTagPicker<E>(value: RwSignal<Vec<E>>, #[prop(into)] id: String, #[prop(into, default = String::from("Add…"))] placeholder: String, #[prop(optional, into)] class: String) -> impl IntoView
 where
     E: EnumOptions + Send + Sync,
 {
@@ -85,8 +80,7 @@ where
 {
     let q = query.get().to_lowercase();
     let selected = value.with(|vs| vs.clone());
-    let filtered: Vec<&'static (E, &'static str, Option<&'static str>)> =
-        E::options().iter().filter(|(v, label, _)| !selected.contains(v) && (q.is_empty() || label.to_lowercase().contains(&q))).collect();
+    let filtered: Vec<&'static (E, &'static str, Option<&'static str>)> = E::options().iter().filter(|(v, label, _)| !selected.contains(v) && (q.is_empty() || label.to_lowercase().contains(&q))).collect();
 
     match filtered.is_empty() {
         true => view! { <div class="enum-tag-picker-empty">"No match"</div> }.into_any(),

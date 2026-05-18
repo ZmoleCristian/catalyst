@@ -3,14 +3,7 @@ use leptos::prelude::*;
 use crate::views::vendored::signals::url::use_query_dialog;
 
 #[component]
-pub fn ConfirmDialog(
-    name: &'static str,
-    title: String,
-    message: String,
-    confirm_label: String,
-    on_confirm: Callback<()>,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn ConfirmDialog(name: &'static str, title: String, message: String, confirm_label: String, on_confirm: Callback<()>, #[prop(optional, into)] class: String) -> impl IntoView {
     let dialog = use_query_dialog(name);
     let visible = dialog.visible;
     let title_stored = StoredValue::new(title);

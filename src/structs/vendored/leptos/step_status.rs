@@ -26,9 +26,6 @@ pub struct StepItem {
 
 impl StepItem {
     pub fn new(label: impl Into<String>, status: StepStatus) -> Self {
-        Self {
-            label: label.into(),
-            status,
-        }
+        Self { label: label.into(), status }
     }
 }

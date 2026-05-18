@@ -6,12 +6,15 @@ use diesel::{ExpressionMethods, QueryDsl};
 use diesel_async::{pooled_connection::deadpool::Pool, AsyncPgConnection, RunQueryDsl};
 
 use crate::{
-    cata_log,
     bootstrap::cfg,
+    cata_log,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
-    structs::vendored::fuses::{registry::{FuseFn, FuseRegistry}, running_guard::RunningGuard},
     routes::fuses::schedule::schedule_from_row,
+    structs::vendored::fuses::{
+        registry::{FuseFn, FuseRegistry},
+        running_guard::RunningGuard,
+    },
 };
 
 pub type Pool_ = Pool<AsyncPgConnection>;

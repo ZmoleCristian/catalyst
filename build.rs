@@ -101,10 +101,21 @@ fn category_spirit(cat: &str) -> &'static str {
         "DEAD" => "code that isn't serving the program right now is noise. noise misleads. delete it.",
         "LAYER" => "the chain is law. transport → routine → models/services → database. only models reach the basement. you may import down, never up, never sideways across siblings.",
         "STRUCTS" => "data shapes belong in src/structs/. behavior layers are for behavior; defining types inline scatters the data model and gives codegen one more place to look.",
-        "TRANSPORT" => "every http handler runs through `request_ctx_middleware`, which builds a per-request `Ctx` (with session loaded if a token was sent) and inserts it as `Extension<Ctx>`. handlers MUST extract `Extension<Ctx>` so `ctx.require_session()` sees the loaded session. `State<Ctx>` returns the global anonymous ctx — silently fails auth.",
-        "LEPTOS" => "the leptos UI is the BE's dumb relayer. styling lives in tokens + module scss; pages wear PageShell. inline styles, hex colors, raw px, and naked page bodies are drift — caught here before they spread.",
-        "TESTS" => "tests live under tests/ as integration tests. exercising the public API forces the code to expose seams that real callers need; reaching into private helpers via super::* lets implementations rot behind a green test suite.",
-        "LOG" => "views are display-only. errors render via signals or toasts; logging belongs at the surface (transport / fuses / explicit spawn site). a log call inside a view component runs on both SSR and wasm, double-counts, and leaks user-facing strings into ops dashboards.",
+        "TRANSPORT" => {
+            "every http handler runs through `request_ctx_middleware`, which builds a per-request `Ctx` (with session loaded if a token was sent) and inserts it as `Extension<Ctx>`. handlers MUST extract \
+             `Extension<Ctx>` so `ctx.require_session()` sees the loaded session. `State<Ctx>` returns the global anonymous ctx — silently fails auth."
+        }
+        "LEPTOS" => {
+            "the leptos UI is the BE's dumb relayer. styling lives in tokens + module scss; pages wear PageShell. inline styles, hex colors, raw px, and naked page bodies are drift — caught here before they spread."
+        }
+        "TESTS" => {
+            "tests live under tests/ as integration tests. exercising the public API forces the code to expose seams that real callers need; reaching into private helpers via super::* lets implementations rot behind a \
+             green test suite."
+        }
+        "LOG" => {
+            "views are display-only. errors render via signals or toasts; logging belongs at the surface (transport / fuses / explicit spawn site). a log call inside a view component runs on both SSR and wasm, \
+             double-counts, and leaks user-facing strings into ops dashboards."
+        }
         _ => "",
     }
 }
@@ -216,16 +227,19 @@ fn rule_help(rule: &str) -> &'static str {
         "DEAD:21" => concat!(
             "every form of comment (//, ///, //!, /* */, /** */, /*! */) is banned in src/.\n",
             "    names, types, and commit messages are the documentation. if a reader needs a comment to follow the code, refactor: smaller fns, better names, named constants.\n",
-            "    exception: files under src/models/ may carry rust doc comments (`///`, `//!`, `/** */`, `/*! */`) — codegen treats those dirs as a library API surface. plain `//` and `/* */` comments stay banned everywhere.",
+            "    exception: files under src/models/ may carry rust doc comments (`///`, `//!`, `/** */`, `/*! */`) — codegen treats those dirs as a library API surface. plain `//` and `/* */` comments stay banned \
+             everywhere.",
         ),
         "STRUCTS:22" => concat!(
             "data definitions (`struct`, `enum`) live in src/structs/.\n",
             "    declaring `struct` or `enum` inside a layer dir scatters the data model. move the type to src/structs/<resource>/<file>.rs and import it where needed.\n",
-            "    exempt: src/structs/, src/models/ (codegen'd query-builder structs tied to Diesel internals), src/services/vendored/ (framework plumbing types like Ctx/MeltDown/Crank/Bootstrap), src/lib.rs, src/main.rs, src/database/schema.rs.",
+            "    exempt: src/structs/, src/models/ (codegen'd query-builder structs tied to Diesel internals), src/services/vendored/ (framework plumbing types like Ctx/MeltDown/Crank/Bootstrap), src/lib.rs, \
+             src/main.rs, src/database/schema.rs.",
         ),
         "TRANSPORT:23" => concat!(
             "http handler signatures must use `Extension(ctx): Extension<Ctx>` — never `State(ctx): State<Ctx>`.\n",
-            "    `request_ctx_middleware` builds the per-request `Ctx` (with session) and inserts it as Extension. `State<Ctx>` returns the global anonymous ctx — `ctx.require_session()` then returns `None` and every protected route silently 401s.\n",
+            "    `request_ctx_middleware` builds the per-request `Ctx` (with session) and inserts it as Extension. `State<Ctx>` returns the global anonymous ctx — `ctx.require_session()` then returns `None` and every \
+             protected route silently 401s.\n",
             "    exempt: src/routes/http/middleware/ (middleware legitimately extracts State<Ctx> to build the per-request Ctx).",
         ),
         "LEPTOS:1" => concat!(
@@ -253,7 +267,8 @@ fn rule_help(rule: &str) -> &'static str {
         "LEPTOS:6" => concat!(
             "looks like an optimistic update — a list/map signal mutated between `pending.set(true)` and `spawn_local(`.\n",
             "    mutate signals only inside the `match result {}` block AFTER server response — single source of truth lives on the BE.\n",
-            "    heuristic; false positives possible. if this hit is wrong, restructure the function so `pending.set(true)` and the unrelated `.set/.update(...)` aren't on adjacent lines, or land the actual mutation behind the spawn_local boundary.",
+            "    heuristic; false positives possible. if this hit is wrong, restructure the function so `pending.set(true)` and the unrelated `.set/.update(...)` aren't on adjacent lines, or land the actual mutation \
+             behind the spawn_local boundary.",
         ),
         "LEPTOS:7" => concat!(
             "`\"Loading...\"` literal outside an `Option::None =>` arm or `Suspense fallback=...` is a stale-spinner smell.\n",
@@ -266,7 +281,8 @@ fn rule_help(rule: &str) -> &'static str {
         "LEPTOS:9" => concat!(
             "`RwSignal::new(false)` adjacent (≤5 lines) to a `dialog`/`drawer`/`modal`/`popup`-named identifier looks like local dialog state.\n",
             "    use `use_query_dialog(name)` so dialog open/close persists in the URL — refresh-survivable, back-button closes the dialog correctly.\n",
-            "    heuristic; false positives possible. if this hit is wrong, rename the binding so it doesn't carry a dialog/modal token, or move the `RwSignal::new(false)` away from any identifier matching that vocabulary.",
+            "    heuristic; false positives possible. if this hit is wrong, rename the binding so it doesn't carry a dialog/modal token, or move the `RwSignal::new(false)` away from any identifier matching that \
+             vocabulary.",
         ),
         "LEPTOS:10" => concat!(
             "form-control selector (`input`/`select`/`textarea`/`button`) inside a `.module.scss` declares `font-size:` without referencing `var(--app-fs-*)` or `inherit`.\n",
@@ -275,7 +291,8 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "LEPTOS:11" => concat!(
             "`icondata::` or `leptos_icons::` outside src/views/components/icons/ bypasses the icon registry.\n",
-            "    every icon must come through the user-owned `IconKind` enum so usage is auditable + consistent. add a variant in src/structs/icons/icon_kind.rs and wire it in src/views/components/icons/registry.rs, then render via `<Icon kind=IconKind::Foo/>`.\n",
+            "    every icon must come through the user-owned `IconKind` enum so usage is auditable + consistent. add a variant in src/structs/icons/icon_kind.rs and wire it in src/views/components/icons/registry.rs, \
+             then render via `<Icon kind=IconKind::Foo/>`.\n",
             "    exempt: src/views/components/icons/, src/views/vendored/components/icon.rs (the trait declaration site).",
         ),
         "TESTS:1" => concat!(
@@ -290,7 +307,8 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "TYPE:26" => concat!(
             "no `Option<T>` in `pub fn` / `pub async fn` / `pub(crate) fn` / `pub(crate) async fn` / `pub(super) fn` / `pub(super) async fn` argument or return positions.\n",
-            "    `Option` in non-private APIs encourages silent skip / default-by-absence. force every 'may not exist' branch to either surface a real error (Result<T, MeltDown::not_found(...)>) or be a hard requirement.\n",
+            "    `Option` in non-private APIs encourages silent skip / default-by-absence. force every 'may not exist' branch to either surface a real error (Result<T, MeltDown::not_found(...)>) or be a hard \
+             requirement.\n",
             "    struct fields stay free to use Option (data shape ≠ API contract). only fully-private `fn` is exempt.",
         ),
         "LOG:27" => concat!(
@@ -371,10 +389,7 @@ fn main() {
 }
 
 fn check_meltdown_provider_registered(manifest_dir: &Path, hits: &mut Vec<Hit>) {
-    let candidates: &[&str] = &[
-        "src/services/vendored/bootstrap.rs",
-        "src/main.rs",
-    ];
+    let candidates: &[&str] = &["src/services/vendored/bootstrap.rs", "src/main.rs"];
     for candidate in candidates {
         let p = manifest_dir.join(candidate);
         let content = match fs::read_to_string(&p) {
@@ -667,9 +682,7 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
 
 fn check_meltdown_kind_declare_locality(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     let path_str = rel.to_string_lossy().replace('\\', "/");
-    let allowed = path_str == "services/meltdown.rs"
-        || path_str == "services/vendored/meltdown.rs"
-        || path_str == "structs/vendored/leptos/wire.rs";
+    let allowed = path_str == "services/meltdown.rs" || path_str == "services/vendored/meltdown.rs" || path_str == "structs/vendored/leptos/wire.rs";
     if allowed {
         return;
     }
@@ -705,14 +718,8 @@ fn check_meltdown_provider_impl_locality(rel: &Path, content: &str, hits: &mut V
 
 fn check_meltdown_user_message_scope(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     let path_str = rel.to_string_lossy().replace('\\', "/");
-    let exempt = path_str == "services/meltdown.rs"
-        || path_str == "services/vendored/meltdown.rs"
-        || path_str == "structs/vendored/leptos/wire.rs";
-    let banned = (path_str.starts_with("models/")
-        || path_str.starts_with("routines/")
-        || path_str.starts_with("structs/")
-        || path_str.starts_with("services/"))
-        && !exempt;
+    let exempt = path_str == "services/meltdown.rs" || path_str == "services/vendored/meltdown.rs" || path_str == "structs/vendored/leptos/wire.rs";
+    let banned = (path_str.starts_with("models/") || path_str.starts_with("routines/") || path_str.starts_with("structs/") || path_str.starts_with("services/")) && !exempt;
     if !banned {
         return;
     }

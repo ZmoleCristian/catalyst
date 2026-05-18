@@ -1,9 +1,15 @@
 use leptos::prelude::*;
 
-use crate::structs::icons::IconKind;
-use crate::structs::vendored::leptos::{IconSize, PageLayout, RouteName};
-use crate::views::components::DocsShell;
-use crate::views::vendored::components::{Icon, PageShell};
+use crate::{
+    structs::{
+        icons::IconKind,
+        vendored::leptos::{IconSize, PageLayout, RouteName},
+    },
+    views::{
+        components::DocsShell,
+        vendored::components::{Icon, PageShell},
+    },
+};
 
 #[component]
 pub fn WelcomePage() -> impl IntoView {

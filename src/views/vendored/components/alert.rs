@@ -3,12 +3,7 @@ use leptos::prelude::*;
 use crate::structs::vendored::leptos::AlertKind;
 
 #[component]
-pub fn Alert(
-    kind: AlertKind,
-    #[prop(default = false)] dismissible: bool,
-    #[prop(optional, into)] class: String,
-    children: ChildrenFn,
-) -> impl IntoView {
+pub fn Alert(kind: AlertKind, #[prop(default = false)] dismissible: bool, #[prop(optional, into)] class: String, children: ChildrenFn) -> impl IntoView {
     let dismissed = RwSignal::new(false);
     let children_stored = StoredValue::new(children);
 

@@ -43,15 +43,9 @@ fn group_int_str(digits: &str) -> String {
 }
 
 #[component]
-pub fn NumberCell(
-    value: f64,
-    #[prop(default = 2)] decimals: u8,
-    #[prop(default = true)] thousands: bool,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn NumberCell(value: f64, #[prop(default = 2)] decimals: u8, #[prop(default = true)] thousands: bool, #[prop(optional, into)] class: String) -> impl IntoView {
     let formatted = format_number(value, decimals, thousands);
     view! {
         <span class=format!("number {class}")>{formatted}</span>
     }
 }
-

@@ -1,15 +1,20 @@
-use leptos::prelude::*;
-use leptos::task::spawn_local;
+use leptos::{prelude::*, task::spawn_local};
 
-use crate::meltdown::MeltDown;
-use crate::structs::auth::RegisterInput;
-use crate::structs::vendored::leptos::{ButtonKind, PageLayout, RouteName};
-use crate::views::components::{AuthCard, AuthCardAlt};
-use crate::views::vendored::components::{AuthGuard, AuthGuardMode, Button, ErrorBanner, FormGroup, PageShell};
-use crate::views::vendored::leptos::data::auth::do_register;
-use crate::views::vendored::signals::nav::use_blocking_navigate;
-use crate::views::vendored::signals::session::use_session;
-use crate::views::vendored::signals::toast::use_toast;
+use crate::{
+    meltdown::MeltDown,
+    structs::{
+        auth::RegisterInput,
+        vendored::leptos::{ButtonKind, PageLayout, RouteName},
+    },
+    views::{
+        components::{AuthCard, AuthCardAlt},
+        vendored::{
+            components::{AuthGuard, AuthGuardMode, Button, ErrorBanner, FormGroup, PageShell},
+            leptos::data::auth::do_register,
+            signals::{nav::use_blocking_navigate, session::use_session, toast::use_toast},
+        },
+    },
+};
 
 #[component]
 pub fn RegisterPage() -> impl IntoView {

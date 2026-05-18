@@ -3,9 +3,7 @@ use leptos::prelude::*;
 use crate::views::vendored::signals::toast::{use_toast, ToastKind};
 
 #[component]
-pub fn ToastHost(
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn ToastHost(#[prop(optional, into)] class: String) -> impl IntoView {
     let toasts = use_toast();
     let list = toasts.list();
 

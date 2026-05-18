@@ -1,16 +1,9 @@
 use leptos::prelude::*;
 
-use crate::structs::vendored::leptos::DrawerSide;
-use crate::views::vendored::signals::url::use_query_dialog;
+use crate::{structs::vendored::leptos::DrawerSide, views::vendored::signals::url::use_query_dialog};
 
 #[component]
-pub fn Drawer(
-    name: &'static str,
-    side: DrawerSide,
-    title: String,
-    children: ChildrenFn,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn Drawer(name: &'static str, side: DrawerSide, title: String, children: ChildrenFn, #[prop(optional, into)] class: String) -> impl IntoView {
     let dialog = use_query_dialog(name);
     let visible = dialog.visible;
     let children_stored = StoredValue::new(children);

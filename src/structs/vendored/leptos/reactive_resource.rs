@@ -9,7 +9,8 @@ pub struct PolledResource<T: 'static + Send + Sync> {
     pub refetch_trigger: RwSignal<u32>,
 }
 
-impl<T: 'static + Send + Sync> Copy for PolledResource<T> {}
+impl<T: 'static + Send + Sync> Copy for PolledResource<T> {
+}
 
 impl<T: 'static + Send + Sync> Clone for PolledResource<T> {
     fn clone(&self) -> Self {
@@ -27,7 +28,8 @@ pub struct LiveResource<T: 'static + Send + Sync> {
     pub signal: ReactiveSignal<T>,
 }
 
-impl<T: 'static + Send + Sync> Copy for LiveResource<T> {}
+impl<T: 'static + Send + Sync> Copy for LiveResource<T> {
+}
 
 impl<T: 'static + Send + Sync> Clone for LiveResource<T> {
     fn clone(&self) -> Self {

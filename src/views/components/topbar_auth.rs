@@ -1,17 +1,24 @@
 use std::sync::Arc;
 
-use leptos::callback::Callback;
-use leptos::ev::MouseEvent;
-use leptos::prelude::*;
+use leptos::{callback::Callback, ev::MouseEvent, prelude::*};
 use leptos_router::components::A;
 
-use crate::structs::icons::IconKind;
-use crate::structs::vendored::leptos::{IconSize, RouteName, Theme};
-use crate::views::components::dark_mode_toggle::DarkModeToggle;
-use crate::views::components::user_menu::{UserMenuButton, UserMenuDivider, UserMenuHeader, UserMenuLink, UserMenuPanel, UserMenuRoot, UserMenuTrigger};
-use crate::views::vendored::components::icon::Icon;
-use crate::views::vendored::signals::session::use_session;
-use crate::views::vendored::signals::theme::use_theme;
+use crate::{
+    structs::{
+        icons::IconKind,
+        vendored::leptos::{IconSize, RouteName, Theme},
+    },
+    views::{
+        components::{
+            dark_mode_toggle::DarkModeToggle,
+            user_menu::{UserMenuButton, UserMenuDivider, UserMenuHeader, UserMenuLink, UserMenuPanel, UserMenuRoot, UserMenuTrigger},
+        },
+        vendored::{
+            components::icon::Icon,
+            signals::{session::use_session, theme::use_theme},
+        },
+    },
+};
 
 pub fn topbar_auth_actions() -> ChildrenFn {
     Arc::new(|| view! { <TopbarAuth/> }.into_any())

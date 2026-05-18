@@ -1,20 +1,20 @@
+use std::time::Duration;
+
 use axum::{
     async_trait,
     extract::FromRequestParts,
     http::{header::AUTHORIZATION, request::Parts},
 };
 
-use std::time::Duration;
-
 use crate::{
     cata_log,
     crank::Crank,
     meltdown::*,
     routines,
-    structs::{
-        vendored::auth::SessionContext,
-        vendored::UserRole,
-        vendored::middleware::guards::{AdminGuard, Referer, UserGuard},
+    structs::vendored::{
+        auth::SessionContext,
+        middleware::guards::{AdminGuard, Referer, UserGuard},
+        UserRole,
     },
     Ctx,
 };
@@ -61,9 +61,7 @@ async fn extract_session(parts: &Parts, ctx: &Ctx) -> Result<SessionContext, Mel
         .map(str::to_string)
         .ok_or_else(MeltDown::session_missing)?;
 
-    Crank::backoff(2, Duration::from_millis(50))
-        .run(|| routines::auth::resolve::run(ctx, &raw_token))
-        .await
+    Crank::backoff(2, Duration::from_millis(50)).run(|| routines::auth::resolve::run(ctx, &raw_token)).await
 }
 
 #[async_trait]

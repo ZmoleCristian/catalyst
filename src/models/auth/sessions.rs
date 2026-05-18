@@ -44,4 +44,3 @@ pub async fn delete_by_token(conn: &mut AsyncPgConnection, token: &str) -> Resul
         .map_err(|e| MeltDown::from(e).with_context("operation", "delete_session_by_token"))?;
     Ok(())
 }
-

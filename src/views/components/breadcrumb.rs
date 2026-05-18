@@ -4,10 +4,7 @@ use leptos_router::components::A;
 pub use crate::structs::vendored::leptos::BreadcrumbItem;
 
 #[component]
-pub fn Breadcrumb(
-    items: Vec<BreadcrumbItem>,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn Breadcrumb(items: Vec<BreadcrumbItem>, #[prop(optional, into)] class: String) -> impl IntoView {
     let last_idx = items.len().saturating_sub(1);
     view! {
         <nav class=format!("breadcrumb {class}") aria-label="breadcrumb">

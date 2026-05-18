@@ -1,6 +1,10 @@
-use crate::meltdown::*;
-use crate::structs::vendored::auth::SessionContext;
-use crate::structs::auth::{LoginInput, RegisterInput};
+use crate::{
+    meltdown::*,
+    structs::{
+        auth::{LoginInput, RegisterInput},
+        vendored::auth::SessionContext,
+    },
+};
 
 pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
     #[cfg(not(target_arch = "wasm32"))]
@@ -59,4 +63,3 @@ pub async fn do_logout() -> Result<(), MeltDown> {
         crate::views::vendored::leptos::vendored::api_client::post_unit("/api/auth/logout").await
     }
 }
-

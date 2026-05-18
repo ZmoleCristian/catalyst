@@ -3,18 +3,27 @@ use leptos::prelude::*;
 use leptos_router::components::A;
 use serde_json::json;
 
-use crate::structs::icons::IconKind;
-use crate::structs::vendored::leptos::{
-    AlertKind, BadgeColor, BoolVariant, BreadcrumbItem, Currency, DateFormat, DrawerSide, IconSize, PageLayout, RouteName, SkeletonVariant, StatusKind, StepItem, StepStatus, TabItem,
+use crate::{
+    structs::{
+        icons::IconKind,
+        vendored::{
+            leptos::{AlertKind, BadgeColor, BoolVariant, BreadcrumbItem, Currency, DateFormat, DrawerSide, IconSize, PageLayout, RouteName, SkeletonVariant, StatusKind, StepItem, StepStatus, TabItem},
+            validators::Validate,
+            views::forms_demo::ContactFormDemo,
+        },
+    },
+    views::{
+        components::{Breadcrumb, DarkModeToggle, DocsShell},
+        vendored::{
+            components::{
+                cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell},
+                Alert, AvatarCell, Card, CardTitle, ConfirmDialog, Drawer, EmptyState, FieldError, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, PageShell, Skeleton, StatusDot, Stepper, Tabs,
+                ValidatedInput,
+            },
+            signals::toast::use_toast,
+        },
+    },
 };
-use crate::structs::vendored::validators::Validate;
-use crate::structs::vendored::views::forms_demo::ContactFormDemo;
-use crate::views::vendored::components::cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell};
-use crate::views::components::{Breadcrumb, DarkModeToggle, DocsShell};
-use crate::views::vendored::components::{
-    Alert, AvatarCell, Card, CardTitle, ConfirmDialog, Drawer, EmptyState, FieldError, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, PageShell, Skeleton, StatusDot, Stepper, Tabs, ValidatedInput,
-};
-use crate::views::vendored::signals::toast::use_toast;
 
 #[component]
 pub fn UiKitPage() -> impl IntoView {

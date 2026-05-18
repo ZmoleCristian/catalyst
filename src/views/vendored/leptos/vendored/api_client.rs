@@ -1,8 +1,10 @@
 use gloo_net::http::Request;
 use serde::{de::DeserializeOwned, Serialize};
 
-use crate::meltdown::{MeltDown, MeltType};
-use crate::structs::vendored::leptos::WireError;
+use crate::{
+    meltdown::{MeltDown, MeltType},
+    structs::vendored::leptos::WireError,
+};
 
 async fn parse_or_envelope_error<T: DeserializeOwned>(resp: gloo_net::http::Response) -> Result<T, MeltDown> {
     if (200..300).contains(&resp.status()) {

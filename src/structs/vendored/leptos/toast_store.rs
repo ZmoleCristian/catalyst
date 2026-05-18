@@ -23,13 +23,7 @@ impl ToastStore {
     pub fn push(&self, kind: ToastKind, message: impl Into<String>) {
         let id = self.next_id.get();
         self.next_id.set(id + 1);
-        self.items.update(|v| {
-            v.push(Toast {
-                id,
-                kind,
-                message: message.into(),
-            })
-        });
+        self.items.update(|v| v.push(Toast { id, kind, message: message.into() }));
         #[cfg(target_arch = "wasm32")]
         {
             let store = *self;

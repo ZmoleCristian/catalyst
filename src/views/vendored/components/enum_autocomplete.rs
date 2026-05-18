@@ -3,26 +3,19 @@ use leptos::prelude::*;
 use crate::structs::vendored::enum_options::EnumOptions;
 
 #[component]
-pub fn EnumAutocomplete<E>(
-    value: RwSignal<Option<E>>,
-    #[prop(into)] id: String,
-    #[prop(into, default = String::from("Search…"))] placeholder: String,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView
+pub fn EnumAutocomplete<E>(value: RwSignal<Option<E>>, #[prop(into)] id: String, #[prop(into, default = String::from("Search…"))] placeholder: String, #[prop(optional, into)] class: String) -> impl IntoView
 where
     E: EnumOptions + Send + Sync,
 {
     let query = RwSignal::new(String::new());
     let open = RwSignal::new(false);
 
-    Effect::new(move |_| {
-        match value.get() {
-            Some(v) => match open.get_untracked() {
-                false => query.set(label_of::<E>(&v).to_string()),
-                true => {},
-            },
-            None => {},
-        }
+    Effect::new(move |_| match value.get() {
+        Some(v) => match open.get_untracked() {
+            false => query.set(label_of::<E>(&v).to_string()),
+            true => {}
+        },
+        None => {}
     });
 
     let on_input = move |ev: leptos::ev::Event| {
@@ -77,8 +70,7 @@ where
     E: EnumOptions + Send + Sync,
 {
     let q = query.get().to_lowercase();
-    let filtered: Vec<&'static (E, &'static str, Option<&'static str>)> =
-        E::options().iter().filter(|(_, label, _)| q.is_empty() || label.to_lowercase().contains(&q)).collect();
+    let filtered: Vec<&'static (E, &'static str, Option<&'static str>)> = E::options().iter().filter(|(_, label, _)| q.is_empty() || label.to_lowercase().contains(&q)).collect();
 
     match filtered.is_empty() {
         true => view! { <div class="enum-autocomplete-empty">"No match"</div> }.into_any(),

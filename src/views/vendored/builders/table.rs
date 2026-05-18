@@ -1,15 +1,15 @@
-use std::future::Future;
-use std::sync::Arc;
+use std::{future::Future, sync::Arc};
 
 use leptos::prelude::*;
 
-pub use crate::structs::vendored::views::builders::{
-    CellAlign, Col, ColRender, RowClassFn, TableBuilder, TableFetcher,
+pub use crate::structs::vendored::views::builders::{CellAlign, Col, ColRender, RowClassFn, TableBuilder, TableFetcher};
+use crate::{
+    meltdown::MeltDown,
+    structs::vendored::{
+        derives::{EnumIter, SortFields},
+        list_query::{ListQuery, Page, Pagination, Sort, SortDir},
+    },
 };
-
-use crate::meltdown::MeltDown;
-use crate::structs::vendored::derives::{EnumIter, SortFields};
-use crate::structs::vendored::list_query::{ListQuery, Page, Pagination, Sort, SortDir};
 
 impl<T> Col<T>
 where
@@ -49,10 +49,7 @@ where
         Fut: Future<Output = Result<Page<T>, MeltDown>> + Send + 'static,
     {
         let arc_fetcher: TableFetcher<T, F> = Arc::new(move |q| Box::pin(fetcher(q)));
-        let default_sort = Sort::new(
-            <<T as SortFields>::Field as EnumIter>::ALL[0],
-            SortDir::Desc,
-        );
+        let default_sort = Sort::new(<<T as SortFields>::Field as EnumIter>::ALL[0], SortDir::Desc);
         let row_class: RowClassFn<T> = Arc::new(|_| String::new());
         Self {
             fetcher: arc_fetcher,
@@ -180,11 +177,7 @@ where
     }
 }
 
-fn header_cell<T: SortFields + Send + Sync + 'static>(
-    col: &Col<T>,
-    current: Sort<T>,
-    sort_rw: RwSignal<Sort<T>>,
-) -> AnyView {
+fn header_cell<T: SortFields + Send + Sync + 'static>(col: &Col<T>, current: Sort<T>, sort_rw: RwSignal<Sort<T>>) -> AnyView {
     let label = col.label.clone();
     let align = align_class(col.align);
     let header_class = format!("table-th {}", align);
@@ -221,11 +214,7 @@ fn header_cell<T: SortFields + Send + Sync + 'static>(
     }
 }
 
-fn body_row<T: SortFields>(
-    row: &T,
-    columns: &[Col<T>],
-    row_class: &RowClassFn<T>,
-) -> AnyView {
+fn body_row<T: SortFields>(row: &T, columns: &[Col<T>], row_class: &RowClassFn<T>) -> AnyView {
     let cls = (row_class)(row);
     let tr_class = format!("table-tr {}", cls);
     let cells = columns
@@ -247,4 +236,3 @@ fn align_class(a: CellAlign) -> &'static str {
         CellAlign::End => "table-align-end",
     }
 }
-

@@ -2,15 +2,16 @@
 
 Opaque bearer token auth. Dual transport: cookies for web, `Authorization: Bearer` for mobile/API. Single DB-backed source of truth.
 
-NOT JWT. Chosen explicitly over JWT because:
-- Revocation is instant (delete a row)
-- Mid-session permission changes propagate immediately
-- No refresh token choreography
-- No algorithm-confusion / key-rotation footguns
-- Claim staleness isn't a problem
-- Token payload isn't base64-visible to the client
+NOT JWT. Chosen explicitly because:
 
-## DB Table
+- Revocation is instant (delete a row).
+- Mid-session permission changes propagate immediately.
+- No refresh token choreography.
+- No algorithm-confusion / key-rotation footguns.
+- Claim staleness isn't a problem.
+- Token payload isn't base64-visible to the client.
+
+## DB table
 
 ```sql
 CREATE TABLE sessions (
@@ -30,111 +31,90 @@ CREATE INDEX sessions_user_id_idx ON sessions (user_id);
 CREATE INDEX sessions_expires_at_idx ON sessions (expires_at) WHERE NOT revoked;
 ```
 
-Token shape: `cb_<32 random base58 chars>` (or similar). The raw token is shown to the client once at creation. Only the SHA-256 hash is persisted.
+Token shape: `cb_<32 random base58 chars>`. Raw token shown to client once at creation. Only the SHA-256 hash is persisted.
 
-## Token Issuance Flow
+## Token issuance
 
-Flows call routines only. The login flow delegates credential verification and session
-creation to routines; it never touches models or services directly.
+Routines call models + services; routes call routines. The login route delegates credential check + session creation:
 
 ```rust
-
-pub async fn run(ctx: &Ctx, input: LoginInput) -> Result<LoginOutcome, MeltDown> {
+// routines/auth.rs
+pub async fn login(ctx: &Ctx, input: LoginInput) -> Result<LoginOutput, MeltDown> {
     ctx.require_anonymous()?;
 
-    let user = routines::users::find_by_credentials(ctx, &input.email, &input.password).await?;
-
-    let outcome = routines::sessions::create(ctx, &user, &input.meta).await?;
-
+    let user = find_user_by_credentials(ctx, &input.email, &input.password).await?;
+    let outcome = create_session(ctx, &user, &input.meta).await?;
     Ok(outcome)
 }
-```
 
-The routines handle the model + service calls:
-
-```rust
-// routines/users.rs
-pub async fn find_by_credentials(ctx: &Ctx, email: &str, password: &str) -> Result<User, MeltDown> {
-    let user = models::users::find_by_email(ctx.conn(), email).await?
+async fn find_user_by_credentials(ctx: &Ctx, email: &str, password: &str) -> Result<User, MeltDown> {
+    let user = models::users::find_by_email(&mut ctx.db().await?, email).await?
         .ok_or_else(MeltDown::auth_rejected)?;
-    if !services::crypto::verify_password(password, &user.password_hash)? {
+    if !services::vendored::crypto::verify_password(password, &user.password_hash)? {
         return Err(MeltDown::auth_rejected());
     }
     Ok(user)
 }
 
-// routines/sessions.rs
-pub async fn create(ctx: &Ctx, user: &User, meta: &RequestMeta) -> Result<LoginOutcome, MeltDown> {
-    let raw_token = services::crypto::generate_session_token();
-    let token_hash = services::crypto::sha256(&raw_token);
-    let expires_at = Utc::now() + Duration::from_days(30);
-    models::sessions::insert(ctx.conn(), &NewSession {
+async fn create_session(ctx: &Ctx, user: &User, meta: &RequestMeta) -> Result<LoginOutput, MeltDown> {
+    let raw_token = services::vendored::crypto::generate_session_token();
+    let token_hash = services::vendored::crypto::sha256(&raw_token);
+    let expires_at = Utc::now() + Duration::from_secs(cfg().auth.session_ttl_secs);
+    models::sessions::insert(&mut ctx.db().await?, &NewSession {
         user_id: user.id,
         token_hash,
         expires_at,
         user_agent: meta.user_agent.clone(),
         ip: meta.ip,
     }).await?;
-    Ok(LoginOutcome { token: raw_token, user: user.into_public(), expires_at })
+    Ok(LoginOutput { token: raw_token, user: user.into_public(), expires_at })
 }
 ```
 
-## Transport Integration
+## Transport integration
 
 ### Web (cookie)
 
-After login, transport sets an httpOnly secure cookie:
+After login, the route handler sets an httpOnly cookie:
 
 ```rust
-
-pub async fn login(State(ctx), Json(input)) -> Result<impl IntoResponse, MeltDown> {
-    let outcome = flows::auth::login::run(&ctx, input).await?;
-    let cookie = Cookie::build(("cb_session", outcome.token))
+// routes/http/auth.rs
+pub async fn login(ctx: Ctx, jar: CookieJar, Json(input): Json<LoginInput>) -> Result<impl IntoResponse, MeltDown> {
+    let outcome = crate::routines::auth::login(&ctx, input).await?;
+    let cookie = Cookie::build((cfg().auth.session_cookie_name, outcome.token.clone()))
         .http_only(true)
-        .secure(ctx.env == Env::Prod)
         .same_site(SameSite::Lax)
-        .max_age(outcome.expires_at - Utc::now())
+        .max_age((outcome.expires_at - Utc::now()).to_std()?)
         .path("/")
         .build();
-    Ok((jar.add(cookie), Json(UserPublic::from(outcome.user))))
+    Ok((jar.add(cookie), Json(SessionContext::from(outcome))))
 }
 ```
 
-### Mobile / API (Bearer)
+**Don't set `Secure` in dev** — Firefox/Chrome silently drop Secure cookies on `http://` origins. Set conditionally in prod via the env-aware `cfg()`.
 
-Both `/api/auth/login` and `/api/auth/register` return the same `AuthResponse` shape — register mints a session inline, so the client is logged in immediately after sign-up:
+### Mobile / API (bearer)
 
-```json
-{
-  "token": "cb_abc...",
-  "user": { "id": 1, "email": "u@x.com", "role": "Member" }
-}
-```
+Both `/api/auth/login` and `/api/auth/register` return `SessionContext` directly. Register mints a session inline so client is logged in immediately. `SessionContext.token` is `#[serde(skip_serializing, default)]` so the body never leaks the cookie token to JS.
 
-`AuthResponse { token, user }` is defined in `src/structs/auth/login.rs` and shared by both handlers. The login routine returns `LoginOutput { token, user, session }`; the register routine returns `RegisterOutput` with the same field set. Transport drops the internal `session` and serializes only `AuthResponse`. `SESSION_TTL_SECS` lives in `src/structs/auth/sessions.rs` and is shared between both routines.
-
-Client stores in Keychain / Keystore, sends on every request:
+Client stores token in Keychain / Keystore, sends on every request:
 
 ```
 Authorization: Bearer cb_abc...
 ```
 
-The frontend stores the bearer token via `frontend/src/persistence/auth_token.ts` (the only module that touches `localStorage` for this token). `frontend/src/api/fetch.ts::apiFetch` reads from it on every request and injects the `Authorization` header.
-
 ## Middleware
 
-Middleware loads the bearer token (if present) and constructs a `Ctx`. It does NOT enforce
-authorization — that is the flow's responsibility via `ctx.require_anonymous()` /
-`ctx.require_role(...)`.
+Middleware loads the token (if present) and constructs `Ctx`. Does NOT enforce authorization — that's the routine's job via `ctx.require_session()` / `ctx.require_role(...)`.
 
-- No token → anonymous `Ctx` (no session, no user).
-- Valid token → session-loaded `Ctx` with `ctx.session` populated.
-- Invalid / expired / revoked token → `MeltDown::session_invalid` / `session_expired` (hard
-  reject at the boundary — malformed credential is not an anonymous request).
+- No token → anonymous `Ctx`.
+- Valid token → session-loaded `Ctx`.
+- Invalid / expired / revoked token → **fall through to anonymous Ctx** (do NOT propagate `SessionInvalid`).
+
+The fall-through matters: if middleware propagates `MeltDown::session_invalid` for any leftover cookie, the user can't log back in (login itself returns 401 because the stale cookie poisons the request). Pattern: catch the resolve error, log `Debug`, attach anonymous Ctx.
 
 ```rust
-
-
+// routes/http/middleware/session_ctx.rs
 pub async fn session_ctx<B>(
     State(pool): State<PgPool>,
     mut req: Request<B>,
@@ -148,49 +128,44 @@ pub async fn session_ctx<B>(
         Some(t) => t,
     };
 
-    let token_hash = crypto::sha256(&raw_token);
-    let session = models::sessions::find_by_hash(&pool, &token_hash).await?
-        .ok_or_else(MeltDown::session_invalid)?;
-
-    if session.revoked {
-        return Err(MeltDown::session_invalid());
-    }
-    if session.expires_at < Utc::now() {
-        return Err(MeltDown::session_expired());
-    }
-
-    models::sessions::touch(&pool, session.id).await.ok();
-
-    let user = models::users::find(&pool, session.user_id).await?
-        .ok_or_else(MeltDown::session_invalid)?;
-
-    req.extensions_mut().insert(Ctx::authenticated(pool, Session { id: session.id, user }));
+    let ctx = match crate::services::vendored::session_hooks::resolve(pool.clone(), &raw_token).await {
+        Ok(session_ctx) => session_ctx,
+        Err(e) => {
+            cata_log!(Debug, format!("stale session token: {}", e));
+            Ctx::anonymous(pool)
+        }
+    };
+    req.extensions_mut().insert(ctx);
     Ok(next.run(req).await)
 }
 ```
 
-Apply globally (not per-route). Every handler receives a `Ctx`; flows decide what auth is required.
+Apply globally (not per-route). Every handler receives `Ctx`; routines decide auth.
 
 `extract_token` checks:
-1. `Authorization: Bearer <token>` header
-2. `cb_session` cookie
 
-First match wins. Supports both transports uniformly.
+1. `Authorization: Bearer <token>` header.
+2. `cfg().auth.session_cookie_name` cookie.
+
+First match wins.
 
 ## Revocation
 
-### Single session
-
-Flows call a routine; the routine owns the model call:
+### Single session (logout)
 
 ```rust
-// inside flows/auth/logout.rs
-routines::sessions::revoke(ctx, ctx.session().id).await?;
+// routines/auth.rs
+pub async fn logout(ctx: &Ctx) -> Result<(), MeltDown> {
+    let session_id = ctx.require_session()?.id;
+    models::sessions::revoke(&mut ctx.db().await?, session_id).await?;
+    Ok(())
+}
 ```
 
-Transport clears the cookie:
+Route clears the cookie:
+
 ```rust
-let jar = jar.add(Cookie::build(("cb_session", ""))
+let jar = jar.add(Cookie::build((cfg().auth.session_cookie_name, ""))
     .max_age(Duration::ZERO)
     .path("/")
     .build());
@@ -198,81 +173,90 @@ let jar = jar.add(Cookie::build(("cb_session", ""))
 
 ### All sessions for a user
 
-```rust
-// inside a flow (e.g. flows/auth/revoke_all_sessions.rs)
-routines::sessions::revoke_all_for_user(ctx, user_id).await?;
-```
+Used on password change, lost device, role revocation:
 
-Use case: password changed, user reports device lost, role revoked.
+```rust
+// routines/auth.rs
+pub async fn revoke_all_for_user(ctx: &Ctx, user_id: i64) -> Result<(), MeltDown> {
+    ctx.require_admin()?;
+    models::sessions::revoke_all_for_user(&mut ctx.db().await?, user_id).await?;
+    Ok(())
+}
+```
 
 ### Auto-prune expired
 
-A Fuse runs periodically:
+A fuse runs periodically:
 
 ```rust
-Fuse::named("prune_expired_sessions")
-    .schedule(Schedule::every(Duration::from_hours(1)))
-    .run(flows::sessions::prune_expired::run)
+// routes/fuses/prune_expired_sessions.rs
+registry.add(
+    Fuse::named("prune_expired_sessions")
+        .schedule(Schedule::every(Duration::from_secs(3600)))
+        .run(crate::routines::sessions::prune_expired)
+);
 ```
 
 ```sql
 DELETE FROM sessions WHERE expires_at < NOW() - INTERVAL '7 days';
 ```
 
-Or just mark `revoked = true`; keep rows for audit. Policy decided per app.
+Or mark `revoked = true` and keep rows for audit. Policy per app.
 
-## Rotation (Optional)
+## Rotation
 
-Sliding expiration: on each request, extend `expires_at` if `last_seen_at` is older than threshold. Keeps active users logged in indefinitely, inactive ones time out.
+Sliding expiration: on each request, extend `expires_at` if `last_seen_at` is older than threshold. Keeps active users logged in; inactive ones time out.
 
-Rotation (new token issued): less important since tokens are opaque + DB-validated; no reason to rotate unless leaked. Compromised token gets revoked, not rotated.
+Token rotation (new token issued) is less important since tokens are opaque + DB-validated. Compromised token → revoke, not rotate.
 
-## WebSocket Auth
+## WebSocket auth
 
 Same middleware on WS upgrade:
 
 ```rust
-
 let app = Router::new()
-    .route("/ws", get(ws_upgrade_handler))
+    .route("/ws", get(crate::routes::ws::upgrade::handler))
     .layer(middleware::from_fn(session_ctx));
 ```
 
-Session attached to `WsSession.ctx`. Used by `Relay` subscription auth (`can_subscribe`).
+Session attached to `WsSession.ctx`. Used by Relay subscription auth (`can_subscribe`).
 
-## API Key Variant (future)
+## SSR session injection
 
-For programmatic / machine-to-machine access, a separate table (same shape as `sessions` but named `api_keys`, with `user_id` possibly null and `scopes` column) may be added. Same opaque token model, same SHA-256 hashing, same middleware pattern with a different table. Pending design.
+`main.rs`'s Leptos mount passes a per-request closure that reads `axum::http::request::Parts` from leptos context, parses the session cookie, resolves it, and `provide_context::<Ctx>(ctx_with_session)`. Wasm side reads `window.__cata_session` synchronously from a `<script>` tag emitted during SSR. Same session both render paths → no flash-of-unauthed, no hydration mismatch.
 
-## Anti-Patterns
+See `SPEC_LEPTOS.md` § "SSR session injection".
+
+## API key variant (future)
+
+For machine-to-machine access: separate table (same shape as `sessions`, named `api_keys`, with `user_id` possibly null and `scopes` column). Same opaque token model, same SHA-256 hashing, same middleware pattern with a different table. Pending design.
+
+## Anti-patterns
 
 **JWT:**
 Killed explicitly. Don't reintroduce.
 
 **Storing raw tokens in DB:**
-```sql
-
-CREATE TABLE sessions (token TEXT ...);
-```
-
-Always hash. If DB is compromised, plain tokens = account takeover. Hashed tokens = useless without the originals.
+Always hash. If DB is compromised, plain tokens = account takeover.
 
 **Token in URL:**
 ```
 GET /api/orders?token=cb_abc...
 ```
+Tokens leak via referrer, logs, analytics. Cookie or `Authorization` header only.
 
-Tokens leak via referrer headers, logs, analytics. Always in cookie or Authorization header.
+**`Secure` cookie over plain http://**:
+Browsers silently drop it. Set `Secure` only in prod (env-aware).
+
+**Propagating `SessionInvalid` from middleware:**
+Poisons every request, makes re-login impossible. Catch, log Debug, fall through to anonymous.
 
 **Over-long sessions:**
-30-day default. For high-risk apps, shorter. Don't issue 1-year sessions unless the threat model explicitly supports it.
+Default 7 days. For high-risk apps, shorter.
 
-**Regenerating token every request:**
-Unneeded noise. Tokens are opaque and validated against DB; no reason to rotate per request.
+## Related specs
 
-## Related Specs
-
-- `SPEC_MELTDOWN.md` — `SessionMissing`/`SessionExpired`/`SessionInvalid` variants
-- `SPEC_FLOWS.md` — login/logout flow shape
+- `SPEC_MELTDOWN.md` — `SessionMissing` / `SessionExpired` / `SessionInvalid` variants
 - `SPEC_RELAY.md` — WS auth reuses this middleware
-- `SPEC_CONFIG.md` — `SESSION_SIGNING_KEY` declared in `app.ron` env var spec
+- `SPEC_CONFIG.md` — `[auth].session_ttl_secs` + cookie name
+- `SPEC_LEPTOS.md` — SSR session injection wire shape

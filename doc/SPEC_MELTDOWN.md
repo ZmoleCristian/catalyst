@@ -1,29 +1,35 @@
 # SPEC_MELTDOWN
 
-Unified error type. Lives in `crate::meltdown`. Returned by flows, routines, models, and services — `Result<T, MeltDown>` everywhere in those layers. `IntoResponse` is implemented in `transport/http/` only; inner layers return `MeltDown` values and never touch HTTP concerns.
+Unified error type. Plumbing in `src/services/vendored/meltdown.rs`; app surface in `src/services/custom/meltdown.rs`. The split is the whole point — sync-overwriteable framework infrastructure vs user-owned voice & catalogue.
 
-## Shape
+## Two-file split
 
-Struct carrying a categorized kind + rich context.
-
-```rust
-pub struct MeltDown {
-    pub melt_type: MeltType,
-    pub details: String,
-    pub user_message: Option<String>,
-    pub context: Option<HashMap<String, String>>,
-    pub retry_after: Option<Duration>,
-    pub transient: bool,
-    #[source]
-    pub source: Option<Box<dyn std::error::Error + Send + Sync>>,
-}
+```
+src/services/
+├── vendored/meltdown.rs     ← framework plumbing, never edit
+│   - MeltDown struct
+│   - MeltType enum (core variants)
+│   - MeltKind sealed newtype
+│   - MeltMessageProvider trait
+│   - OnceLock<Box<dyn MeltMessageProvider>> slot
+│   - register_provider(Box<dyn MeltMessageProvider>)
+│   - From<*> impls (Diesel, IO, env, json, etc.) — all #[track_caller]
+│   - IntoResponse — single log site per failed request; serializes WireError
+│   - default_message() — bland generic strings only
+│
+└── custom/meltdown.rs       ← app surface, user-owned forever
+    - pub const KIND_*: MeltKind = MeltKind::declare("...");   (ONLY allowed place)
+    - impl MeltDown { #[track_caller] pub fn <kind_helper>() -> Self { ... } }
+    - pub struct AppProvider;
+    - impl MeltMessageProvider for AppProvider { ... }
 ```
 
-## `MeltType` Variants
+Plumbing changes when error infrastructure evolves — same for every app. Voice changes per app (which custom kinds exist, which constraint names map to which strings, what tone to use). Different cadences → different files → different ownership.
+
+## `MeltType` (core variants — framework-owned)
 
 ```rust
 pub enum MeltType {
-
     DatabaseConnection,
     DatabaseError,
     RecordNotFound,
@@ -32,82 +38,175 @@ pub enum MeltType {
     CheckViolation,
     NotNullViolation,
 
-
     AuthRejected,
     SessionExpired,
     SessionInvalid,
     SessionMissing,
     InsufficientPermissions,
 
-
-    ValidationFailed,
+    ValidationFailed { fields: BTreeMap<String, Vec<String>> },
     BadRequest,
-
 
     Unauthorized,
     Forbidden,
     NotFound,
+    Conflict,
+    UnprocessableEntity,
     MethodNotAllowed,
     TooManyRequests,
-
 
     FileNotFound,
     FilePermissionDenied,
     FileOperationFailed,
 
-
     SerializationFailed,
     DeserializationFailed,
     ConfigurationError,
     EnvironmentError,
-
-
     ExternalServiceError,
 
-
-    Unexpected(String),
+    Custom(MeltKind),
 }
 ```
 
-## HTTP Status Mapping
+Each core variant is HTTP-protocol-shaped (maps to a status code) or stdlib-shaped (env/IO). They're transport-layer concepts, not app-specific.
 
-| Variant | Status |
-|---------|--------|
-| `AuthRejected`, `SessionExpired`, `SessionInvalid`, `SessionMissing`, `Unauthorized` | 401 |
-| `InsufficientPermissions`, `Forbidden`, `FilePermissionDenied` | 403 |
-| `ValidationFailed` | 422 |
-| `BadRequest`, `CheckViolation`, `NotNullViolation` | 400 |
-| `NotFound`, `RecordNotFound`, `FileNotFound` | 404 |
-| `MethodNotAllowed` | 405 |
-| `UniqueViolation`, `ForeignKeyViolation` | 409 |
-| `TooManyRequests` | 429 |
-| `ExternalServiceError` | 503 |
-| Everything else | 500 |
+**`ValidationFailed { fields }` is the one payload-bearing variant.** Map is `field_name → Vec<error_string>` (BTreeMap for deterministic iteration). FE form layer reads the map directly into `<ValidatedInput>` widgets; no string parsing.
+
+Constructors:
+- `MeltDown::validation_failed(map)` — bulk multi-field.
+- `MeltDown::validation_failed_field(field, msg)` — single-field shortcut.
+
+Every other variant carries `details: String` (internal-only log breadcrumb) + `context: HashMap<String, String>` (typed metadata bag — constraint names, file ids, table names — used by AppProvider for routing).
+
+## `MeltKind` — sealed newtype (app extension slot)
+
+```rust
+// services/vendored/meltdown.rs
+pub struct MeltKind(&'static str);
+
+impl MeltKind {
+    pub const fn declare(s: &'static str) -> Self { Self(s) }
+    pub const fn as_str(&self) -> &'static str { self.0 }
+}
+```
+
+App declares kinds in ONE file:
+
+```rust
+// services/custom/meltdown.rs
+pub const PHONE_VERIFICATION_REQUIRED: MeltKind = MeltKind::declare("phone_verification_required");
+pub const DRAW_INDEX_OOB: MeltKind                = MeltKind::declare("draw_index_oob");
+pub const ARGON2_HASH: MeltKind                   = MeltKind::declare("argon2_hash");
+```
+
+**Compile-time guarantee:** `MeltType::Custom("inline")` is a type error — `Custom` takes `MeltKind`, not `&str`. Minting a kind requires the explicit `MeltKind::declare(...)` call, visible in diffs.
+
+**Build.rs guarantee (ERROR:28):** `MeltKind::declare(` is allowed ONLY in `src/services/custom/meltdown.rs`. Anywhere else → build panic. Forces catalogue locality.
+
+**Framework ships zero kinds.** Every app kind is app-declared. The framework prescribes nothing about what app-specific errors exist.
+
+Equality via the inner `&'static str`. Match arms compare against the consts:
+
+```rust
+MeltType::Custom(kind) if *kind == custom::meltdown::PHONE_VERIFICATION_REQUIRED => { ... }
+```
+
+## `MeltDown` struct
+
+```rust
+pub struct MeltDown {
+    pub melt_type: MeltType,
+    pub details: String,
+    pub inline_message: Option<String>,       // instance-level override (use sparingly)
+    pub context: HashMap<String, String>,
+    pub retry_after: Option<Duration>,
+    pub transient: bool,
+    pub origin: String,                       // file:line via #[track_caller]
+    pub chain: Vec<String>,                   // .context(msg) breadcrumbs
+    pub source: Option<Arc<dyn Error + Send + Sync>>,
+}
+```
+
+Constructors are all `#[track_caller]` — `origin` captures the user call site, not the framework file. `?` propagation hops appended to `chain` via `.context("looking up profile owner")`.
+
+## Three-layer message authority
+
+`MeltDown::user_message()` resolves through:
+
+1. **Instance override** — `MeltDown::new(...).with_inline_message("...")`. Use only when framework's `From<X>` impl knows something the provider can't (e.g. body parse error from JsonRejection).
+2. **App provider** — `AppProvider::user_message(&MeltDown) -> Option<String>`. The app voice.
+3. **Framework default** — `default_message()` in vendored. Bland generics only ("Invalid credentials.", not "Incorrect email or password.").
+
+```rust
+impl MeltDown {
+    pub fn user_message(&self) -> String {
+        if let Some(s) = &self.inline_message { return s.clone(); }
+        PROVIDER.get().and_then(|p| p.user_message(self)).unwrap_or_else(|| self.default_message())
+    }
+}
+```
+
+## `MeltMessageProvider` trait
+
+```rust
+pub trait MeltMessageProvider: Send + Sync {
+    fn user_message(&self, m: &MeltDown) -> Option<String>;
+}
+```
+
+Single method. Returns `Some(string)` to override; `None` to fall through to default.
+
+App-side impl example:
+
+```rust
+// services/custom/meltdown.rs
+pub struct AppProvider;
+
+impl MeltMessageProvider for AppProvider {
+    fn user_message(&self, m: &MeltDown) -> Option<String> {
+        match &m.melt_type {
+            MeltType::AuthRejected => Some("Incorrect email or password.".into()),
+            MeltType::SessionExpired => Some("Your session has expired. Please sign in again.".into()),
+
+            MeltType::Custom(kind) if *kind == PHONE_VERIFICATION_REQUIRED => {
+                Some("Phone verification required. Verify your number from your profile.".into())
+            }
+
+            MeltType::UniqueViolation => match m.context.get("constraint").map(String::as_str) {
+                Some("raffles_car_id_unique") => Some("This car already has a raffle.".into()),
+                Some("users_email_key")       => Some("Email is already registered.".into()),
+                _ => None,
+            }
+
+            _ => None,
+        }
+    }
+}
+```
+
+**Storage:** `static PROVIDER: OnceLock<Box<dyn MeltMessageProvider>>`. Set once via `register_provider()` from `services/vendored/bootstrap::ignite()`. Double-registration panics.
+
+**Locality (ERROR:29):** `impl MeltMessageProvider for` allowed ONLY in `src/services/custom/meltdown.rs`. One provider per app.
+
+**Registration check (ERROR:31):** build.rs verifies `register_provider(` exists in `src/services/vendored/bootstrap.rs` or `src/main.rs`. Missing → build fails (silent feature degradation prevented).
 
 ## Builder API
 
 ```rust
-
-MeltDown::new(MeltType::ValidationFailed, "email must not be empty")
-
-
 MeltDown::new(MeltType::RecordNotFound, "user")
-    .context("looking up profile owner")
-    .with_context("table", "users")
+    .context("looking up profile owner")           // breadcrumb (pushed to chain)
+    .with_context("table", "users")                 // typed kv for provider routing + JSON wire
     .with_context("id", user_id.to_string())
-    .with_source(diesel_err)
-    .with_user_message("That user was deleted.")
+    .with_source(diesel_err)                        // Arc<dyn Error>
+    .with_inline_message("That user was deleted.")  // skip provider, force this string
     .retry_after(Duration::from_secs(5))
     .mark_transient(true)
 ```
 
-## Breadcrumb (origin + chain)
+## Named constructors (vendored)
 
-Every constructor and every `From<*>` impl is `#[track_caller]` and captures `std::panic::Location::caller()` into a `pub origin: String` field. As an error bubbles upward, callers append context with `.context("looking up profile owner")` — that pushes onto a `pub chain: Vec<String>`. The combined `origin` + `chain` survives the error all the way to `IntoResponse`, where `self.log()` dumps the trail at `error` level just before serializing the body. Result: one log entry per request, with the constructor site and every `?`-propagation hop visible.
-
-`with_context(k, v)` attaches typed key/value pairs (still rendered in logs and the JSON wire body). `.context(msg)` is the breadcrumb-only form for the bubble path.
-
-## Named Constructors
+Core variant shortcuts:
 
 ```rust
 MeltDown::db_connection("could not acquire pool")
@@ -115,190 +214,144 @@ MeltDown::record_not_found("user")
 MeltDown::unique_violation("email")
 MeltDown::auth_rejected()
 MeltDown::session_expired()
-MeltDown::session_invalid(token_prefix)
+MeltDown::session_invalid()
 MeltDown::session_missing()
 MeltDown::insufficient_permissions()
-MeltDown::validation_failed("password too short")
+MeltDown::validation_failed(map)
+MeltDown::validation_failed_field("email", "Invalid format")
 MeltDown::bad_request("expected JSON body")
 MeltDown::too_many_requests(Duration::from_secs(60))
 ```
 
-## Classification Methods
+App-kind helpers live in `custom/meltdown.rs`:
 
 ```rust
 impl MeltDown {
-
-
-    pub fn is_transient(&self) -> bool;
-
-
-    pub fn category(&self) -> MeltCategory;
-
-
-    pub fn is(&self, t: MeltType) -> bool;
-}
-```
-
-**Default `is_transient()` mapping:**
-- `DatabaseConnection` → true
-- `ExternalServiceError` → true
-- `TooManyRequests` → true (respects `retry_after`)
-- Everything else → false
-
-Used by `Crank` retry combinator to classify errors. Crank is called from flows wrapping routine calls — never from services (which are single-shot) or transport (which calls flows directly):
-
-```rust
-// inside a flow
-let result = Crank::new(policy)
-    .classify(MeltDown::is_transient)
-    .run(|| routines::payments::attempt_charge(&ctx, &card, amount))
-    .await?;
-```
-
-## `From` Impls (conversion)
-
-```rust
-impl From<diesel::result::Error> for MeltDown { ... }
-impl From<std::io::Error> for MeltDown { ... }
-impl From<std::env::VarError> for MeltDown { ... }
-impl From<bcrypt::BcryptError> for MeltDown { ... }
-
-```
-
-**NOT present:**
-- `impl From<jsonwebtoken::errors::Error>` — JWT killed
-- `impl From<&str>` / `impl From<String>` — force explicit typing; no untyped funneling into `Unexpected`
-- `impl From<anyhow::Error>` — forces the user to opt into a specific variant
-
-## `IntoResponse` (HTTP)
-
-Lives in `transport/http/` only. Inner layers (flows, routines, models, services) return `MeltDown` values — they have no dependency on Axum response types.
-
-```rust
-impl IntoResponse for MeltDown {
-    fn into_response(self) -> Response {
-        let status = self.status_code();
-        let body = json!({
-            "error": {
-                "code": status.as_u16(),
-                "type": self.melt_type_str(),
-                "message": self.user_message(),
-                "context": self.context,
-            }
-        });
-
-        let mut response = (status, Json(body)).into_response();
-
-        if let Some(retry) = self.retry_after {
-            response.headers_mut().insert(
-                "Retry-After",
-                retry.as_secs().to_string().parse().unwrap(),
-            );
-        }
-
-        response
+    #[track_caller]
+    pub fn phone_verification_required() -> Self {
+        MeltDown::new(MeltType::Custom(PHONE_VERIFICATION_REQUIRED), "phone unverified")
     }
 }
 ```
 
-Response envelope is always:
+## HTTP status mapping
+
+| Variant | Status |
+|---|---|
+| `AuthRejected`, `SessionExpired`, `SessionInvalid`, `SessionMissing`, `Unauthorized` | 401 |
+| `InsufficientPermissions`, `Forbidden`, `FilePermissionDenied` | 403 |
+| `ValidationFailed`, `UnprocessableEntity` | 422 |
+| `BadRequest`, `CheckViolation`, `NotNullViolation` | 400 |
+| `NotFound`, `RecordNotFound`, `FileNotFound` | 404 |
+| `MethodNotAllowed` | 405 |
+| `UniqueViolation`, `ForeignKeyViolation`, `Conflict` | 409 |
+| `TooManyRequests` | 429 |
+| `ExternalServiceError` | 503 |
+| everything else (incl. `Custom`) | 500 |
+
+`Custom(kind)` default = 500. Per-kind status overrides hang off `context["http_status"]` if needed.
+
+## Classification
+
+```rust
+pub fn is_transient(&self) -> bool;   // true: DatabaseConnection, ExternalServiceError, TooManyRequests
+pub fn is_permanent(&self) -> bool;   // true: validation, auth, not-found, conflict, serialization, config
+pub fn category(&self) -> MeltCategory;
+```
+
+Used by `Crank` to decide retry. Default `Crank` classifier is `|e: &MeltDown| !e.is_permanent()`.
+
+## Wire format — `WireError`
+
+`services/vendored/meltdown.rs::IntoResponse for MeltDown` serializes:
+
+```rust
+pub struct WireError {
+    pub code: u16,
+    pub kind: String,        // "ValidationFailed" or "Custom:<kind_str>"
+    pub message: String,     // resolved via 3-layer chain
+    pub fields: BTreeMap<String, Vec<String>>,
+    pub retry_after_secs: u32,
+    pub context: BTreeMap<String, String>,
+}
+```
+
+Sentinel-based: empty map = absent, `0` = absent. `serde(skip_serializing_if)` keeps wire payload tight; `default` makes deserialize tolerant. **No `Option<T>` on wire fields** (TYPE:26 consistency).
+
+JSON example:
 
 ```json
 {
-  "error": {
-    "code": 422,
-    "type": "ValidationFailed",
-    "message": "Email must not be empty.",
-    "context": { "field": "email" }
+  "code": 422,
+  "kind": "ValidationFailed",
+  "message": "Please fix the highlighted fields.",
+  "fields": {
+    "email": ["Required", "Must be a valid email"]
   }
 }
 ```
 
-### Public vs internal split (binding)
+Custom kinds:
 
-`MeltDown` carries two distinct strings:
-
-- `details: String` — internal-only. Goes into `log_message()`, never crosses the wire. Use it for diagnostic context: `MeltDown::validation_failed("user lookup row mapper expected 1 column, got 3")`.
-- `user_message: Option<String>` (with per-variant `default_user_message()` fallback) — what `IntoResponse` serializes as `error.message`. Safe to display to end-users; redact PII or stack-trace-shaped detail here.
-
-When the default per-variant message is too leaky for a given call site, override it: `MeltDown::new(MeltType::DatabaseError, "select users where email=...").with_user_message("We couldn't process that.")`. The internal `details` still gets logged; the user sees the generic message.
-
-### Frontend consumption
-
-The frontend's `apiFetch` wrapper (`frontend/src/api/fetch.ts`) parses the envelope and **unwraps it**: callers receive `error: MeltDownError | null` directly, not `error: MeltDownResponse`. So pages render `error.message` (single dot), not `error.error.message`. Only `apiFetch` may fabricate FE-side strings (`'Network error'`, `'Request aborted'`) — and only for true transport failures where no envelope arrived. Every other user-facing error string in the FE comes from the BE byte-for-byte. The `Governor.ApiHardcodedMessage` rule enforces this outside `fetch.ts`.
-
-## Logging
-
-**MeltDown does NOT log itself.** Logging is a middleware concern.
-
-A tower middleware in `transport/http/` inspects response status:
-- 4xx → log at `warn` level with the MeltDown body
-- 5xx → log at `error` level with the MeltDown body + source chain
-
-This prevents double-logging (previous implementation logged inside `into_response` AND inside `From<MeltDown> for ApiError`).
-
-## TS Codegen
-
-Blast emits `frontend/src/generated/types/meltdown.ts` — a const enum matching `MeltType` variants so FE can match on type:
-
-```ts
-export const MeltType = {
-  DatabaseConnection: "DatabaseConnection",
-  ValidationFailed: "ValidationFailed",
-  UniqueViolation: "UniqueViolation",
-
-} as const;
-export type MeltType = (typeof MeltType)[keyof typeof MeltType];
-
-export type MeltDownResponse = {
-  error: {
-    code: number;
-    type: MeltType;
-    message: string;
-    context?: Record<string, string>;
-  };
-};
-```
-
-Used in FE composables:
-
-```ts
-const { error } = await api.users.create(input);
-if (error?.error.type === MeltType.UniqueViolation) {
-  if (error.error.context?.field === "email") {  }
+```json
+{
+  "code": 500,
+  "kind": "Custom:phone_verification_required",
+  "message": "Phone verification required. Verify your number from your profile."
 }
 ```
 
-Regenerated every time `MeltType` changes in Rust. Never hand-maintained.
+`structs/vendored/leptos/wire.rs` holds the `WireError` type + `WireError::into_meltdown()` for symmetric decoding on the wasm side. Unknown `Custom:<x>` kinds get `Box::leak`'d to obtain `&'static str` for the `MeltKind` reconstruction — small permanent allocation per unique unknown kind, negligible.
 
-## Anti-Patterns
+## Single error surface
 
-- **Stuffing anything into `Unexpected`** — every `Unexpected(...)` is a TODO for "this error should have a variant." Use it as a forcing function to add specific variants, not a dumping ground.
-- **Custom per-flow error enums** — no. One app-wide `MeltDown`. Let `#[from]` conversions bridge external error types. Keeps the response surface uniform.
-- **Logging inside `MeltDown`** — no. Middleware logs.
-- **Hand-writing MeltDown at FE** — no. FE imports the generated TS enum.
-- **Adding HTMX/template variants** — no. HTMX was killed. If a future render path needs a variant, add it deliberately.
+`MeltDown::IntoResponse` is the ONE place that logs per failed HTTP request. Tower middleware wraps the request in a span carrying request id, route, method, etc. The error log line inherits all of that.
 
-## Migration From Current `src/meltdown.rs`
+Layers below transport (services, models, routines) propagate via `?` ONLY. No `cata_log!`, no `.log()`. Views render errors via `<ErrorBanner>` / toasts — `LOG:27` panics on log calls inside `src/views/`.
 
-Current file has stale variants. Cleanup on next touch:
+**ERROR:30 boundary:** `.user_message()` is allowed in `src/routes/`, `src/views/`, `src/services/custom/meltdown.rs` (provider self-routing), `tests/`. Banned in `src/models/`, `src/routines/`, `src/services/vendored/`, `src/structs/`. Lower layers don't render for humans.
 
-- Drop `ExpiredToken` (duplicate of `TokenExpired`)
-- Drop `InvalidToken`, `MissingToken`, `TokenExpired` → rename to `SessionInvalid`, `SessionMissing`, `SessionExpired`
-- Drop `InvalidCredentials` → rename to `AuthRejected`
-- Drop `InvalidInput`, `MissingField` → use `ValidationFailed` with context
-- Drop `Unknown` → rename to `Unexpected(String)`
-- Drop `TemplateRenderFailed` (HTMX/Tera fossil)
-- Drop `From<&str>`, `From<String>`, `From<jsonwebtoken::errors::Error>` impls
-- Drop `.log()` call inside `IntoResponse` (move to tower middleware)
-- Add `TooManyRequests` variant
-- Add `retry_after: Option<Duration>` field
-- Add `transient: bool` field + `is_transient()`, `category()`, `is()` methods
-- Emit `frontend/src/generated/types/meltdown.ts` from Blast
+## Build.rs enforcement (ERROR:28–32)
 
-## Related Specs
+| Lint | Rule |
+|---|---|
+| `ERROR:28` | `MeltKind::declare(` only in `src/services/custom/meltdown.rs` (plus vendored decl path + WireError decoder for runtime unknown kinds) |
+| `ERROR:29` | `impl MeltMessageProvider for` only in `src/services/custom/meltdown.rs` |
+| `ERROR:30` | `.user_message()` only in transport/views surfaces |
+| `ERROR:31` | `register_provider(` must appear in bootstrap or main |
+| `ERROR:32` | `MeltType::Custom("inline")` regex defence-in-depth (sealed newtype catches it at compile time, this is belt-and-braces) |
 
-- `SPEC_CRANK.md` — retry classifier uses `MeltDown::is_transient()`
-- `SPEC_SESSIONS.md` — auth variants used by session middleware
-- `SPEC_FRONTEND.md` — FE consumes the TS enum
-- `SPEC_ARCHITECTURE.md` — where MeltDown lives in the stack
+## `From` impls (framework-owned)
+
+```rust
+impl From<diesel::result::Error> for MeltDown;
+impl From<diesel::ConnectionError> for MeltDown;
+impl From<std::io::Error> for MeltDown;
+impl From<std::env::VarError> for MeltDown;
+impl From<axum::extract::rejection::JsonRejection> for MeltDown;
+impl From<bcrypt::BcryptError> for MeltDown;
+// ... all #[track_caller]
+```
+
+`From<DieselError>` populates `context["constraint"]`, `context["table"]`, `context["column"]` so AppProvider can route to user-facing strings.
+
+**NOT present:**
+- `From<&str>` / `From<String>` — force explicit typing.
+- `From<anyhow::Error>` — force opt-in to a specific variant.
+
+## Anti-patterns
+
+- **Stuffing into `Custom`** without declaring a `KIND_*` const → ERROR:28 panic.
+- **Inline `MeltType::Custom("foo")`** → won't compile (sealed newtype); ERROR:32 catches regression if newtype ever drops.
+- **`impl MeltMessageProvider for X` outside `custom/meltdown.rs`** → ERROR:29 panic.
+- **`.user_message()` in a routine/model** → ERROR:30 panic.
+- **Custom per-flow error enums** — one app-wide `MeltDown`. Bridge external errors via `From<X>` impls.
+- **Logging inside `into_response`** — handled by the single-surface contract; don't double-log.
+
+## Related specs
+
+- `SPEC_ARCHITECTURE.md` — layer rules, surface boundary
+- `SPEC_LOGGING.md` — `cata_log!` + tower span + single-surface log site
+- `SPEC_SESSIONS.md` — `Session*` variants used by middleware
+- `SPEC_CRANK.md` — `is_transient()` / `is_permanent()` consumed by retry classifier
+- `SPEC_VALIDATORS.md` — `ValidationFailed { fields }` payload shape

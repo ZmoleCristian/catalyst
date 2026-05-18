@@ -40,4 +40,3 @@ pub fn DurationCell(ms: i64, #[prop(optional, into)] class: String) -> impl Into
         <span class=format!("duration {class}")>{text}</span>
     }
 }
-

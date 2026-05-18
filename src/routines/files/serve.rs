@@ -1,10 +1,4 @@
-use crate::{
-    meltdown::*,
-    models::files::files as files_model,
-    services::vendored::storage,
-    structs::vendored::files::ServeOutput,
-    Ctx,
-};
+use crate::{meltdown::*, models::files::files as files_model, services::vendored::storage, structs::vendored::files::ServeOutput, Ctx};
 
 pub async fn run(ctx: &Ctx, file_id: i64) -> Result<ServeOutput, MeltDown> {
     let mut conn = ctx.conn().await?;

@@ -1,8 +1,11 @@
 use crate::{
-    cata_log,
     bootstrap::cfg,
+    cata_log,
     meltdown::*,
-    models::{users, auth::{sessions, users as auth_users}},
+    models::{
+        auth::{sessions, users as auth_users},
+        users,
+    },
     services::vendored::{crypto, time},
     structs::{
         auth::{RegisterInput, RegisterOutput},

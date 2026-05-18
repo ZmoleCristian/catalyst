@@ -1,4 +1,10 @@
-use axum::{body::{to_bytes, Body}, extract::rejection::JsonRejection, http::{Request, StatusCode}, routing::post, Json, Router};
+use axum::{
+    body::{to_bytes, Body},
+    extract::rejection::JsonRejection,
+    http::{Request, StatusCode},
+    routing::post,
+    Json, Router,
+};
 use catalyst::meltdown::MeltDown;
 use serde::Deserialize;
 use serde_json::Value;

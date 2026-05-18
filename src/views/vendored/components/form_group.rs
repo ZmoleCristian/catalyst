@@ -1,13 +1,7 @@
 use leptos::prelude::*;
 
 #[component]
-pub fn FormGroup(
-    label: String,
-    #[prop(default = String::new())] for_id: String,
-    #[prop(into, default = String::new())] error: String,
-    #[prop(optional, into)] class: String,
-    children: ChildrenFn,
-) -> impl IntoView {
+pub fn FormGroup(label: String, #[prop(default = String::new())] for_id: String, #[prop(into, default = String::new())] error: String, #[prop(optional, into)] class: String, children: ChildrenFn) -> impl IntoView {
     let label_stored = StoredValue::new(label);
     let for_id_stored = StoredValue::new(for_id);
     let error_stored = StoredValue::new(error);

@@ -7,12 +7,12 @@ pub mod crypto;
 pub mod ctx;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod email;
-pub mod log;
-pub mod meltdown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod external_http;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod file_processor;
+pub mod log;
+pub mod meltdown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod rate_limit;
 #[cfg(not(target_arch = "wasm32"))]

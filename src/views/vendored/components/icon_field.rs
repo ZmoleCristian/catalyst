@@ -1,16 +1,12 @@
 use leptos::prelude::*;
 
-use crate::structs::vendored::leptos::IconSize;
-use crate::views::vendored::components::icon::{Icon, Iconic};
+use crate::{
+    structs::vendored::leptos::IconSize,
+    views::vendored::components::icon::{Icon, Iconic},
+};
 
 #[component]
-pub fn IconField<I>(
-    icon: I,
-    #[prop(into)] label: String,
-    #[prop(into)] is_empty: Signal<bool>,
-    #[prop(optional, into)] class: String,
-    children: Children,
-) -> impl IntoView
+pub fn IconField<I>(icon: I, #[prop(into)] label: String, #[prop(into)] is_empty: Signal<bool>, #[prop(optional, into)] class: String, children: Children) -> impl IntoView
 where
     I: Iconic + Send + Sync,
 {

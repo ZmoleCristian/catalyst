@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use axum::{
     extract::{Request, State},
     http::header::{AUTHORIZATION, COOKIE},
@@ -5,9 +7,7 @@ use axum::{
     response::Response,
 };
 
-use std::time::Duration;
-
-use crate::{cata_log, bootstrap::cfg, crank::Crank, meltdown::*, routines, Ctx};
+use crate::{bootstrap::cfg, cata_log, crank::Crank, meltdown::*, routines, Ctx};
 
 fn extract_bearer(request: &Request) -> Option<String> {
     let value = request.headers().get(AUTHORIZATION)?;
@@ -61,10 +61,7 @@ fn extract_token(request: &Request) -> Option<String> {
 pub async fn request_ctx_middleware(State(ctx): State<Ctx>, mut request: Request, next: Next) -> Result<Response, MeltDown> {
     let request_ctx = match extract_token(&request) {
         None => ctx.clone(),
-        Some(raw_token) => match Crank::backoff(2, Duration::from_millis(50))
-            .run(|| routines::auth::resolve::run(&ctx, &raw_token))
-            .await
-        {
+        Some(raw_token) => match Crank::backoff(2, Duration::from_millis(50)).run(|| routines::auth::resolve::run(&ctx, &raw_token)).await {
             Ok(session_ctx) => {
                 let span = tracing::Span::current();
                 span.record("user_id", session_ctx.user_id);

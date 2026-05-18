@@ -4,11 +4,7 @@ use leptos::prelude::*;
 use crate::views::vendored::signals::toast;
 
 #[component]
-pub fn Permalink(
-    #[prop(into)] to: String,
-    #[prop(into, default = "Copy link".to_string())] label: String,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn Permalink(#[prop(into)] to: String, #[prop(into, default = "Copy link".to_string())] label: String, #[prop(optional, into)] class: String) -> impl IntoView {
     #[cfg(target_arch = "wasm32")]
     let on_click = {
         let to = to.clone();

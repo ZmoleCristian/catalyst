@@ -29,12 +29,16 @@ style/
 Per-component scoped styles live alongside their `.rs` files:
 
 ```
-src/views/components/vendored/
+src/views/vendored/components/
 ├── page_shell.rs
 ├── page_shell.module.scss   <-- stylance hashes the classnames
 ├── error_banner.module.scss
 └── toast_host.module.scss
 ```
+
+App-owned per-component styles live alongside `src/views/custom/components/<name>.rs` with sibling `.module.scss`.
+
+Most framework components now emit plain class hooks (`class="cata-card"`) consumed by an app-owned `style/cata.scss` — the per-component stylance pattern is reserved for components where the visual is genuinely encapsulated (PageShell, ToastHost, ErrorBanner, modals).
 
 Stylance scans for `.module.scss` files at build time. The `import_crate_style!` proc-macro emits typed `&'static str` constants for each class (e.g. `style::shell` → `"shell-7d12abf"`), and the `stylance` CLI bundles transformed SCSS files into `style/generated/` where `_index.scss` `@use`s every module.
 
@@ -111,13 +115,13 @@ Root font scales 14px → 32px based on viewport width. Everything downstream in
 `PageShell`, `ErrorBanner`, and `ToastHost` ship using `import_crate_style!`. The macro reads the SCSS module at compile time and exposes one `&'static str` per CSS class as a module-level identifier (lowercase, snake_case to match the CSS class name).
 
 ```rust
-// src/views/components/vendored/page_shell.rs
+// src/views/vendored/components/page_shell.rs
 use leptos::prelude::*;
 use stylance::import_crate_style;
 
-use crate::structs::leptos::PageLayout;
+use crate::structs::vendored::leptos::PageLayout;
 
-import_crate_style!(style, "src/views/components/vendored/page_shell.module.scss");
+import_crate_style!(style, "src/views/vendored/components/page_shell.module.scss");
 
 #[component]
 pub fn PageShell(layout: PageLayout, children: Children) -> impl IntoView {
@@ -130,7 +134,7 @@ pub fn PageShell(layout: PageLayout, children: Children) -> impl IntoView {
 ```
 
 ```scss
-// src/views/components/vendored/page_shell.module.scss
+// src/views/vendored/components/page_shell.module.scss
 .shell {
     display: flex;
     flex-direction: column;
@@ -327,5 +331,5 @@ Per-component `.module.scss` files may override `font-size` on form controls but
 
 ## Related specs
 
-- `SPEC_LEPTOS.md` — Leptos UI integration
-- `blast/doc/SPEC_GOVERNOR.md` — DELETED. Replaced by `LEPTOS:*` family in canonical's `build.rs`.
+- `SPEC_LEPTOS.md` — Leptos UI integration; lint family
+- `SPEC_ARCHITECTURE.md` — `views/` layer rules; bucket split

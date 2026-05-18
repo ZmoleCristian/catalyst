@@ -25,11 +25,7 @@ where
     }
 
     pub fn ignore(mut self, fields: &str) -> Self {
-        self.ignore = fields
-            .split(|c: char| c.is_whitespace() || c == ',')
-            .filter(|s| !s.is_empty())
-            .map(String::from)
-            .collect();
+        self.ignore = fields.split(|c: char| c.is_whitespace() || c == ',').filter(|s| !s.is_empty()).map(String::from).collect();
         self
     }
 
@@ -73,10 +69,7 @@ where
         let template = self.item_template.clone();
         let ignore = self.ignore.clone();
 
-        let item_views: Vec<AnyView> = rows
-            .into_iter()
-            .map(|row| render_item(row, item_class.clone(), template.clone(), &ignore))
-            .collect();
+        let item_views: Vec<AnyView> = rows.into_iter().map(|row| render_item(row, item_class.clone(), template.clone(), &ignore)).collect();
 
         match self.list_type {
             ListType::Unordered => view! {
@@ -141,4 +134,3 @@ fn merge_class(base: &str, extra: Option<&str>) -> String {
         None => base.to_string(),
     }
 }
-

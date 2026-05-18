@@ -8,7 +8,7 @@ use diesel_async::{
 
 use crate::{
     meltdown::*,
-    structs::{vendored::UserRole, vendored::auth::SessionContext, vendored::ws::Registry},
+    structs::vendored::{auth::SessionContext, ws::Registry, UserRole},
 };
 
 pub type CtxPool = Pool<AsyncPgConnection>;
@@ -23,7 +23,12 @@ pub struct Ctx {
 
 impl Ctx {
     pub fn anonymous(pool: CtxPool) -> Self {
-        Self { pool, session: None, request_id: None, relay: None }
+        Self {
+            pool,
+            session: None,
+            request_id: None,
+            relay: None,
+        }
     }
 
     pub fn system(pool: CtxPool) -> Self {

@@ -1,5 +1,4 @@
-use crate::meltdown::MeltDown;
-use crate::structs::vendored::validators::Rule;
+use crate::{meltdown::MeltDown, structs::vendored::validators::Rule};
 
 pub trait Validate {
     fn check(&self) -> Result<(), MeltDown>;

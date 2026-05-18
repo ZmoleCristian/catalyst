@@ -1,13 +1,14 @@
-use std::collections::HashMap;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-use std::str::FromStr;
-use std::sync::{Mutex, OnceLock};
+use std::{
+    collections::HashMap,
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
+    str::FromStr,
+    sync::{Mutex, OnceLock},
+};
 
 use regex::Regex;
 use uuid::Uuid;
 
-use crate::cata_log;
-use crate::meltdown::MeltDown;
+use crate::{cata_log, meltdown::MeltDown};
 
 #[derive(Debug, Clone, Copy)]
 pub struct CheckFailure(pub &'static str);

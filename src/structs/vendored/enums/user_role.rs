@@ -1,5 +1,3 @@
-use serde::{Deserialize, Serialize};
-
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::Write;
 
@@ -13,6 +11,7 @@ use diesel::expression::AsExpression;
 use diesel::pg::Pg;
 #[cfg(not(target_arch = "wasm32"))]
 use diesel::serialize::{self, IsNull, Output, ToSql};
+use serde::{Deserialize, Serialize};
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::database::schema::sql_types::UserRole as UserRoleSqlType;
@@ -63,10 +62,7 @@ impl ToSql<UserRoleSqlType, Pg> for UserRole {
 }
 
 impl UserRole {
-    pub const OPTIONS: &'static [(UserRole, &'static str, Option<&'static str>)] = &[
-        (UserRole::Admin, "Admin", None),
-        (UserRole::Member, "Member", None),
-    ];
+    pub const OPTIONS: &'static [(UserRole, &'static str, Option<&'static str>)] = &[(UserRole::Admin, "Admin", None), (UserRole::Member, "Member", None)];
 }
 
 impl crate::structs::vendored::enum_options::EnumOptions for UserRole {

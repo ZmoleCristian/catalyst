@@ -1,12 +1,12 @@
 # SPEC_LOGGING
 
-Structured logging for Catalyst apps. Two layers: a thin macro + `#[track_caller]` wrapper fns over `tracing`, and a `tower_http::TraceLayer` for per-request spans. See `src/cata_log.rs` for the authoritative implementation.
+Structured logging. Two layers: `cata_log!` macro + `#[track_caller]` wrappers over `tracing`, and `tower_http::TraceLayer` for per-request spans.
 
-`build.rs` lint `LOG:27` bans every `cata_log!`, `MeltDown::log()`, and direct `tracing::*` call inside `src/views/`. Views render errors via `<ErrorBanner>` / `toasts.error(err.user_message())` / status badges; logging belongs at the surface (transport / fuses / explicit spawn site) so SSR + wasm don't double-count and user-facing copy doesn't leak into ops dashboards.
+Authoritative implementation: `src/services/vendored/log.rs`.
 
-## `cata_log!` Macro
+`build.rs LOG:27` bans every `cata_log!`, `.log()`, and direct `tracing::*` call inside `src/views/`. Views render errors via `<ErrorBanner>` / toasts. Logging belongs at the surface (transport / fuses / explicit spawn site) so SSR + wasm don't double-count and user-facing copy doesn't leak into ops dashboards.
 
-The primary logging interface. Five levels:
+## `cata_log!` macro
 
 ```rust
 cata_log!(Debug,   "schema_parser: parsed 12 tables");
@@ -16,11 +16,9 @@ cata_log!(Error,   format!("flow failed: {}", err));
 cata_log!(Trace,   "relay: tick");
 ```
 
-Each arm dispatches to a corresponding `#[track_caller]` wrapper function. The wrapper function reads `std::panic::Location::caller()` and attaches `src.file` and `src.line` as structured fields on the emitted `tracing` event. Result: structured log output always includes the user's call site, not the logger file.
+Five levels: Trace, Debug, Info, Warning, Error. Each arm dispatches to a `#[track_caller]` wrapper that reads `std::panic::Location::caller()` and attaches `src.file` + `src.line` as structured fields on the emitted `tracing` event. Structured log output always carries the user's call site, not the logger file.
 
-### `#[track_caller]` wrapper functions
-
-`src/cata_log.rs` exposes:
+### `#[track_caller]` wrappers
 
 ```rust
 pub fn log_debug(msg: impl AsRef<str>)
@@ -30,45 +28,43 @@ pub fn log_error(msg: impl AsRef<str>)
 pub fn log_trace(msg: impl AsRef<str>)
 ```
 
-Each is `#[track_caller]`. They should not be called directly from app code — use `cata_log!` so the macro expansion resolves `caller()` at the actual user call site.
+All `#[track_caller]`. Don't call directly — use `cata_log!` so the macro expansion resolves `caller()` at the actual user site.
 
-### Structured fields convention
-
-All `cata_log!` events emit two standard structured fields automatically:
+### Standard structured fields
 
 | Field | Source | Value |
-|-------|--------|-------|
+|---|---|---|
 | `src.file` | `Location::caller().file()` | relative source path |
 | `src.line` | `Location::caller().line()` | line number |
 
-App code may add extra fields by calling the `tracing` crate directly for cases that need richer context:
+App code may add extra fields by calling `tracing` directly:
 
 ```rust
-tracing::info!(user_id = ctx.session.user_id, order_id = id, "order created");
+tracing::info!(user_id = %ctx.session_user_id().unwrap_or(0), order_id = id, "order created");
 ```
 
-Use `cata_log!` for plain text messages. Use `tracing::*` macros directly when attaching typed structured fields.
+Use `cata_log!` for plain text. Use `tracing::*` directly when attaching typed structured fields.
 
-## Tower Trace Layer
+## Tower trace layer
 
-The Axum app installs `tower_http::trace::TraceLayer` on every request. `CatalystMakeSpan` (in `transport/http/middleware/trace.rs`) creates a `tracing::Span` per HTTP request containing:
+Axum installs `tower_http::trace::TraceLayer` on every request. The middleware lives at `src/routes/http/middleware/trace.rs` (or analogous — check actual path). Per-request `tracing::Span` carries:
 
 - `method`
 - `uri`
-- `status` (populated on response by `CatalystOnResponse`)
+- `status` (populated on response)
 - `latency_ms` (populated on response)
-- `request_id` — **only emitted in prod** (`cfg!(feature = "prod")`). Dev omits it to keep dev logs uncluttered.
+- `request_id` — emitted in prod only (configurable)
 
-Wired in `src/main.rs` via `ServiceBuilder`:
+Wired in `main.rs`:
 
 ```rust
 ServiceBuilder::new()
-    .layer(transport::http::middleware::trace::make_trace_layer())
+    .layer(crate::routes::http::middleware::trace::make_trace_layer())
 ```
 
-All `cata_log!` calls inside a request's async task are automatically associated with this span, so structured log backends (JSON, OTLP) can correlate them by request (in prod via `request_id`).
+All `cata_log!` calls inside a request's async task are automatically associated with this span, so structured log backends correlate via `request_id`.
 
-The error-handling middleware (`error_handler.rs`) emits the per-request access log line (`200 OK - 0ms` style) at the end of `next.run()`. **Method and URI are NOT in the message body** — the trace span already attaches them as fields, so duplicating them in the body produces noisy double-printed lines.
+The error-handling middleware emits the per-request access log line (`200 OK - 0ms` style) at the end of `next.run()`. **Method and URI are NOT in the message body** — the span already attaches them as fields. Duplicating in the body produces noisy double-printed lines.
 
 ## Boot order: dotenv before tracing
 
@@ -80,17 +76,17 @@ async fn main() {
     if let Err(e) = dotenv::dotenv() {
         eprintln!("Could not load .env file: {}", e);
     }
-    cata_log::init_tracing();
-    bootstrap(MIGRATIONS).await;
+    crate::services::vendored::log::init_tracing();
+    crate::services::vendored::bootstrap::ignite().await;
     // ...
 }
 ```
 
-`init_tracing` calls `EnvFilter::try_from_default_env()` which reads `RUST_LOG`/`LOG_LEVEL` from the process env. `dotenv::dotenv()` populates env vars from `.env` BUT does NOT override existing ones. If you call `init_tracing` first and then `dotenv` later, any values in `.env` are silently invisible to the filter — fallback default kicks in.
+`init_tracing` calls `EnvFilter::try_from_default_env()` which reads `RUST_LOG`/`LOG_LEVEL` from the process env. `dotenv::dotenv()` populates env vars from `.env` but does NOT override existing ones. If you init tracing first, `.env` values are invisible — fallback default kicks in.
 
-## Subscriber Init
+`bootstrap::ignite()` runs `dotenv` defensively too (idempotent), but `main.rs` should do it explicitly first so `init_tracing` sees the env.
 
-`src/main.rs` initializes the subscriber at startup:
+## Subscriber init
 
 ```rust
 tracing_subscriber::registry()
@@ -100,65 +96,53 @@ tracing_subscriber::registry()
     .init();
 ```
 
-### JSON formatter switch
+### JSON formatter
 
-In production, swap the `fmt::layer()` for JSON output:
+Production swaps the formatter for JSON:
 
 ```rust
 .with(tracing_subscriber::fmt::layer().json())
 ```
 
-Controlled via `LOG_FORMAT` env var (declared in `storage/blast/state/app.ron`). Blast scaffolds the conditional in `src/main.rs` when `blast new` generates the app. Two formats:
+Controlled by `LOG_FORMAT` env var (declared in `storage/blast/state/app.ron`):
 
 | `LOG_FORMAT` | Formatter | Output |
-|-------------|-----------|--------|
-| `text` (default) | `fmt::layer()` | Human-readable, colored |
-| `json` | `fmt::layer().json()` | Newline-delimited JSON for log aggregators |
+|---|---|---|
+| `text` (dev default) | `fmt::layer()` | Human-readable, colored |
+| `json` (prod default) | `fmt::layer().json()` | Newline-delimited JSON for aggregators |
 
-Dev default: `text`. Production default: `json`. Blueprint declares the env var with `EnvKind::Enum(&["text", "json"])`.
+Blast scaffolds the conditional in `src/main.rs` on `blast new`. App.ron declares the env var with `EnvKind::Enum(&["text", "json"])`.
 
-## Log Level
+## Log level
 
-Controlled via `LOG_LEVEL` env var (standard `tracing_subscriber` `EnvFilter`).
+Controlled via `LOG_LEVEL` env var (standard `tracing_subscriber::EnvFilter`).
 
-`LOG_LEVEL` is declared in `storage/blast/state/app.ron` as an enum env var with allowed values `["trace","debug","info","warn","error"]` and default `"info"`. At boot, `EnvFilter::try_from_default_env()` reads it. If unset or invalid, the fallback filter (`catalyst=debug,tower_http=debug,axum::rejection=trace`) applies.
+Declared in `storage/blast/state/app.ron` as an enum env var with allowed values `["trace","debug","info","warn","error"]` and default `"info"`. At boot, `EnvFilter::try_from_default_env()` reads it. If unset or invalid, the fallback filter applies.
 
-Fine-grained per-crate filtering (`RUST_LOG=catalyst=debug,tower_http=warn`) is also supported via the same `EnvFilter` mechanism.
+Fine-grained per-crate filtering (`RUST_LOG=catalyst=debug,tower_http=warn`) is also supported via the same `EnvFilter`.
 
-## Structured Fields Convention
+## Single error surface
 
-For app code beyond plain text:
+`MeltDown::IntoResponse` is the ONE place that logs per failed HTTP request. The fuse runner is the other logging surface (for background work). Spawn-tasks not tied to a request log at their spawn site or via `Ctx::system()` flow.
 
-```rust
+Layers below transport propagate via `?` ONLY. No `cata_log!`, no `.log()`. The breadcrumb (`origin` + `chain`) travels with the error to the surface and gets logged there. See `SPEC_MELTDOWN.md`.
 
-tracing::info!(
-    user_id = %ctx.session.user_id,
-    flow    = "orders::create",
-    "order created"
-);
+## Anti-patterns
 
+**`println!` / `eprintln!` in app code:**
+All output goes through `tracing`. `println!` bypasses the subscriber and won't appear in JSON, won't carry span context, won't be filterable. Exception: Blast CLI uses its own `logger` module — dev tooling, not app code.
 
-cata_log!(Debug, format!("schema_parser: {} tables found", tables.len()));
-```
-
-Structured fields are searchable in any JSON-aware log aggregator. Keep field names lowercase with dots for namespacing: `src.file`, `http.method`, `user.id`.
-
-## Anti-Patterns
-
-**Using `println!` or `eprintln!` in app code:**
-
-All output goes through `tracing`. `println!` bypasses the subscriber and won't appear in JSON output, won't carry span context, and won't be filterable. Exception: Blast CLI uses its own `logger` module — that's dev-tooling, not app code.
-
-**`tracing::info!` directly in place of `cata_log!` for plain messages:**
-
-Fine at the `tracing::info!("message")` level, but loses the `src.file` / `src.line` fields that `cata_log!` provides via `#[track_caller]`. Prefer `cata_log!` for plain-text call sites; use `tracing::*` directly only when attaching additional structured fields.
+**`tracing::info!` directly for plain messages:**
+Loses the `src.file` / `src.line` fields that `cata_log!` provides via `#[track_caller]`. Prefer `cata_log!` for plain-text sites; use `tracing::*` directly only when attaching extra structured fields.
 
 **Logging inside `MeltDown::into_response`:**
+The vendored `IntoResponse` impl calls `self.log()` once before serializing the body. Don't double-log at the call site if you're going to bubble with `?`.
 
-`MeltDown`'s `IntoResponse` impl calls `self.log()` once before serializing the body, so callers don't have to. The call site that constructed the error attaches its own context via `.with_context(k, v)` and `.context(msg)`; the breadcrumb (`origin` + `chain`) travels with the error to the surface and gets logged there. Don't double-log at the call site if you're going to bubble with `?`.
+**Logging from `src/views/`:**
+LOG:27 panics. Errors render via `<ErrorBanner>` / toasts. If you genuinely need to log something view-side (rare — e.g. wasm-only console warning), call `MeltDown::log()` which is platform-aware (`web_sys::console::warn_1` on wasm).
 
-## Related Specs
+## Related specs
 
-- `SPEC_MELTDOWN.md` — error type; logging policy around error responses
-- `SPEC_SESSIONS.md` — session middleware; user_id available in span context
-- `catalyst/src/cata_log.rs` — authoritative implementation
+- `SPEC_MELTDOWN.md` — error type; logging policy at surface
+- `SPEC_SESSIONS.md` — middleware; session info attached to spans
+- `src/services/vendored/log.rs` — authoritative implementation

@@ -11,10 +11,10 @@ use crate::{
     cata_log,
     meltdown::*,
     routines,
-    structs::{
-        vendored::enums::FileVisibility,
-        vendored::file_rows::{File, FilePublic},
-        vendored::files::{FileUpdateBody, ServeOutput, ServeVariantOutput, SetVisibilityInput, UploadInput},
+    structs::vendored::{
+        enums::FileVisibility,
+        file_rows::{File, FilePublic},
+        files::{FileUpdateBody, ServeOutput, ServeVariantOutput, SetVisibilityInput, UploadInput},
     },
     Ctx,
 };

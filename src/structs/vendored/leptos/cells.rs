@@ -57,15 +57,7 @@ impl Currency {
     pub fn minor_unit_decimals(self) -> u8 {
         match self {
             Currency::Jpy => 0,
-            Currency::Usd
-            | Currency::Eur
-            | Currency::Gbp
-            | Currency::Cad
-            | Currency::Aud
-            | Currency::Chf
-            | Currency::Cny
-            | Currency::Inr
-            | Currency::Brl => 2,
+            Currency::Usd | Currency::Eur | Currency::Gbp | Currency::Cad | Currency::Aud | Currency::Chf | Currency::Cny | Currency::Inr | Currency::Brl => 2,
         }
     }
 }

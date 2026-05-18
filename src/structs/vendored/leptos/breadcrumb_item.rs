@@ -8,16 +8,10 @@ pub struct BreadcrumbItem {
 
 impl BreadcrumbItem {
     pub fn linked(label: impl Into<String>, to: RouteName) -> Self {
-        Self {
-            label: label.into(),
-            to: Some(to),
-        }
+        Self { label: label.into(), to: Some(to) }
     }
 
     pub fn current(label: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-            to: None,
-        }
+        Self { label: label.into(), to: None }
     }
 }

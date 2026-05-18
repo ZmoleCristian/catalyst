@@ -1,11 +1,14 @@
-use std::future::Future;
-use std::pin::Pin;
-use std::task::{Context, Poll};
+use std::{
+    future::Future,
+    pin::Pin,
+    task::{Context, Poll},
+};
 
 pub struct ForceSend<F>(pub F);
 
 #[cfg(target_arch = "wasm32")]
-unsafe impl<F> Send for ForceSend<F> {}
+unsafe impl<F> Send for ForceSend<F> {
+}
 
 impl<F: Future> Future for ForceSend<F> {
     type Output = F::Output;

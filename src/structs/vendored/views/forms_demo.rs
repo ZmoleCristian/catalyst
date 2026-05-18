@@ -1,5 +1,7 @@
-use crate::structs::vendored::validators::{CheckFailure, Rule};
-use crate::validate;
+use crate::{
+    structs::vendored::validators::{CheckFailure, Rule},
+    validate,
+};
 
 #[derive(Debug, Clone, Default)]
 pub struct ContactFormDemo {

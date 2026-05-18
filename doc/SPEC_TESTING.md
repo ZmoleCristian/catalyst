@@ -1,24 +1,23 @@
 # SPEC_TESTING
 
-Testing strategy for Catalyst apps. Real Postgres, transaction rollback, Blast-scaffolded baselines. No DB mocks.
+Testing strategy. Real Postgres, transaction rollback, integration-first. No DB mocks.
 
-## Core Principle
+## Core principle
 
-Mocking the DB tests nothing useful. DB is the canonical state store — tests must hit it for real. Any test that passes against a mock but fails against Postgres is a false negative. Prior incident: mock/prod divergence masked a broken migration that reached production.
+Mocking the DB tests nothing useful. DB is the canonical state store — tests hit it for real. Any test passing against a mock but failing against Postgres is a false negative. Prior incident: mock/prod divergence masked a broken migration that reached production.
 
 ## Test DB
 
-- **Dev:** scratch DB named `<appname>_test_<pid>` on the local Postgres instance.
-- **CI:** disposable Postgres container. `DATABASE_URL_TEST` env var points at it.
+- **Dev:** scratch DB named `<appname>_test_<pid>` on local Postgres.
+- **CI:** disposable Postgres container; `DATABASE_URL_TEST` points at it.
 - `blast test` creates the test DB, runs all migrations, runs the suite, drops the DB on exit.
-- Migrations run on the test DB before every `blast test` invocation. Stale schema → test failure, not silent skip. That's the safety net working.
+- Migrations run on the test DB before every invocation. Stale schema → test failure, not silent skip. Safety net working.
 
-## Transaction Rollback Harness
+## Transaction rollback harness
 
 Each test runs inside a Postgres transaction that rolls back on completion. ~10× faster than schema-per-test; isolation without teardown SQL.
 
 ```rust
-
 async fn with_test_tx<F, Fut>(f: F)
 where
     F: FnOnce(TestConn) -> Fut,
@@ -27,60 +26,52 @@ where
     let mut conn = test_pool().await.get().await.unwrap();
     conn.begin_test_transaction().await.unwrap();
     f(conn).await;
-
+    // implicit rollback on conn drop
 }
 ```
 
-Tests run **serially by default** — rollback on a shared pool is not parallel-safe. Fast enough for the target scale.
+Tests run **serially by default** — rollback on a shared pool isn't parallel-safe. Fast enough at target scale.
 
 ### Limits
 
-- Tests that span multiple DB connections need a separate schema. Opt-in escape hatch: `#[blast_test(schema_per_test)]` (future attribute). Not needed for normal flows.
-- Tests that verify Postgres triggers or deferred constraints may need the full transaction to commit. Handle when encountered.
+- Tests spanning multiple DB connections need a separate schema. Opt-in: `#[blast_test(schema_per_test)]` (future).
+- Tests verifying Postgres triggers or deferred constraints may need full commit. Handle when encountered.
 
-## Blast-Generated Test Scaffolds
+## What gets tested
 
-`blast gen flows` and `blast gen frontend` (route gen) emit baseline test files alongside each generated module.
+The 6 layers map onto test types:
 
-### Per-flow baseline
+| Layer | Test type | Setup |
+|---|---|---|
+| `structs/` | unit (`#[cfg(test)] mod tests`) | none — pure types + derive output |
+| `services/` (pure: crypto, time, rate_limit) | unit | none |
+| `services/` (stateful: email, storage, external_http) | unit with test doubles | `InMemoryMailer`, `TmpDirStorage`, `wiremock` |
+| `models/` | integration | `with_test_tx` |
+| `routines/` | integration | `with_test_tx` (call routine, assert returned values + DB state) |
+| `routes/` (http) | integration | `axum::ServiceExt::oneshot` end-to-end through middleware |
+| `routes/` (ws) | integration | tokio-tungstenite client against test server |
+| `views/` | manual via dev server + fantoccini (e2e/) | not unit-tested; Leptos render asserts via fantoccini |
 
-```
-flows/generated/users/list.test.rs
-flows/generated/users/get.test.rs
-flows/generated/users/update.test.rs
-flows/generated/users/delete.test.rs
-```
-
-Each baseline test:
-1. Inserts a fixture by calling the `create` flow (or a fixture helper).
-2. Calls the flow under test with minimal valid input.
-3. Asserts the return value shape and DB state post-call.
+## Per-routine baseline
 
 ```rust
-
 #[tokio::test]
 async fn test_get_user_baseline() {
     with_test_tx(|conn| async move {
         let user = fixtures::create_user(&conn, Default::default()).await.unwrap();
-        let result = users::get::run(&conn, user.id).await;
+        let ctx = Ctx::with_conn(conn.clone());
+        let result = crate::routines::users::get(&ctx, user.id).await;
         assert!(result.is_ok());
         assert_eq!(result.unwrap().id, user.id);
     }).await;
 }
 ```
 
-User adds edge-case assertions in `flows/users/get_edge_cases.test.rs`. Blast never touches user-owned files.
+User adds edge-case assertions alongside.
 
-### Per-route baseline
-
-```
-transport/http/generated/users.test.rs
-```
-
-Fires a request through the full middleware → handler → flow chain via `axum::ServiceExt::oneshot`. No mocked handler; real flow execution, real DB write, real response.
+## Per-route baseline
 
 ```rust
-
 #[tokio::test]
 async fn test_get_user_route_baseline() {
     with_test_tx(|conn| async move {
@@ -99,14 +90,17 @@ async fn test_get_user_route_baseline() {
 }
 ```
 
-## Fixtures via Flows
+Fires through full middleware → handler → routine chain. No mocked handler; real routine execution, real DB write, real response.
 
-Test setup calls the generated `create` flow (or helper fns in `tests/fixtures/` that call flows). Raw `INSERT INTO` is banned in test setup.
+## Fixtures via routines
+
+Test setup calls routines (or thin fixture helpers that call routines). Raw `INSERT INTO` is banned in test setup.
 
 ```rust
-
+// tests/fixtures/users.rs
 pub async fn create_user(conn: &TestConn, overrides: UserOverrides) -> Result<User, MeltDown> {
-    users::create::run(conn, NewUser {
+    let ctx = Ctx::anonymous_with_conn(conn.clone());
+    crate::routines::auth::register(&ctx, RegisterInput {
         email: overrides.email.unwrap_or_else(|| format!("test-{}@example.com", Uuid::new_v4())),
         password: overrides.password.unwrap_or_else(|| "testpassword123".to_string()),
         ..Default::default()
@@ -114,35 +108,47 @@ pub async fn create_user(conn: &TestConn, overrides: UserOverrides) -> Result<Us
 }
 ```
 
-Fixture helpers are thin. They delegate to flows. If a flow is broken, fixtures break first — loud signal before the actual test asserts anything.
+Fixtures are thin. They delegate to routines. If a routine breaks, fixtures break first — loud signal before the actual test asserts.
 
-Fixtures live in `tests/fixtures/<resource>.rs`. Blast scaffolds a stub fixture module when it scaffolds the `create` flow.
+Fixtures live in `tests/fixtures/<resource>.rs`.
 
-## Unit Tests
+## Service test doubles
 
-Pure functions in `routines/derive/` use `#[cfg(test)]` in-module unit tests. No DB, no async.
+- **Email** — `InMemoryMailer` captures sent messages; tests assert against the outbox.
+- **Storage** — `TmpDirStorage` backed by temp dir; no network.
+- **External HTTP** — `wiremock` for HTTP fixtures.
+- **Rate-limit** — already in-memory in production; no swap needed.
 
-Routines in `routines/act/` and `routines/collect/` call models and services — they need a test conn and run as integration tests inside `with_test_tx`, same as flow tests. Blast scaffolds a `routines/generated/<resource>.test.rs` baseline alongside each generated routine module.
+Everything touching DB → integration test via `with_test_tx`.
 
-Services:
-- **Crypto / hashing (pure):** unit tests in-module.
-- **Email:** test-double impl (`InMemoryMailer`) that captures sent messages; tests assert against the captured outbox.
-- **Storage:** `TmpDirStorage` impl backed by a temp directory; no network.
-- **Rate-limit:** in-memory impl (already is in production; no swap needed).
+## E2E (browser)
 
-Everything touching the DB → integration test, no exceptions.
-
-## Command Surface
+`e2e/` is a separate workspace member with fantoccini (rust webdriver) + geckodriver/chromedriver. Headless browser drives real registration / login / page navigation flows against a running dev server.
 
 ```
-blast test                   # run full suite (creates test DB, migrates, runs, drops)
-blast test <filter>          # run matching tests (cargo test -- <filter>)
-blast test --no-drop         # keep test DB after run (inspect state)
+e2e/
+├── Cargo.toml
+└── src/
+    └── bin/
+        ├── smoke.rs              boot + welcome page sanity
+        ├── auth_flow.rs          register → logout → login → /api/auth/me
+        └── …                     more specific flows
 ```
 
-Under the hood: `cargo test` with `DATABASE_URL_TEST` set. Test DB management wrapped around `cargo test` invocation.
+Run via `cargo leptos end-to-end` or `blast e2e` (wraps the same). Server boots, e2e binaries execute against `http://127.0.0.1:8000`, exit codes signal pass/fail.
 
-## CI Recipe
+Hydration regressions caught via `window.__e2e_console` capture (injected hook draining `console.error` + `unhandledrejection`). Fingerprint match on `"hydration"`, `"panicked"`, `"expected a marker node"` fails the run.
+
+## Command surface
+
+```
+blast test                   # full suite (creates test DB, migrates, runs, drops)
+blast test <filter>          # matching tests (cargo test -- <filter>)
+blast test --no-drop         # keep test DB (inspect state)
+blast e2e                    # cargo leptos end-to-end wrapper
+```
+
+## CI recipe
 
 ```yaml
 services:
@@ -158,35 +164,27 @@ env:
 
 steps:
   - run: blast test
+  - run: blast e2e
 ```
 
-No schema import needed — `blast test` runs all migrations fresh before the suite.
+No schema import needed — `blast test` runs migrations fresh.
 
-## Anti-Patterns
+## Anti-patterns
 
 **Mocking the DB layer:**
-```rust
-
-let mock_repo = MockUserRepo::new();
-mock_repo.expect_get().returning(|_| Ok(fake_user()));
-```
 Mock passes, Postgres fails. Use real DB in transaction.
 
 **`INSERT INTO` in fixtures:**
-```rust
-
-diesel::insert_into(users::table).values(&test_row).execute(&conn)?;
-```
-Bypasses flows, skips validation, doesn't fire WS events. Use `fixtures::create_user(...)`.
+Bypasses routines, skips validation, doesn't fire Relay events. Use `fixtures::create_<thing>(...)`.
 
 **Sharing DB state between tests:**
-Each test gets its own transaction. Never share a transaction across tests; the rollback boundary is the test.
+Each test gets its own transaction. Never share across tests; the rollback boundary IS the test.
 
-## Related Specs
+**Asserting on `MeltDown::default_message()`:**
+Default messages are bland generics meant to be overridden by provider. Assert on `melt_type` variant + `context` keys, not on message string.
 
-- `SPEC_FLOWS.md` — flow shape; flows call routines (not models/services directly); tests call flows directly
-- `SPEC_ROUTINES.md` — routine shape; routines call models + services; routine integration tests use `with_test_tx`
-- `SPEC_MELTDOWN.md` — error type returned by flows; assert on `MeltDown` variants
-- `SPEC_SERVICES.md` — service test-double implementations
-- `blast/doc/SPEC_CODEGEN.md` — `.test.rs` scaffold generation pass
-- `blast/doc/SPEC_BLAST_COMMANDS.md` — `blast test` command
+## Related specs
+
+- `SPEC_ARCHITECTURE.md` — layer rules; routines call models + services; tests call routines
+- `SPEC_MELTDOWN.md` — `MeltDown` returned by routines; assert on variant
+- `SPEC_SERVICES.md` — test-double implementations

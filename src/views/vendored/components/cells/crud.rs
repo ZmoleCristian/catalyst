@@ -2,8 +2,10 @@ use chrono::{DateTime, Utc};
 use leptos::prelude::*;
 use serde_json::Value;
 
-use crate::structs::vendored::leptos::{DateFormat, RouteName};
-use crate::views::vendored::components::cells::{BoolCell, DateCell, EmptyCell, RelativeDateCell};
+use crate::{
+    structs::vendored::leptos::{DateFormat, RouteName},
+    views::vendored::components::cells::{BoolCell, DateCell, EmptyCell, RelativeDateCell},
+};
 
 pub fn pk_link_cell(table: &'static str, value: &Value) -> AnyView {
     let id = match value.as_i64() {
