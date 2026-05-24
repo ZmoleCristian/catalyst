@@ -1,3 +1,9 @@
+.card-grid-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-lg);
+}
+
 .card-grid-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
@@ -15,4 +21,40 @@
 
 .card-grid-error {
     color: var(--app-color-danger);
+}
+
+.card-grid-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--app-space-md);
+    padding: var(--app-space-md) 0;
+}
+
+.card-grid-page-btn {
+    padding: var(--app-space-xs) var(--app-space-md);
+    background: transparent;
+    color: var(--app-color-fg);
+    border: 1px solid var(--app-color-border-subtle);
+    border-radius: var(--app-radius-pill);
+    font-size: var(--app-fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.card-grid-page-btn:hover:not(:disabled) {
+    background: color-mix(in oklch, var(--app-color-brand) 8%, transparent);
+    border-color: var(--app-color-brand);
+}
+
+.card-grid-page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.card-grid-page-indicator {
+    font-size: var(--app-fs-sm);
+    color: var(--app-color-fg-muted);
+    font-variant-numeric: tabular-nums;
 }

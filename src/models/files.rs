@@ -4,6 +4,7 @@ use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use crate::{
     database::schema::files::dsl as files_dsl,
     meltdown::*,
+    services::vendored::time::now_unix,
     structs::{
         file_visibility::FileVisibility,
         files::{File, FileInsertable},
@@ -31,7 +32,7 @@ pub async fn find_by_id_active(conn: &mut AsyncPgConnection, id: i64) -> Result<
 }
 
 pub async fn set_visibility(conn: &mut AsyncPgConnection, id: i64, visibility: FileVisibility) -> Result<File, MeltDown> {
-    let now = chrono::Utc::now().timestamp();
+    let now = now_unix();
     diesel::update(files_dsl::files.filter(files_dsl::id.eq(id)))
         .set((files_dsl::visibility.eq(visibility), files_dsl::updated_at.eq(now)))
         .returning(File::as_select())
@@ -41,7 +42,7 @@ pub async fn set_visibility(conn: &mut AsyncPgConnection, id: i64, visibility: F
 }
 
 pub async fn finalize_processing(conn: &mut AsyncPgConnection, id: i64, canonical_size: i64, variants_json: String) -> Result<File, MeltDown> {
-    let now = chrono::Utc::now().timestamp();
+    let now = now_unix();
     diesel::update(files_dsl::files.filter(files_dsl::id.eq(id)))
         .set((files_dsl::size.eq(canonical_size), files_dsl::variants.eq(variants_json), files_dsl::updated_at.eq(now)))
         .returning(File::as_select())
@@ -51,7 +52,7 @@ pub async fn finalize_processing(conn: &mut AsyncPgConnection, id: i64, canonica
 }
 
 pub async fn soft_delete(conn: &mut AsyncPgConnection, id: i64) -> Result<File, MeltDown> {
-    let now = chrono::Utc::now().timestamp();
+    let now = now_unix();
     diesel::update(files_dsl::files.filter(files_dsl::id.eq(id)))
         .set((files_dsl::deleted_at.eq(Some(now)), files_dsl::updated_at.eq(now)))
         .returning(File::as_select())

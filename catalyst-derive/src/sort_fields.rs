@@ -53,12 +53,12 @@ pub fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
         #[serde(rename_all = "snake_case")]
         pub enum #field_enum { #( #v_idents ),* }
 
-        impl ::catalyst::structs::vendored::derives::EnumIter for #field_enum {
+        impl crate::structs::vendored::derives::EnumIter for #field_enum {
             const ALL: &'static [Self] = &[#( Self::#v_idents ),*];
             const COUNT: usize = #count;
         }
 
-        impl ::catalyst::structs::vendored::derives::EnumLabel for #field_enum {
+        impl crate::structs::vendored::derives::EnumLabel for #field_enum {
             fn label(&self) -> &'static str {
                 match self { #( #label_arms )* }
             }
@@ -70,7 +70,7 @@ pub fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
             }
         }
 
-        impl ::catalyst::structs::vendored::derives::SortFields for #row {
+        impl crate::structs::vendored::derives::SortFields for #row {
             type Field = #field_enum;
         }
 

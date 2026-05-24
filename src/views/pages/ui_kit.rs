@@ -19,7 +19,7 @@ use crate::{
         vendored::{
             components::{
                 cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell},
-                Alert, AvatarCell, Card, CardTitle, ConfirmDialog, Drawer, EmptyState, FieldError, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, PageShell, Skeleton, StatusDot, Stepper, Tabs,
+                Alert, AvatarCell, Card, CardTitle, ConfirmDialog, Drawer, EmptyState, FieldError, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, Page, Skeleton, StatusDot, Stepper, Tabs,
                 ValidatedInput,
             },
             signals::toast::use_toast,
@@ -30,7 +30,7 @@ use crate::{
 #[component]
 pub fn UiKitPage() -> impl IntoView {
     view! {
-        <PageShell layout=PageLayout::Bleed>
+        <Page title="UI kit" layout=PageLayout::Bleed>
             <DocsShell>
                 <Header/>
                 {TokensSection().into_any()}
@@ -43,7 +43,7 @@ pub fn UiKitPage() -> impl IntoView {
                 {CellsSection().into_any()}
                 {DialogsSection().into_any()}
             </DocsShell>
-        </PageShell>
+        </Page>
     }
 }
 

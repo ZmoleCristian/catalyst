@@ -1,4 +1,3 @@
-use chrono::{DateTime, Utc};
 use diesel::Insertable;
 
 use crate::database::schema::fuses;
@@ -10,5 +9,5 @@ pub struct NewFuseRow<'a> {
     pub flow_name: &'a str,
     pub schedule_kind: &'a str,
     pub schedule_spec: &'a str,
-    pub next_run_at: DateTime<Utc>,
+    pub next_run_at: i64,
 }

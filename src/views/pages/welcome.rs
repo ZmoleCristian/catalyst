@@ -9,19 +9,19 @@ use crate::{
     },
     views::{
         components::DocsShell,
-        vendored::components::{Icon, PageShell},
+        vendored::components::{Icon, Page},
     },
 };
 
 #[component]
 pub fn WelcomePage() -> impl IntoView {
     view! {
-        <PageShell layout=PageLayout::Bleed>
+        <Page title="Welcome" layout=PageLayout::Bleed>
             <DocsShell>
                 <Hero/>
                 <Features/>
             </DocsShell>
-        </PageShell>
+        </Page>
     }
 }
 

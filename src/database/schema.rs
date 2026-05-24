@@ -36,13 +36,13 @@ diesel::table! {
         schedule_kind -> Text,
         schedule_spec -> Text,
         enabled -> Bool,
-        last_run_at -> Nullable<Timestamptz>,
+        last_run_at -> Nullable<Int8>,
         last_run_status -> Nullable<Text>,
         last_error -> Nullable<Text>,
-        next_run_at -> Timestamptz,
+        next_run_at -> Int8,
         run_count -> Int8,
-        created_at -> Timestamptz,
-        updated_at -> Timestamptz,
+        created_at -> Int8,
+        updated_at -> Int8,
     }
 }
 

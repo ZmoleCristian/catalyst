@@ -62,7 +62,7 @@ pub async fn do_logout() -> Result<(), MeltDown> {
     {
         use leptos::prelude::expect_context;
         let ctx = expect_context::<Ctx>();
-        let session = ctx.require_session_pending_ok()?;
+        let session = ctx.require_session()?;
         logout_run(&ctx, session).await
     }
     #[cfg(target_arch = "wasm32")]

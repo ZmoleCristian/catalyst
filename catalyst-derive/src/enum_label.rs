@@ -19,7 +19,7 @@ pub fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
     }
 
     Ok(quote! {
-        impl ::catalyst::structs::vendored::derives::EnumLabel for #name {
+        impl crate::structs::vendored::derives::EnumLabel for #name {
             fn label(&self) -> &'static str {
                 match self { #(#arms)* }
             }

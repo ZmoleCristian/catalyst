@@ -7,7 +7,7 @@ use crate::{
     views::{
         data::auth::do_logout,
         vendored::{
-            components::{AuthGuard, AuthGuardMode, ErrorBanner, PageLayout, PageShell},
+            components::{AuthGuard, AuthGuardMode, ErrorBanner, PageLayout, Page},
             signals::{nav::use_blocking_navigate, session::use_session, toast::use_toast},
         },
     },
@@ -39,10 +39,10 @@ pub fn LogoutPage() -> impl IntoView {
 
     view! {
         <AuthGuard mode=AuthGuardMode::Public>
-            <PageShell layout=PageLayout::Cards>
+            <Page title="Signing out" layout=PageLayout::Cards>
                 <h1>"Signing out…"</h1>
                 {move || last_error.get().map(|err| view! { <ErrorBanner error=err/> }.into_any())}
-            </PageShell>
+            </Page>
         </AuthGuard>
     }
 }

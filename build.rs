@@ -84,6 +84,9 @@ fn category_for(rule: &str) -> &'static str {
     if rule.starts_with("LEPTOS:") {
         return "LEPTOS";
     }
+    if rule.starts_with("VIEWS:") {
+        return "VIEWS";
+    }
     if rule.starts_with("TESTS:") {
         return "TESTS";
     }
@@ -106,7 +109,10 @@ fn category_spirit(cat: &str) -> &'static str {
              `Extension<Ctx>` so `ctx.require_session()` sees the loaded session. `State<Ctx>` returns the global anonymous ctx — silently fails auth."
         }
         "LEPTOS" => {
-            "the leptos UI is the BE's dumb relayer. styling lives in tokens + module scss; pages wear PageShell. inline styles, hex colors, raw px, and naked page bodies are drift — caught here before they spread."
+            "the leptos UI is the BE's dumb relayer. styling lives in tokens + module scss. inline styles, hex colors, raw px are drift — caught here before they spread."
+        }
+        "VIEWS" => {
+            "pages are pure composition. every page wraps its body in <Page title= layout=> so title + layout are page-level metadata. helpers don't scatter in pages/ — they become components or move to vendored. complexity gets eaten by primitives, not free fns."
         }
         "TESTS" => {
             "tests live under tests/ as integration tests. exercising the public API forces the code to expose seams that real callers need; reaching into private helpers via super::* lets implementations rot behind a \
@@ -267,9 +273,16 @@ fn rule_help(rule: &str) -> &'static str {
             "raw `px` units are banned outside `style/tokens.scss` and `style/base.scss`.\n",
             "    use rem-scaled tokens (`var(--app-space-*)`, `var(--app-fs-*)`) instead. allowed exceptions: `0.0625rem` hairlines and `@media` query breakpoints.",
         ),
-        "LEPTOS:4" => concat!(
-            "every page component (file under src/views/pages/) must wrap its top-level `view!` in `<PageShell layout=...>`.\n",
-            "    pages own no chrome — the shell does. add `<PageShell layout=PageLayout::Cards>...</PageShell>` (or wrap inside `<AuthGuard>` for protected pages).",
+        "VIEWS:1" => concat!(
+            "files under src/views/pages/ that contain a `pub fn XxxPage()` may only declare components (`#[component]` annotated) for rendering.\n",
+            "    free fns returning `impl IntoView` / `AnyView` at file scope scatter rendering logic that belongs in components.\n",
+            "    fix: hoist the `#[component]` attribute over the fn, give it PascalCase + prop args; or move the helper to src/views/components/ / src/views/vendored/.\n",
+            "    inner fns inside a `#[component]` body are allowed. side-effect / value-computing helpers (not returning a view) are allowed at file scope.",
+        ),
+        "VIEWS:2" => concat!(
+            "every page component (file under src/views/pages/ with a `XxxPage() -> impl IntoView` declaration) must wrap its view in `<Page title= layout=...>`.\n",
+            "    title and layout are page-level metadata — Page sets <Title> + provides PageLayout context. Pages without it have stale tab titles and inconsistent chrome.\n",
+            "    add `<Page title=\"…\" layout=PageLayout::Cards>...</Page>` (or wrap inside `<AuthGuard>` for protected pages).",
         ),
         "LEPTOS:5" => concat!(
             "hardcoded route paths in `nav(...)` first-arg, `<a href=\"/...\">`, or `<A href=\"/...\">` are banned in src/views/.\n",
@@ -332,7 +345,7 @@ fn rule_help(rule: &str) -> &'static str {
     }
 }
 
-const CATEGORY_ORDER: &[&str] = &["DECOMPOSITION", "LAYER", "STRUCTS", "TRANSPORT", "LEPTOS", "TESTS", "LOG", "ERROR", "TYPE", "DEAD"];
+const CATEGORY_ORDER: &[&str] = &["DECOMPOSITION", "LAYER", "STRUCTS", "TRANSPORT", "LEPTOS", "VIEWS", "TESTS", "LOG", "ERROR", "TYPE", "DEAD"];
 
 fn format_report(hits: &[Hit]) -> String {
     let mut by_rule: BTreeMap<&str, Vec<String>> = BTreeMap::new();
@@ -650,7 +663,8 @@ fn scan_file(manifest_dir: &Path, path: &Path, hits: &mut Vec<Hit>) {
     check_leptos_inline_style(rel, &content, hits);
     check_leptos_hex_colors(rel, &content, hits);
     check_leptos_px_units(rel, &content, hits);
-    check_leptos_page_shell_required(rel, &content, hits);
+    check_views_page_wrapper_required(rel, &content, hits);
+    check_views_pages_no_free_fn(rel, &content, hits);
     check_leptos_hardcoded_route_path(rel, &content, hits);
     check_leptos_icondata_outside_registry(rel, &content, hits);
     check_leptos_optimistic_update_in_views(rel, &content, hits);
@@ -2559,7 +2573,7 @@ fn leptos_line_has_px_unit(line: &str) -> bool {
     false
 }
 
-fn check_leptos_page_shell_required(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+fn check_views_page_wrapper_required(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
     if !path_under(rel, "views/pages/") {
         return;
     }
@@ -2583,9 +2597,117 @@ fn check_leptos_page_shell_required(rel: &Path, content: &str, hits: &mut Vec<Hi
         Some(n) => n,
         None => return,
     };
-    if !content.contains("<PageShell") {
-        hit(hits, "LEPTOS:4", rel, page_fn_line);
+    if !content.contains("<Page ") && !content.contains("<Page>") {
+        hit(hits, "VIEWS:2", rel, page_fn_line);
     }
+}
+
+fn check_views_pages_no_free_fn(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
+    if !path_under(rel, "views/pages/") {
+        return;
+    }
+    let file_name = rel.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
+    if file_name == "mod.rs" {
+        return;
+    }
+    let has_page_component = file_contains_page_component(content);
+    if !has_page_component {
+        return;
+    }
+    let lines: Vec<&str> = content.lines().collect();
+    let test_mask = cfg_test_line_mask(content);
+    let mut in_block_comment = false;
+    for (idx, raw) in lines.iter().enumerate() {
+        let trimmed = raw.trim();
+        if test_mask[idx] {
+            continue;
+        }
+        if skip_line_for_leptos_scan(trimmed, &mut in_block_comment) {
+            continue;
+        }
+        if !line_is_column_zero(raw) {
+            continue;
+        }
+        let raw_with_continuation = collect_fn_signature(&lines, idx);
+        if line_declares_render_fn(&raw_with_continuation) {
+            if !has_component_attr_within(&lines, idx, &test_mask) {
+                hit(hits, "VIEWS:1", rel, idx + 1);
+            }
+        }
+    }
+}
+
+fn collect_fn_signature(lines: &[&str], start: usize) -> String {
+    let mut out = String::new();
+    for i in start..lines.len() {
+        out.push_str(lines[i].trim());
+        out.push(' ');
+        if lines[i].contains('{') {
+            break;
+        }
+        if i - start > 40 {
+            break;
+        }
+    }
+    out
+}
+
+fn line_is_column_zero(raw: &str) -> bool {
+    match raw.chars().next() {
+        Some(c) => !c.is_whitespace(),
+        None => false,
+    }
+}
+
+fn line_declares_top_level_fn(trimmed: &str) -> bool {
+    let prefixes = ["pub fn ", "pub async fn ", "pub(crate) fn ", "pub(crate) async fn ", "pub(super) fn ", "pub(super) async fn ", "fn ", "async fn "];
+    for p in prefixes {
+        if trimmed.starts_with(p) {
+            let rest = &trimmed[p.len()..];
+            if let Some(first) = rest.chars().next() {
+                if first.is_ascii_alphabetic() || first == '_' {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn line_declares_render_fn(trimmed: &str) -> bool {
+    if !line_declares_top_level_fn(trimmed) {
+        return false;
+    }
+    trimmed.contains("-> impl IntoView") || trimmed.contains("->impl IntoView") || trimmed.contains("-> AnyView") || trimmed.contains("->AnyView")
+}
+
+fn has_component_attr_within(lines: &[&str], fn_idx: usize, test_mask: &[bool]) -> bool {
+    let lookback_window = 4;
+    let start = fn_idx.saturating_sub(lookback_window);
+    for i in start..fn_idx {
+        if test_mask[i] {
+            continue;
+        }
+        let t = lines[i].trim();
+        if t.contains("#[component]") {
+            return true;
+        }
+    }
+    false
+}
+
+fn file_contains_page_component(content: &str) -> bool {
+    let mut in_block_comment = false;
+    for raw in content.lines() {
+        let trimmed = raw.trim();
+        if skip_line_for_leptos_scan(trimmed, &mut in_block_comment) {
+            continue;
+        }
+        if line_declares_page_component(trimmed) {
+            return true;
+        }
+    }
+    false
 }
 
 fn line_declares_page_component(trimmed: &str) -> bool {

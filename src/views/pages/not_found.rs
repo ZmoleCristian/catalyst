@@ -7,13 +7,13 @@ use crate::{
         icons::IconKind,
         vendored::leptos::{IconSize, RouteName},
     },
-    views::vendored::components::{Icon, PageLayout, PageShell},
+    views::vendored::components::{Icon, PageLayout, Page},
 };
 
 #[component]
 pub fn NotFoundPage() -> impl IntoView {
     view! {
-        <PageShell layout=PageLayout::Cards>
+        <Page title="Page not found" layout=PageLayout::Cards>
             <h1>"404 — not found"</h1>
             <p>
                 <a href={RouteName::Welcome.path().to_string()}>
@@ -21,6 +21,6 @@ pub fn NotFoundPage() -> impl IntoView {
                     " Back home"
                 </a>
             </p>
-        </PageShell>
+        </Page>
     }
 }

@@ -67,8 +67,12 @@ pub fn schedule_from_row(kind: &str, spec: &str) -> Result<Schedule, MeltDown> {
 }
 
 impl Schedule {
-    pub fn next_run_after(&self, now: DateTime<Utc>) -> DateTime<Utc> {
-        match self {
+    pub fn next_run_after(&self, now_unix: i64) -> i64 {
+        let now = match DateTime::<Utc>::from_timestamp(now_unix, 0) {
+            Some(dt) => dt,
+            None => return now_unix,
+        };
+        let next_dt: DateTime<Utc> = match self {
             Schedule::Every(d) => {
                 let delta = match chrono::Duration::from_std(*d) {
                     Ok(dur) => dur,
@@ -78,7 +82,7 @@ impl Schedule {
                     }
                 };
                 let Some(result) = now.checked_add_signed(delta) else {
-                    return now;
+                    return now_unix;
                 };
                 result
             }
@@ -88,7 +92,7 @@ impl Schedule {
                     Err(e) => panic!("invalid cron expression {:?}: {}", expr, e),
                 };
                 let Some(next) = parsed.after(&now).next() else {
-                    return now + chrono::Duration::seconds(60);
+                    return now_unix + 60;
                 };
                 next
             }
@@ -100,6 +104,7 @@ impl Schedule {
                     today + chrono::Duration::days(1)
                 }
             }
-        }
+        };
+        next_dt.timestamp()
     }
 }

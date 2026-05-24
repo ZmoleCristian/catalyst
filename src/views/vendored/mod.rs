@@ -5,4 +5,5 @@ pub mod api_client;
 pub mod builders;
 pub mod components;
 pub mod hydrate;
+pub mod scroll;
 pub mod signals;

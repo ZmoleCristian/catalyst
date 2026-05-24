@@ -1,6 +1,5 @@
 use std::{collections::HashMap, sync::Arc};
 
-use chrono::Utc;
 use dashmap::DashMap;
 use diesel::{ExpressionMethods, QueryDsl};
 use diesel_async::{pooled_connection::deadpool::Pool, AsyncPgConnection, RunQueryDsl};
@@ -11,6 +10,7 @@ use crate::{
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
     services::vendored::fuses::schedule::schedule_from_row,
+    services::vendored::time::now_unix,
     structs::vendored::fuses::{
         registry::{FuseFn, FuseRegistry},
         running_guard::RunningGuard,
@@ -29,7 +29,7 @@ async fn pool_conn(pool: &Pool_) -> Result<diesel_async::pooled_connection::dead
 
 pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown> {
     let mut conn = pool_conn(&pool).await?;
-    let now = Utc::now();
+    let now = now_unix();
 
     let existing: Vec<FuseRow> = fuses::table
         .select((
@@ -124,7 +124,7 @@ pub async fn run_loop(pool: Pool_, fn_map: FuseFnMap) {
 
 async fn poll_once(pool: &Pool_, fn_map: &FuseFnMap, running: &Arc<DashMap<String, ()>>) -> Result<(), MeltDown> {
     let mut conn = pool_conn(pool).await?;
-    let now = Utc::now();
+    let now = now_unix();
 
     let due: Vec<FuseRow> = fuses::table
         .filter(fuses::enabled.eq(true))
@@ -180,11 +180,11 @@ async fn poll_once(pool: &Pool_, fn_map: &FuseFnMap, running: &Arc<DashMap<Strin
 }
 
 async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltDown> {
-    let started = Utc::now();
+    let started = now_unix();
     cata_log!(Info, format!("fuse_run_started name={} attempt={}", row.name, row.run_count + 1));
 
     let next_at = match schedule_from_row(&row.schedule_kind, &row.schedule_spec) {
-        Ok(sched) => sched.next_run_after(Utc::now()),
+        Ok(sched) => sched.next_run_after(now_unix()),
         Err(parse_err) => {
             let err_msg = format!("schedule_parse_error: kind='{}' spec='{}' err={}", row.schedule_kind, row.schedule_spec, parse_err);
             let mut conn = pool_conn(&pool).await?;
@@ -193,7 +193,7 @@ async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltD
                     fuses::last_run_status.eq(Some("schedule_parse_error".to_string())),
                     fuses::last_error.eq(Some(err_msg.clone())),
                     fuses::enabled.eq(false),
-                    fuses::updated_at.eq(Utc::now()),
+                    fuses::updated_at.eq(now_unix()),
                 ))
                 .execute(&mut conn)
                 .await
@@ -214,8 +214,8 @@ async fn run_fuse(pool: Pool_, row: FuseRow, run_fn: FuseFn) -> Result<(), MeltD
 
     let ctx = Ctx::system(pool.clone());
     let result = run_fn(&ctx).await;
-    let finished = Utc::now();
-    let duration_ms = (finished - started).num_milliseconds().max(0);
+    let finished = now_unix();
+    let duration_ms = (finished - started).max(0) * 1000;
 
     let mut conn = pool_conn(&pool).await?;
     match result {

@@ -8,8 +8,8 @@ use crate::{
         vendored::leptos::{IconSize, PageLayout},
     },
     views::{
-        components::DefaultAppShell,
-        vendored::components::{AuthGuard, AuthGuardMode, Card, CardTitle, Icon, PageShell, Skeleton},
+        components::AppShell,
+        vendored::components::{AuthGuard, AuthGuardMode, Card, CardTitle, Icon, Page, Skeleton},
     },
 };
 
@@ -17,8 +17,8 @@ use crate::{
 pub fn AdminPage() -> impl IntoView {
     view! {
         <AuthGuard mode=AuthGuardMode::AdminOnly>
-            <PageShell layout=PageLayout::Bleed>
-            <DefaultAppShell title="Admin">
+            <Page title="Admin" layout=PageLayout::Bleed>
+            <AppShell>
                 <div class="admin-kpis">
                     <Card>
                         <div class="admin-kpi">
@@ -65,8 +65,8 @@ pub fn AdminPage() -> impl IntoView {
                 <Card><CardTitle text="Resources"/>
                     <Skeleton/>
                 </Card>
-            </DefaultAppShell>
-            </PageShell>
+            </AppShell>
+            </Page>
         </AuthGuard>
     }
 }

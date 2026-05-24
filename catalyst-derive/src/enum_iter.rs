@@ -14,7 +14,7 @@ pub fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
     let count = idents.len();
 
     Ok(quote! {
-        impl ::catalyst::structs::vendored::derives::EnumIter for #name {
+        impl crate::structs::vendored::derives::EnumIter for #name {
             const ALL: &'static [Self] = &[#( Self::#idents ),*];
             const COUNT: usize = #count;
         }

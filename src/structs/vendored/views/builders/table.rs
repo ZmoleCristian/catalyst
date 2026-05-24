@@ -1,6 +1,6 @@
 use std::{future::Future, pin::Pin, sync::Arc};
 
-use leptos::prelude::{AnyView, Signal};
+use leptos::prelude::{AnyView, RwSignal, Signal};
 
 use crate::{
     meltdown::MeltDown,
@@ -10,10 +10,18 @@ use crate::{
     },
 };
 
-pub type TableFetcher<T, F> = Arc<dyn Fn(ListQuery<F, Sort<T>>) -> Pin<Box<dyn Future<Output = Result<Page<T>, MeltDown>> + Send>> + Send + Sync>;
+pub type TableFetcher<T, F> = Arc<dyn Fn(ListQuery<F, Sort<T>>) -> Pin<Box<dyn Future<Output = Result<Page<T>, MeltDown>>>> + Send + Sync>;
 
 pub type ColRender<T> = Arc<dyn Fn(&T) -> AnyView + Send + Sync>;
 pub type RowClassFn<T> = Arc<dyn Fn(&T) -> String + Send + Sync>;
+pub type RowKeyFn<T> = Arc<dyn Fn(&T) -> i64 + Send + Sync>;
+
+pub type ColumnFilterTrigger<F> = Arc<dyn Fn(RwSignal<F>, RwSignal<bool>) -> AnyView + Send + Sync>;
+
+pub struct ColumnFilter<F> {
+    pub column_label: String,
+    pub trigger: ColumnFilterTrigger<F>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CellAlign {
@@ -38,9 +46,11 @@ where
     F: Default + Clone + Send + Sync + 'static,
 {
     pub fetcher: TableFetcher<T, F>,
-    pub filter: Signal<F>,
+    pub filter: RwSignal<F>,
     pub sort: Signal<Sort<T>>,
     pub page_size: u32,
     pub columns: Vec<Col<T>>,
     pub row_class: RowClassFn<T>,
+    pub key: RowKeyFn<T>,
+    pub filters: Vec<ColumnFilter<F>>,
 }

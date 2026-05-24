@@ -4,6 +4,7 @@ use ::diesel::{BoolExpressionMethods, ExpressionMethods, JoinOnDsl, NullableExpr
 
 use crate::database::acquire_conn;
 use crate::database::schema::users::SqlType as UsersSqlType;
+use crate::services::vendored::time::now_unix;
 use crate::database::schema::users::table as users_table;
 use crate::meltdown::MeltDown;
 use crate::structs::user::{User, UserInsertable};
@@ -112,25 +113,22 @@ impl UserQuery {
 
     /// Rows whose `created_at` falls within today (UTC, epoch seconds).
     pub fn created_at_today(self) -> Self {
-        let now = ::chrono::Utc::now();
-        let day_start = match now.date_naive().and_hms_opt(0, 0, 0) {
-            Some(naive) => naive.and_utc().timestamp(),
-            None => now.timestamp(),
-        };
+        let now = now_unix();
+        let day_start = now - now.rem_euclid(86_400);
         let end = day_start + 86_400;
         self.between_created_at(day_start, end)
     }
 
     /// Rows whose `created_at` falls within the last 7 days (UTC, epoch seconds).
     pub fn created_at_this_week(self) -> Self {
-        let end = ::chrono::Utc::now().timestamp();
+        let end = now_unix();
         let start = end - 7 * 86_400;
         self.between_created_at(start, end)
     }
 
     /// Rows whose `created_at` falls within the last `n` days (UTC, epoch seconds).
     pub fn created_at_last_n_days(self, n: i64) -> Self {
-        let end = ::chrono::Utc::now().timestamp();
+        let end = now_unix();
         let start = end - n * 86_400;
         self.between_created_at(start, end)
     }
@@ -157,25 +155,22 @@ impl UserQuery {
 
     /// Rows whose `deleted_at` falls within today (UTC, epoch seconds).
     pub fn deleted_at_today(self) -> Self {
-        let now = ::chrono::Utc::now();
-        let day_start = match now.date_naive().and_hms_opt(0, 0, 0) {
-            Some(naive) => naive.and_utc().timestamp(),
-            None => now.timestamp(),
-        };
+        let now = now_unix();
+        let day_start = now - now.rem_euclid(86_400);
         let end = day_start + 86_400;
         self.between_deleted_at(day_start, end)
     }
 
     /// Rows whose `deleted_at` falls within the last 7 days (UTC, epoch seconds).
     pub fn deleted_at_this_week(self) -> Self {
-        let end = ::chrono::Utc::now().timestamp();
+        let end = now_unix();
         let start = end - 7 * 86_400;
         self.between_deleted_at(start, end)
     }
 
     /// Rows whose `deleted_at` falls within the last `n` days (UTC, epoch seconds).
     pub fn deleted_at_last_n_days(self, n: i64) -> Self {
-        let end = ::chrono::Utc::now().timestamp();
+        let end = now_unix();
         let start = end - n * 86_400;
         self.between_deleted_at(start, end)
     }
@@ -355,25 +350,22 @@ impl UserQuery {
 
     /// Rows whose `updated_at` falls within today (UTC, epoch seconds).
     pub fn updated_at_today(self) -> Self {
-        let now = ::chrono::Utc::now();
-        let day_start = match now.date_naive().and_hms_opt(0, 0, 0) {
-            Some(naive) => naive.and_utc().timestamp(),
-            None => now.timestamp(),
-        };
+        let now = now_unix();
+        let day_start = now - now.rem_euclid(86_400);
         let end = day_start + 86_400;
         self.between_updated_at(day_start, end)
     }
 
     /// Rows whose `updated_at` falls within the last 7 days (UTC, epoch seconds).
     pub fn updated_at_this_week(self) -> Self {
-        let end = ::chrono::Utc::now().timestamp();
+        let end = now_unix();
         let start = end - 7 * 86_400;
         self.between_updated_at(start, end)
     }
 
     /// Rows whose `updated_at` falls within the last `n` days (UTC, epoch seconds).
     pub fn updated_at_last_n_days(self, n: i64) -> Self {
-        let end = ::chrono::Utc::now().timestamp();
+        let end = now_unix();
         let start = end - n * 86_400;
         self.between_updated_at(start, end)
     }

@@ -66,7 +66,7 @@ pub fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
             quote! { #sub_name::#v => Self::#v, }
         });
         let label_arms = inc.iter().map(|v| {
-            quote! { Self::#v => <#parent as ::catalyst::structs::vendored::derives::EnumLabel>::label(&#parent::#v), }
+            quote! { Self::#v => <#parent as crate::structs::vendored::derives::EnumLabel>::label(&#parent::#v), }
         });
 
         out.extend(quote! {
@@ -74,23 +74,23 @@ pub fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
             #[serde(rename_all = "snake_case")]
             pub enum #sub_name { #( #inc ),* }
 
-            impl ::catalyst::structs::vendored::derives::EnumIter for #sub_name {
+            impl crate::structs::vendored::derives::EnumIter for #sub_name {
                 const ALL: &'static [Self] = &[#( Self::#inc ),*];
                 const COUNT: usize = #count;
             }
 
-            impl ::catalyst::structs::vendored::derives::EnumLabel for #sub_name {
+            impl crate::structs::vendored::derives::EnumLabel for #sub_name {
                 fn label(&self) -> &'static str {
                     match self { #( #label_arms )* }
                 }
             }
 
             impl ::core::convert::TryFrom<#parent> for #sub_name {
-                type Error = ::catalyst::meltdown::MeltDown;
+                type Error = crate::meltdown::MeltDown;
                 fn try_from(value: #parent) -> ::core::result::Result<Self, Self::Error> {
                     match value {
                         #( #try_from_arms )*
-                        other => ::core::result::Result::Err(::catalyst::meltdown::MeltDown::validation_failed_field(
+                        other => ::core::result::Result::Err(crate::meltdown::MeltDown::validation_failed_field(
                             ::core::stringify!(#sub_name),
                             ::std::format!("{:?} is not a valid variant", other),
                         )),
@@ -104,7 +104,7 @@ pub fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
                 }
             }
 
-            impl ::catalyst::structs::vendored::derives::SubEnum<#parent> for #sub_name {}
+            impl crate::structs::vendored::derives::SubEnum<#parent> for #sub_name {}
         });
     }
 

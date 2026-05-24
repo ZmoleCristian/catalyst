@@ -12,7 +12,7 @@ use crate::{
         components::{AuthCard, AuthCardAlt},
         data::auth::do_register,
         vendored::{
-            components::{AuthGuard, AuthGuardMode, Button, ErrorBanner, FormGroup, PageShell},
+            components::{AuthGuard, AuthGuardMode, Button, ErrorBanner, FormGroup, Page},
             signals::{nav::use_blocking_navigate, session::use_session, toast::use_toast},
         },
     },
@@ -64,7 +64,7 @@ pub fn RegisterPage() -> impl IntoView {
 
     view! {
         <AuthGuard mode=AuthGuardMode::AnonOnly>
-            <PageShell layout=PageLayout::Bleed>
+            <Page title="Create account" layout=PageLayout::Bleed>
             <AuthCard title="Create account".to_string() lede="One minute, then you're in.".to_string()>
                 <form on:submit=on_submit>
                     <FormGroup label="First name".to_string() for_id="register_first_name".to_string()>
@@ -120,7 +120,7 @@ pub fn RegisterPage() -> impl IntoView {
                     <a href={RouteName::Login.path().to_string()}>"Sign in"</a>
                 </AuthCardAlt>
             </AuthCard>
-            </PageShell>
+            </Page>
         </AuthGuard>
     }
 }

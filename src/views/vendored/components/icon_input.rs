@@ -18,6 +18,10 @@ pub fn IconInput<I>(
 where
     I: Iconic + Send + Sync,
 {
+    let has_browser_placeholder = matches!(
+        input_type.as_str(),
+        "datetime-local" | "date" | "time" | "month" | "week" | "color" | "file",
+    );
     let id_stored = StoredValue::new(id);
     let type_stored = StoredValue::new(input_type);
     let inputmode_stored = StoredValue::new(inputmode);
@@ -58,7 +62,10 @@ where
     };
     let type_attr = move || type_stored.get_value();
 
-    let is_empty = Signal::derive(move || value.with(|s| s.is_empty()));
+    let is_empty = match has_browser_placeholder {
+        true => Signal::derive(|| false),
+        false => Signal::derive(move || value.with(|s| s.is_empty())),
+    };
 
     let outer_class = format!("icon-input {class}");
 

@@ -1,4 +1,3 @@
-use chrono::{DateTime, Utc};
 use diesel::Queryable;
 
 #[derive(Debug, Clone, Queryable)]
@@ -9,11 +8,11 @@ pub struct FuseRow {
     pub schedule_kind: String,
     pub schedule_spec: String,
     pub enabled: bool,
-    pub last_run_at: Option<DateTime<Utc>>,
+    pub last_run_at: Option<i64>,
     pub last_run_status: Option<String>,
     pub last_error: Option<String>,
-    pub next_run_at: DateTime<Utc>,
+    pub next_run_at: i64,
     pub run_count: i64,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: i64,
+    pub updated_at: i64,
 }
