@@ -16,7 +16,6 @@ pub struct AppConfig {
     pub ui: UiConfig,
     pub health: HealthConfig,
     pub custom: UserConfig,
-    pub email: Option<EmailConfig>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -26,7 +25,6 @@ pub struct AppMeta {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Features {
-    pub email: bool,
     pub ws: bool,
 }
 
@@ -84,16 +82,3 @@ pub struct HealthConfig {
     pub pool_timeout_ms: u64,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct EmailConfig {
-    #[serde(skip)]
-    pub host: String,
-    pub port: u16,
-    #[serde(skip)]
-    pub user: String,
-    #[serde(skip)]
-    pub pass: String,
-    #[serde(skip)]
-    pub from: String,
-    pub tls: bool,
-}

@@ -114,20 +114,6 @@ pub fn load_config(toml_path: &Path) -> Result<AppConfig, MeltDown> {
 
     cfg.database.url = required_env("DATABASE_URL")?;
 
-    if cfg.features.email {
-        let mut email = match cfg.email.take() {
-            Some(e) => e,
-            None => return Err(MeltDown::new(MeltType::ConfigurationError, "features.email=true but [email] section missing in catalyst.toml")),
-        };
-        email.host = required_env("SMTP_HOST")?;
-        email.user = required_env("SMTP_USER")?;
-        email.pass = required_env("SMTP_PASS")?;
-        email.from = required_env("SMTP_FROM")?;
-        cfg.email = Some(email);
-    } else {
-        cfg.email = None;
-    }
-
     Ok(cfg)
 }
 

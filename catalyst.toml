@@ -7,7 +7,6 @@
 name = "Catalyst"   # branded everywhere on the FE: <Title>, AppShell/AuthCard kickers, docs brand
 
 [features]
-email = false   # set true + uncomment [email] to enable smtp service
 ws = false      # set true to mount /ws relay + wire FE topic subscriptions
 
 [database]
@@ -46,7 +45,3 @@ pool_timeout_ms = 500
 
 [custom]
 demo_setting = "hello"
-
-# [email]
-# port = 587
-# tls = true
