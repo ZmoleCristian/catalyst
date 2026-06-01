@@ -4,6 +4,7 @@
 :root {
     --app-brand-hue: 268;
     --app-brand-chroma: 0.18;
+    --app-accent-hue: 80;
 
     --app-fs-2xs: 0.75rem;
     --app-fs-xs:  0.875rem;
@@ -41,9 +42,9 @@
     --app-color-brand-dark: oklch(0.42 var(--app-brand-chroma) var(--app-brand-hue));
     --app-color-brand-light: oklch(0.68 var(--app-brand-chroma) var(--app-brand-hue));
     --app-color-on-brand: oklch(1 0 0);
-    --app-color-accent: oklch(0.78 0.15 80);
-    --app-color-accent-dark: oklch(0.65 0.16 80);
-    --app-color-accent-light: oklch(0.88 0.10 80);
+    --app-color-accent: oklch(0.78 0.15 var(--app-accent-hue));
+    --app-color-accent-dark: oklch(0.65 0.16 var(--app-accent-hue));
+    --app-color-accent-light: oklch(0.88 0.10 var(--app-accent-hue));
     --app-color-on-accent: oklch(0.18 0 0);
     --app-color-accent-2: oklch(0.62 0.18 30);
     --app-color-danger: oklch(0.55 0.18 25);

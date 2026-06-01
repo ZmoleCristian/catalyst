@@ -25,6 +25,7 @@ pub fn shell(options: leptos::prelude::LeptosOptions) -> impl IntoView {
     let css_href = format!("/pkg/{}.css", options.output_name.as_ref());
     let session_payload = ssr_session_payload();
     let theme_attr = ssr_theme_attr();
+    let brand_vars = brand_css_vars();
     view! {
         <!DOCTYPE html>
         <html lang="en" data-theme=theme_attr>
@@ -35,6 +36,7 @@ pub fn shell(options: leptos::prelude::LeptosOptions) -> impl IntoView {
                 <AutoReload options=options.clone() />
                 <HydrationScripts options=options.clone()/>
                 <link id="leptos" rel="stylesheet" href=css_href/>
+                <style id="cata-brand-vars" inner_html=brand_vars></style>
                 <MetaTags/>
             </head>
             <body>
@@ -73,4 +75,9 @@ pub fn App() -> impl IntoView {
             <ToastHost/>
         </Router>
     }
+}
+
+fn brand_css_vars() -> String {
+    let brand = &cfg().brand;
+    format!(":root{{--app-brand-hue:{};--app-brand-chroma:{};--app-accent-hue:{};}}", brand.brand_hue, brand.brand_chroma, brand.accent_hue)
 }
