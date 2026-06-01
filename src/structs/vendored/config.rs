@@ -5,6 +5,7 @@ use crate::structs::config::UserConfig;
 #[derive(Debug, Clone, Deserialize)]
 pub struct AppConfig {
     pub app: AppMeta,
+    pub brand: BrandConfig,
     pub features: Features,
     pub database: DatabaseConfig,
     pub auth: AuthConfig,
@@ -21,6 +22,29 @@ pub struct AppConfig {
 #[derive(Debug, Clone, Deserialize)]
 pub struct AppMeta {
     pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct BrandConfig {
+    pub slogan: String,
+    pub logo: Option<String>,
+    pub phone: Option<String>,
+    pub email: Option<String>,
+    pub address: Option<String>,
+    pub hours: Option<String>,
+    #[serde(default)]
+    pub socials: BrandSocials,
+    pub brand_hue: u16,
+    pub brand_chroma: f32,
+    pub accent_hue: u16,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct BrandSocials {
+    pub facebook: Option<String>,
+    pub instagram: Option<String>,
+    pub tiktok: Option<String>,
+    pub youtube: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

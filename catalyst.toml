@@ -6,6 +6,26 @@
 [app]
 name = "Catalyst"   # branded everywhere on the FE: <Title>, AppShell/AuthCard kickers, docs brand
 
+[brand]
+# Typed brand surface. `app.name` is the product name; everything below is the
+# per-client personalization a downstream scaffold populates.
+slogan = "the rust framework"
+# logo = "/logo.svg"           # optional: path/URL to a logo image; falls back to name text
+phone = "+44 20 0000 0000"
+email = "hello@catalyst.dev"
+address = "1 Catalyst Way, London"
+hours = "Mon–Fri 9:00–18:00"
+# Theme color knobs — feed the OKLCH ramps in style/tokens.scss.
+brand_hue = 268
+brand_chroma = 0.18
+accent_hue = 80
+
+[brand.socials]
+# facebook = "https://facebook.com/yourpage"
+# instagram = "https://instagram.com/yourpage"
+# tiktok = "https://tiktok.com/@yourpage"
+# youtube = "https://youtube.com/@yourpage"
+
 [features]
 ws = false      # set true to mount /ws relay + wire FE topic subscriptions
 
