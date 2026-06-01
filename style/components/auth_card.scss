@@ -2,12 +2,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
+    min-height: calc(100vh - var(--app-topbar-height));
     padding: var(--app-space-xl);
-    background:
-        radial-gradient(circle at 20% 10%, color-mix(in oklch, var(--app-color-brand) 8%, transparent) 0%, transparent 50%),
-        radial-gradient(circle at 80% 90%, color-mix(in oklch, var(--app-color-brand) 6%, transparent) 0%, transparent 60%),
-        var(--app-color-bg);
 }
 
 .auth-card-card {

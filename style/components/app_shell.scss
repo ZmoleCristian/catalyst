@@ -1,43 +1,82 @@
-.app-shell {
+.shell-frame {
     display: grid;
     grid-template-rows: var(--app-topbar-height) 1fr;
     grid-template-columns: var(--app-sidebar-width) 1fr;
     grid-template-areas:
-        "topbar topbar"
-        "sidebar content";
+        "topbar   topbar"
+        "sidebar  main";
     height: 100vh;
     overflow: hidden;
     background: var(--app-color-page);
+    color: var(--app-color-fg);
+
+    &[data-authed="false"] {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "topbar"
+            "main";
+
+        .shell-frame-sidebar {
+            display: none;
+        }
+    }
+
+    &[data-authed="true"] .shell-frame-footer {
+        display: none;
+    }
+
+    &[data-bare="true"] {
+        grid-template-rows: 1fr;
+        grid-template-columns: 1fr;
+        grid-template-areas: "main";
+
+        .shell-frame-topbar,
+        .shell-frame-sidebar,
+        .shell-frame-footer {
+            display: none;
+        }
+    }
 }
 
-.app-shell-topbar {
+.shell-frame-topbar {
     grid-area: topbar;
     position: relative;
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
     gap: var(--app-space-md);
     padding: 0 var(--app-space-xl);
-    border-bottom: 0.0625rem solid var(--app-color-border-subtle);
-    background: var(--app-color-surface);
+    border-bottom: 0.0625rem solid color-mix(in oklch, var(--app-color-border) 70%, transparent);
+    background: color-mix(in oklch, var(--app-color-surface) 70%, transparent);
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
     box-shadow: var(--app-shadow-sm);
-    z-index: 1;
+    z-index: var(--app-z-topbar, 50);
 }
 
-.app-shell-topbar-left {
+.shell-frame-topbar-left {
+    justify-self: start;
     display: flex;
     align-items: center;
     gap: var(--app-space-md);
     min-width: 0;
 }
 
-.app-shell-topbar-right {
+.shell-frame-topbar-center {
+    justify-self: center;
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+}
+
+.shell-frame-topbar-right {
+    justify-self: end;
     display: flex;
     align-items: center;
     gap: var(--app-space-sm);
 }
 
-.app-shell-sidebar {
+.shell-frame-sidebar {
     grid-area: sidebar;
     position: relative;
     display: flex;
@@ -48,26 +87,58 @@
     background: linear-gradient(180deg, var(--app-color-surface) 0%, color-mix(in oklch, var(--app-color-surface) 92%, var(--app-color-fg)) 100%);
     box-shadow: var(--app-shadow-md);
     overflow-y: auto;
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: 0.125rem;
+        background: linear-gradient(180deg, var(--app-color-accent) 0%, transparent 60%);
+        pointer-events: none;
+    }
 }
 
-.app-shell-sidebar::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 0;
-    width: 0.125rem;
-    background: linear-gradient(180deg, var(--app-color-accent) 0%, transparent 60%);
-    pointer-events: none;
-}
-
-.app-shell-content {
-    grid-area: content;
-    display: flex;
-    flex-direction: column;
-    gap: var(--app-space-xl);
-    padding: var(--app-space-xl);
+.shell-frame-main {
+    grid-area: main;
     min-width: 0;
     min-height: 0;
     overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.shell-frame-footer {
+    flex-shrink: 0;
+    margin-top: auto;
+}
+
+.shell-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-sm);
+    line-height: 1;
+    text-decoration: none;
+}
+
+.shell-brand-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    line-height: 1;
+}
+
+.shell-brand-kicker {
+    font-size: var(--app-fs-2xs);
+    color: var(--app-color-fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.shell-brand-name {
+    font-size: var(--app-fs-xl);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--app-color-fg);
 }

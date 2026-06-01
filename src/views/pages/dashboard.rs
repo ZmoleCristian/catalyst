@@ -7,12 +7,9 @@ use crate::{
         icons::IconKind,
         vendored::leptos::{AlertKind, BadgeColor, Currency, IconSize, PageLayout, StatusKind},
     },
-    views::{
-        components::AppShell,
-        vendored::components::{
-            cells::{BadgeCell, MoneyCell, RelativeDateCell},
-            Alert, AuthGuard, AuthGuardMode, Card, CardTitle, Icon, Page, StatusDot,
-        },
+    views::vendored::components::{
+        cells::{BadgeCell, MoneyCell, RelativeDateCell},
+        Alert, AuthGuard, AuthGuardMode, Card, CardTitle, Icon, Page, StatusDot,
     },
 };
 
@@ -24,7 +21,6 @@ pub fn DashboardPage() -> impl IntoView {
     view! {
         <AuthGuard mode=AuthGuardMode::Required>
             <Page title="Dashboard" layout=PageLayout::Bleed>
-            <AppShell>
                 <Alert kind=AlertKind::Info dismissible=true>
                     <strong>"Welcome aboard. "</strong>"This dashboard is a stub — replace its body with whatever your app needs."
                 </Alert>
@@ -83,7 +79,6 @@ pub fn DashboardPage() -> impl IntoView {
                         </li>
                     </ul>
                 </Card>
-            </AppShell>
             </Page>
         </AuthGuard>
     }

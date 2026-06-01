@@ -9,6 +9,7 @@ pub mod docs_shell;
 pub mod icons;
 pub mod nav_inventory;
 pub mod nav_progress;
+pub mod public_footer;
 pub mod topbar_auth;
 pub mod user_menu;
 
@@ -19,5 +20,6 @@ pub use breadcrumb::Breadcrumb;
 pub use dark_mode_toggle::DarkModeToggle;
 pub use docs_shell::DocsShell;
 pub use nav_progress::NavProgress;
+pub use public_footer::PublicFooter;
 pub use topbar_auth::{topbar_auth_actions, TopbarAuth};
 pub use user_menu::{UserMenuButton, UserMenuDivider, UserMenuHeader, UserMenuLink, UserMenuPanel, UserMenuRoot, UserMenuTrigger};

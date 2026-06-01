@@ -7,7 +7,7 @@ use leptos_router::{
 
 use crate::cfg;
 use crate::views::{
-    components::NavProgress,
+    components::{AppShell, NavProgress},
     pages::{AdminPage, DashboardPage, LoginPage, LogoutPage, NotFoundPage, ProfilePage, RegisterPage, UiKitPage, WelcomePage},
     vendored::{
         components::ToastHost,
@@ -58,6 +58,7 @@ pub fn App() -> impl IntoView {
         <Title text=app_name/>
         <Router>
             <NavProgress/>
+            <AppShell>
             <Routes fallback=NotFoundPage>
                 <Route path=path!("/") view=WelcomePage/>
                 <Route path=path!("/ui") view=UiKitPage/>
@@ -68,6 +69,7 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/profile") view=ProfilePage/>
                 <Route path=path!("/admin") view=AdminPage/>
             </Routes>
+            </AppShell>
             <ToastHost/>
         </Router>
     }

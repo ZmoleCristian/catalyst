@@ -4,12 +4,9 @@ use leptos::prelude::*;
 
 use crate::{
     structs::vendored::leptos::{AvatarSize, BadgeColor, ButtonKind, PageLayout},
-    views::{
-        components::AppShell,
-        vendored::{
-            components::{cells::BadgeCell, AuthGuard, AuthGuardMode, AvatarCell, Button, Card, CardTitle, Page},
-            signals::session::use_session,
-        },
+    views::vendored::{
+        components::{cells::BadgeCell, AuthGuard, AuthGuardMode, AvatarCell, Button, Card, CardTitle, Page},
+        signals::session::use_session,
     },
 };
 
@@ -27,7 +24,6 @@ pub fn ProfilePage() -> impl IntoView {
     view! {
         <AuthGuard mode=AuthGuardMode::Required>
             <Page title="Profile" layout=PageLayout::Bleed>
-            <AppShell>
                 <Card>
                     <div class="profile-identity">
                         <AvatarCell name="You".to_string() size=AvatarSize::Lg/>
@@ -66,7 +62,6 @@ pub fn ProfilePage() -> impl IntoView {
                         <Button kind=ButtonKind::Danger>"Revoke all sessions"</Button>
                     </div>
                 </Card>
-            </AppShell>
             </Page>
         </AuthGuard>
     }

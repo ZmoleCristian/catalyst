@@ -9,8 +9,8 @@ pub fn Page(#[prop(into)] title: String, layout: PageLayout, children: Children)
     provide_context(layout);
     view! {
         <Title text=title/>
-        <main class="page-shell" data-layout=layout_attr>
+        <div class="page-shell" data-layout=layout_attr>
             {children()}
-        </main>
+        </div>
     }
 }
