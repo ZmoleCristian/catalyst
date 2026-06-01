@@ -45,13 +45,17 @@ pub fn AppShell(children: Children) -> impl IntoView {
 
 #[component]
 fn ShellBrand() -> impl IntoView {
-    let brand = cfg().app.name.clone();
+    let name = cfg().app.name.clone();
+    let slogan = cfg().brand.slogan.clone();
+    let logo = cfg().brand.logo.clone();
+    let logo_alt = name.clone();
     view! {
         <A href={RouteName::Welcome.path().to_string()} exact=true>
             <span class="shell-brand">
+                {logo.map(|src| view! { <img class="shell-brand-logo" src=src alt=logo_alt/> })}
                 <span class="shell-brand-stack">
-                    <span class="shell-brand-kicker">"the rust framework"</span>
-                    <span class="shell-brand-name">{brand}</span>
+                    <span class="shell-brand-kicker">{slogan}</span>
+                    <span class="shell-brand-name">{name}</span>
                 </span>
             </span>
         </A>

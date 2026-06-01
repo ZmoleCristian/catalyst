@@ -4,6 +4,9 @@
     border-top: 1px solid var(--app-color-border-subtle);
     background: color-mix(in oklch, var(--app-color-surface) 60%, transparent);
     backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-lg);
 }
 
 .public-footer-footer-row {
@@ -36,4 +39,52 @@
 
 .public-footer-footer-links a:hover {
     color: var(--app-color-fg);
+}
+
+.public-footer-footer-contact {
+    max-width: 80rem;
+    margin: 0 auto;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-md) var(--app-space-xl);
+}
+
+.public-footer-footer-contact:empty {
+    display: none;
+}
+
+.public-footer-footer-contact-item {
+    font-size: var(--app-fs-xs);
+    color: var(--app-color-fg-muted);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+a.public-footer-footer-contact-item:hover {
+    color: var(--app-color-fg);
+}
+
+.public-footer-footer-socials {
+    max-width: 80rem;
+    margin: 0 auto;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-xl);
+}
+
+.public-footer-footer-socials:empty {
+    display: none;
+}
+
+.public-footer-footer-social {
+    font-size: var(--app-fs-xs);
+    color: var(--app-color-brand);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.public-footer-footer-social:hover {
+    color: var(--app-color-brand-dark);
 }

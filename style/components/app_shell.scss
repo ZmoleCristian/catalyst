@@ -122,6 +122,12 @@
     text-decoration: none;
 }
 
+.shell-brand-logo {
+    height: var(--app-space-2xl);
+    width: auto;
+    display: block;
+}
+
 .shell-brand-stack {
     display: flex;
     flex-direction: column;
