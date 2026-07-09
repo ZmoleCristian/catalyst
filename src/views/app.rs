@@ -15,7 +15,7 @@ use crate::views::{
             hydration::provide_hydration_store,
             nav::provide_nav_store,
             session::{provide_session_store, ssr_session_payload},
-            theme::{provide_theme_store, ssr_theme_attr},
+            theme::{provide_theme_store, ssr_theme_attr, theme_boot_script},
             toast::provide_toast_store,
         },
     },
@@ -26,6 +26,7 @@ pub fn shell(options: leptos::prelude::LeptosOptions) -> impl IntoView {
     let css_href = cfg().with_base(&format!("/pkg/{}.css", options.output_name.as_ref()));
     let session_payload = ssr_session_payload();
     let theme_attr = ssr_theme_attr();
+    let theme_boot_payload = theme_boot_script();
     let brand_vars = brand_css_vars();
     view! {
         <!DOCTYPE html>
@@ -34,6 +35,7 @@ pub fn shell(options: leptos::prelude::LeptosOptions) -> impl IntoView {
                 <meta charset="utf-8"/>
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
                 <script id="cata-session-boot" inner_html=session_payload></script>
+                <script id="cata-theme-boot" inner_html=theme_boot_payload></script>
                 <AutoReload options=options.clone() />
                 <HydrationScripts options=options.clone() root=base_path.clone()/>
                 <link id="leptos" rel="stylesheet" href=css_href/>

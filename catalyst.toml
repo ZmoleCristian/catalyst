@@ -58,7 +58,7 @@ poll_interval_secs = 1
 
 [ui]
 filter_debounce_ms = 250
-theme_cookie_name = "theme"
+theme_storage_key = "theme"
 
 [health]
 pool_timeout_ms = 500

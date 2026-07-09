@@ -135,7 +135,8 @@ pub struct FusesConfig {
 #[derive(Debug, Clone, Deserialize)]
 pub struct UiConfig {
     pub filter_debounce_ms: u32,
-    pub theme_cookie_name: String,
+    #[serde(alias = "theme_cookie_name")]
+    pub theme_storage_key: String,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

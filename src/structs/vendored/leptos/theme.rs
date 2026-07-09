@@ -23,14 +23,14 @@ impl Theme {
         }
     }
 
-    pub fn from_cookie(s: &str) -> Result<Self, MeltDown> {
+    pub fn from_storage(s: &str) -> Result<Self, MeltDown> {
         let trimmed = s.trim();
         if trimmed == "light" {
             Ok(Theme::Light)
         } else if trimmed == "dark" {
             Ok(Theme::Dark)
         } else {
-            Err(MeltDown::new(MeltType::BadRequest, format!("unknown theme cookie value: {:?}", trimmed)))
+            Err(MeltDown::new(MeltType::BadRequest, format!("unknown theme value: {:?}", trimmed)))
         }
     }
 }
