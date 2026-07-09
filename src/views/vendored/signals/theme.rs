@@ -1,13 +1,14 @@
 use leptos::prelude::*;
 
-use crate::{
-    cfg,
-    meltdown::{MeltDown, MeltType},
-    structs::vendored::leptos::Theme,
-};
+use crate::{cfg, structs::vendored::leptos::Theme};
 
-fn theme_cookie() -> &'static str {
-    cfg().ui.theme_cookie_name.as_str()
+fn theme_storage_key() -> String {
+    let conf = cfg();
+    let name = conf.ui.theme_storage_key.clone();
+    match conf.base_path().is_empty() {
+        true => name,
+        false => format!("{}:{}", name, conf.base_path()),
+    }
 }
 
 pub fn provide_theme_store() -> RwSignal<Theme> {
@@ -16,10 +17,12 @@ pub fn provide_theme_store() -> RwSignal<Theme> {
     provide_context(signal);
 
     #[cfg(target_arch = "wasm32")]
-    Effect::new(move |_| {
+    Effect::new(move |prev: Option<()>| {
         let value = signal.get();
         apply_theme_to_dom(value);
-        write_theme_cookie(value);
+        if prev.is_some() {
+            write_theme_storage(value);
+        }
     });
 
     signal
@@ -38,90 +41,56 @@ pub fn use_theme() -> RwSignal<Theme> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn boot_theme() -> Theme {
-    let Ok(t) = ssr_resolve_theme() else {
-        return Theme::default();
-    };
-    t
+    Theme::default()
 }
 
 #[cfg(target_arch = "wasm32")]
 fn boot_theme() -> Theme {
-    match read_theme_from_document_cookie() {
+    match read_theme_from_storage() {
         Some(theme) => theme,
         None => detect_system_preference(),
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-pub fn ssr_resolve_theme() -> Result<Theme, MeltDown> {
-    let parts = use_context::<axum::http::request::Parts>().ok_or_else(|| MeltDown::new(MeltType::NotFound, "no http parts in context"))?;
-    let raw_value = parts.headers.get(axum::http::header::COOKIE).ok_or_else(|| MeltDown::new(MeltType::NotFound, "no cookie header"))?;
-    let raw = raw_value.to_str().map_err(|e| MeltDown::new(MeltType::BadRequest, format!("cookie header not utf-8: {}", e)))?;
-    let value = cookie_value_from_header(raw, theme_cookie()).ok_or_else(|| MeltDown::new(MeltType::NotFound, "theme cookie missing"))?;
-    Theme::from_cookie(&value)
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-pub fn ssr_theme_attr() -> &'static str {
-    let Ok(t) = ssr_resolve_theme() else {
-        return Theme::default().as_str();
-    };
-    t.as_str()
-}
-
-#[cfg(target_arch = "wasm32")]
 pub fn ssr_theme_attr() -> &'static str {
     Theme::default().as_str()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn cookie_value_from_header(header: &str, name: &str) -> Option<String> {
-    for entry in header.split(';') {
-        let trimmed = entry.trim();
-        let (cookie_name, cookie_value) = match trimmed.split_once('=') {
-            Some(pair) => pair,
-            None => continue,
-        };
-        if cookie_name == name {
-            let v = cookie_value.trim();
-            if v.is_empty() {
-                return None;
-            }
-            return Some(v.to_string());
-        }
-    }
-    None
+pub fn theme_boot_script() -> String {
+    let Ok(key) = serde_json::to_string(&theme_storage_key()) else {
+        return String::new();
+    };
+    format!(
+        "(function(){{try{{var v=window.localStorage.getItem({});if(v!==\"light\"&&v!==\"dark\"){{v=window.matchMedia(\"(prefers-color-scheme: dark)\").matches?\"dark\":\"light\";}}document.documentElement.setAttribute(\"data-theme\",v);}}catch(e){{}}}})();",
+        key
+    )
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_theme_from_document_cookie() -> Option<Theme> {
-    use wasm_bindgen::JsCast;
+pub fn theme_boot_script() -> String {
+    String::new()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn storage() -> Option<web_sys::Storage> {
     let window = web_sys::window()?;
-    let document = window.document()?;
-    let Ok(html_doc) = document.dyn_into::<web_sys::HtmlDocument>() else {
+    let Ok(store) = window.local_storage() else {
         return None;
     };
-    let Ok(raw) = html_doc.cookie() else {
+    store
+}
+
+#[cfg(target_arch = "wasm32")]
+fn read_theme_from_storage() -> Option<Theme> {
+    let store = storage()?;
+    let Ok(Some(raw)) = store.get_item(&theme_storage_key()) else {
         return None;
     };
-    for entry in raw.split(';') {
-        let trimmed = entry.trim();
-        let (name, value) = match trimmed.split_once('=') {
-            Some(pair) => pair,
-            None => continue,
-        };
-        if name == theme_cookie() {
-            let v = value.trim();
-            if v.is_empty() {
-                return None;
-            }
-            let Ok(theme) = Theme::from_cookie(v) else {
-                return None;
-            };
-            return Some(theme);
-        }
-    }
-    None
+    let Ok(theme) = Theme::from_storage(&raw) else {
+        return None;
+    };
+    Some(theme)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -163,21 +132,11 @@ fn apply_theme_to_dom(theme: Theme) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn write_theme_cookie(theme: Theme) {
-    use wasm_bindgen::JsCast;
-    let window = match web_sys::window() {
-        Some(w) => w,
-        None => return,
-    };
-    let document = match window.document() {
-        Some(d) => d,
-        None => return,
-    };
-    let Ok(html_doc) = document.dyn_into::<web_sys::HtmlDocument>() else {
+fn write_theme_storage(theme: Theme) {
+    let Some(store) = storage() else {
         return;
     };
-    let value = format!("{}={}; SameSite=Lax; Path={}; Max-Age=31536000", theme_cookie(), theme.as_str(), cfg().with_base("/"));
-    let Ok(()) = html_doc.set_cookie(&value) else {
+    let Ok(()) = store.set_item(&theme_storage_key(), theme.as_str()) else {
         return;
     };
 }
