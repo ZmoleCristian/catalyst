@@ -19,8 +19,16 @@ use crate::{
     Ctx,
 };
 
+fn session_cookie_path() -> String {
+    let conf = cfg();
+    match conf.base_path().is_empty() {
+        true => "/".to_string(),
+        false => conf.base_path().to_string(),
+    }
+}
+
 fn build_session_cookie(token: String) -> Cookie<'static> {
-    Cookie::build((cfg().auth.session_cookie_name.clone(), token)).http_only(true).same_site(SameSite::Lax).path("/").build()
+    Cookie::build((cfg().auth.session_cookie_name.clone(), token)).http_only(true).same_site(SameSite::Lax).path(session_cookie_path()).build()
 }
 
 async fn register_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, body: Result<Json<RegisterBody>, JsonRejection>) -> Result<(CookieJar, Json<SessionContext>), MeltDown> {
@@ -58,7 +66,7 @@ async fn login_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, body:
 async fn logout_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>) -> Result<(CookieJar, StatusCode), MeltDown> {
     let session = ctx.require_session()?;
     auth::logout::run(&ctx, session).await?;
-    let updated = cookies.remove(Cookie::from(cfg().auth.session_cookie_name.clone()));
+    let updated = cookies.remove(Cookie::build((cfg().auth.session_cookie_name.clone(), String::new())).path(session_cookie_path()).build());
     Ok((updated, StatusCode::NO_CONTENT))
 }
 

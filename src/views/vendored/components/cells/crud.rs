@@ -3,6 +3,7 @@ use leptos::prelude::*;
 use serde_json::Value;
 
 use crate::{
+    cfg,
     structs::vendored::leptos::{DateFormat, RouteName},
     views::vendored::components::cells::{BoolCell, DateCell, EmptyCell, RelativeDateCell},
 };
@@ -12,7 +13,7 @@ pub fn pk_link_cell(table: &'static str, value: &Value) -> AnyView {
         Some(n) => n,
         None => -1,
     };
-    let href = RouteName::ResourceDetail(table, id).path().to_string();
+    let href = cfg().with_base(&RouteName::ResourceDetail(table, id).path());
     let label = format!("#{}", id);
     view! { <a class="crud-id-link" href=href>{label}</a> }.into_any()
 }

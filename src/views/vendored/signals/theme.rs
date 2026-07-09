@@ -176,7 +176,7 @@ fn write_theme_cookie(theme: Theme) {
     let Ok(html_doc) = document.dyn_into::<web_sys::HtmlDocument>() else {
         return;
     };
-    let value = format!("{}={}; SameSite=Lax; Path=/; Max-Age=31536000", theme_cookie(), theme.as_str());
+    let value = format!("{}={}; SameSite=Lax; Path={}; Max-Age=31536000", theme_cookie(), theme.as_str(), cfg().with_base("/"));
     let Ok(()) = html_doc.set_cookie(&value) else {
         return;
     };

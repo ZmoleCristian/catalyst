@@ -17,9 +17,9 @@ use crate::{
     Ctx,
 };
 
-pub fn router(ctx: Ctx, registry: Arc<Registry>) -> Router {
+pub fn router(ctx: Ctx, registry: Arc<Registry>, base_path: &str) -> Router {
     Router::new()
-        .route("/ws", get(ws_upgrade))
+        .route(&format!("{base_path}/ws"), get(ws_upgrade))
         .layer(from_fn(require_authenticated_ctx))
         .layer(from_fn_with_state(ctx, request_ctx_middleware))
         .with_state(registry)

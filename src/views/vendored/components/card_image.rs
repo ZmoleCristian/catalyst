@@ -1,6 +1,7 @@
 use leptos::children::ChildrenFn;
 use leptos::prelude::*;
 
+use crate::cfg;
 use crate::views::vendored::components::empty_slot;
 
 #[component]
@@ -11,6 +12,7 @@ pub fn CardImage(
     #[prop(into, default = empty_slot())] placeholder: ChildrenFn,
     #[prop(into, default = empty_slot())] overlay: ChildrenFn,
 ) -> impl IntoView {
+    let src = cfg().with_base(&src);
     let img_view = match src.is_empty() {
         true => ().into_any(),
         false => view! { <img class="card-image" src=src alt=alt/> }.into_any(),

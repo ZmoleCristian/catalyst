@@ -22,7 +22,8 @@ use crate::views::{
 };
 
 pub fn shell(options: leptos::prelude::LeptosOptions) -> impl IntoView {
-    let css_href = format!("/pkg/{}.css", options.output_name.as_ref());
+    let base_path = cfg().base_path().to_string();
+    let css_href = cfg().with_base(&format!("/pkg/{}.css", options.output_name.as_ref()));
     let session_payload = ssr_session_payload();
     let theme_attr = ssr_theme_attr();
     let brand_vars = brand_css_vars();
@@ -34,7 +35,7 @@ pub fn shell(options: leptos::prelude::LeptosOptions) -> impl IntoView {
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
                 <script id="cata-session-boot" inner_html=session_payload></script>
                 <AutoReload options=options.clone() />
-                <HydrationScripts options=options.clone()/>
+                <HydrationScripts options=options.clone() root=base_path.clone()/>
                 <link id="leptos" rel="stylesheet" href=css_href/>
                 <style id="cata-brand-vars" inner_html=brand_vars></style>
                 <MetaTags/>
@@ -56,9 +57,10 @@ pub fn App() -> impl IntoView {
     provide_hydration_store();
 
     let app_name = cfg().app.name.clone();
+    let base_path = cfg().base_path().to_string();
     view! {
         <Title text=app_name/>
-        <Router>
+        <Router base=base_path>
             <NavProgress/>
             <AppShell>
             <Routes fallback=NotFoundPage>

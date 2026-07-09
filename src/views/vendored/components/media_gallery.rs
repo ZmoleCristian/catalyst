@@ -1,7 +1,10 @@
 use leptos::prelude::*;
 
+use crate::cfg;
+
 #[component]
 pub fn MediaGallery(photos: Vec<String>, #[prop(default = String::from("Photo"))] alt_prefix: String, #[prop(optional, into)] class: String) -> impl IntoView {
+    let photos: Vec<String> = photos.into_iter().map(|url| cfg().with_base(&url)).collect();
     let active_idx: RwSignal<usize> = RwSignal::new(0);
     let stored = StoredValue::new(photos.clone());
     let has_photos = !photos.is_empty();

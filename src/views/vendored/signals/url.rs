@@ -149,6 +149,7 @@ fn do_navigate(new_url: &str) {
     let opts = NavigateOptions {
         replace: true,
         scroll: false,
+        resolve: false,
         ..Default::default()
     };
     navigate(new_url, opts);

@@ -4,9 +4,14 @@ use gloo_net::http::Request;
 use serde::{de::DeserializeOwned, Serialize};
 
 use crate::{
+    cfg,
     meltdown::{MeltDown, MeltType},
     structs::vendored::leptos::WireError,
 };
+
+fn with_base(path: &str) -> String {
+    cfg().with_base(path)
+}
 
 async fn parse_or_envelope_error<T: DeserializeOwned>(resp: gloo_net::http::Response) -> Result<T, MeltDown> {
     if (200..300).contains(&resp.status()) {
@@ -23,6 +28,7 @@ async fn parse_or_envelope_error<T: DeserializeOwned>(resp: gloo_net::http::Resp
 }
 
 pub async fn get_json<T: DeserializeOwned>(path: &str) -> Result<T, MeltDown> {
+    let path = &with_base(path);
     let resp = match Request::get(path).send().await {
         Ok(r) => r,
         Err(e) => return Err(MeltDown::new(MeltType::ExternalServiceError, format!("GET {}: {}", path, e))),
@@ -31,6 +37,7 @@ pub async fn get_json<T: DeserializeOwned>(path: &str) -> Result<T, MeltDown> {
 }
 
 pub async fn post_json<B: Serialize + ?Sized, T: DeserializeOwned>(path: &str, body: &B) -> Result<T, MeltDown> {
+    let path = &with_base(path);
     let req = match Request::post(path).json(body) {
         Ok(r) => r,
         Err(e) => return Err(MeltDown::new(MeltType::SerializationFailed, format!("POST {}: encode: {}", path, e))),
@@ -43,6 +50,7 @@ pub async fn post_json<B: Serialize + ?Sized, T: DeserializeOwned>(path: &str, b
 }
 
 pub async fn patch_json<B: Serialize + ?Sized, T: DeserializeOwned>(path: &str, body: &B) -> Result<T, MeltDown> {
+    let path = &with_base(path);
     let req = match Request::patch(path).json(body) {
         Ok(r) => r,
         Err(e) => return Err(MeltDown::new(MeltType::SerializationFailed, format!("PATCH {}: encode: {}", path, e))),
@@ -55,6 +63,7 @@ pub async fn patch_json<B: Serialize + ?Sized, T: DeserializeOwned>(path: &str, 
 }
 
 pub async fn delete(path: &str) -> Result<(), MeltDown> {
+    let path = &with_base(path);
     let resp = match Request::delete(path).send().await {
         Ok(r) => r,
         Err(e) => return Err(MeltDown::new(MeltType::ExternalServiceError, format!("DELETE {}: {}", path, e))),
@@ -70,6 +79,7 @@ pub async fn delete(path: &str) -> Result<(), MeltDown> {
 }
 
 pub async fn post_unit(path: &str) -> Result<(), MeltDown> {
+    let path = &with_base(path);
     let resp = match Request::post(path).send().await {
         Ok(r) => r,
         Err(e) => return Err(MeltDown::new(MeltType::ExternalServiceError, format!("POST {}: {}", path, e))),

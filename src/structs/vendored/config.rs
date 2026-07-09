@@ -16,7 +16,44 @@ pub struct AppConfig {
     pub fuses: FusesConfig,
     pub ui: UiConfig,
     pub health: HealthConfig,
+    #[serde(default)]
+    pub base_path: String,
     pub custom: UserConfig,
+}
+
+impl AppConfig {
+    pub fn base_path(&self) -> &str {
+        &self.base_path
+    }
+
+    pub fn with_base(&self, path: &str) -> String {
+        if self.base_path.is_empty() || !path.starts_with('/') || path.starts_with("//") {
+            return path.to_string();
+        }
+        format!("{}{}", self.base_path, path)
+    }
+
+    pub fn strip_base<'a>(&self, path: &'a str) -> &'a str {
+        if self.base_path.is_empty() {
+            return path;
+        }
+        match path.strip_prefix(self.base_path.as_str()) {
+            Some("") => "/",
+            Some(rest) => rest,
+            None => path,
+        }
+    }
+}
+
+pub fn normalize_base_path(raw: &str) -> String {
+    let trimmed = raw.trim().trim_end_matches('/');
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    match trimmed.starts_with('/') {
+        true => trimmed.to_string(),
+        false => format!("/{trimmed}"),
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -336,21 +336,22 @@ mod live {
     }
 
     fn ws_url() -> String {
+        let base_ws = cfg().with_base("/ws");
         let Some(window) = web_sys::window() else {
-            return "/ws".to_string();
+            return base_ws;
         };
         let location = window.location();
         let Ok(host) = location.host() else {
-            return "/ws".to_string();
+            return base_ws;
         };
         let Ok(proto) = location.protocol() else {
-            return "/ws".to_string();
+            return base_ws;
         };
         let scheme = if proto == "https:" { "wss" } else { "ws" };
         if host.is_empty() {
-            "/ws".to_string()
+            base_ws
         } else {
-            format!("{}://{}/ws", scheme, host)
+            format!("{}://{}{}", scheme, host, base_ws)
         }
     }
 }

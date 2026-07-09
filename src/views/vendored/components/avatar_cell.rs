@@ -1,5 +1,6 @@
 use leptos::prelude::*;
 
+use crate::cfg;
 pub use crate::structs::vendored::leptos::AvatarSize;
 
 pub fn initials_for(name: &str) -> String {
@@ -24,6 +25,7 @@ pub fn initials_for(name: &str) -> String {
 pub fn AvatarCell(name: String, #[prop(into, default = String::new())] url: String, #[prop(default = AvatarSize::Md)] size: AvatarSize, #[prop(optional, into)] class: String) -> impl IntoView {
     let initials = initials_for(&name);
     let alt = name.clone();
+    let url = cfg().with_base(&url);
     let size_attr = size.as_str();
     let body = if url.is_empty() {
         view! { <span class="avatar-cell-initials">{initials}</span> }.into_any()

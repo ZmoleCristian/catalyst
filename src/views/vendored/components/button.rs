@@ -1,5 +1,6 @@
 use leptos::prelude::*;
 
+use crate::cfg;
 use crate::structs::vendored::leptos::ButtonKind;
 
 fn classes_for(kind: ButtonKind, full: bool, compact: bool, extra: &str) -> String {
@@ -51,6 +52,7 @@ pub fn LinkButton(
     children: Children,
 ) -> impl IntoView {
     let cls = classes_for(kind, full, compact, &class);
+    let href = cfg().with_base(&href);
     view! {
         <a class=cls href=href>{children()}</a>
     }

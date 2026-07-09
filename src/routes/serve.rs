@@ -32,17 +32,18 @@ pub async fn serve(base_ctx: Ctx, exts: RouterExtensions) -> Result<(), MeltDown
 }
 
 fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions, exts: RouterExtensions) -> Router {
+    let base = cfg().base_path().to_string();
     let (ctx, ws_router) = match cfg().features.ws {
         true => {
             let registry = ws::Registry::new();
             let ctx = base_ctx.with_relay(Arc::clone(&registry));
-            let router = ws::router::router(ctx.clone(), Arc::clone(&registry));
+            let router = ws::router::router(ctx.clone(), Arc::clone(&registry), &base);
             (ctx, Some(router))
         }
         false => (base_ctx, None),
     };
 
-    let app = Router::new().nest("/api", http::router(ctx.clone(), exts));
+    let app = Router::new().nest(&format!("{base}/api"), http::router(ctx.clone(), exts));
     let app = match ws_router {
         Some(r) => app.merge(r),
         None => app,

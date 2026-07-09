@@ -140,6 +140,7 @@ fn navigate_to_tab(key: &str) {
     let opts = NavigateOptions {
         replace: true,
         scroll: false,
+        resolve: false,
         ..Default::default()
     };
     navigate(&new_url, opts);

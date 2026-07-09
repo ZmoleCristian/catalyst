@@ -2,7 +2,7 @@
 use std::path::Path;
 use std::sync::OnceLock;
 
-use crate::{cata_log, meltdown::*, structs::vendored::config::AppConfig};
+use crate::{cata_log, meltdown::*, structs::vendored::config::{normalize_base_path, AppConfig}};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::ctx::Ctx;
 #[cfg(not(target_arch = "wasm32"))]
@@ -113,8 +113,17 @@ pub fn load_config(toml_path: &Path) -> Result<AppConfig, MeltDown> {
     let mut cfg: AppConfig = toml::from_str(&raw).map_err(|e| MeltDown::new(MeltType::ConfigurationError, format!("parse {}: {}", toml_path.display(), e)).with_source(e))?;
 
     cfg.database.url = required_env("DATABASE_URL")?;
+    cfg.base_path = normalize_base_path(&optional_env("APP_BASE_PATH"));
 
     Ok(cfg)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn optional_env(key: &str) -> String {
+    match std::env::var_os(key) {
+        Some(value) => value.to_string_lossy().into_owned(),
+        None => String::new(),
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
