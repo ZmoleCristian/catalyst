@@ -2,6 +2,13 @@
 name = "catalyst"
 version = "0.1.0"
 edition = "2021"
+description = "Opinionated full-stack Rust monolith: Axum + Diesel + Leptos SSR, with a compile-time enforced layer architecture"
+authors = ["ZmoleCristian"]
+license = "AGPL-3.0-only"
+repository = "https://github.com/ZmoleCristian/catalyst"
+readme = "README.md"
+keywords = ["leptos", "axum", "diesel", "ssr", "fullstack"]
+categories = ["web-programming", "development-tools"]
 
 [lib]
 name = "catalyst"
