@@ -18,6 +18,12 @@ Cargo.lock
 CLAUDE.md
 **/.claude/settings.local.json
 
+# Internal specs — kept locally, only the accurate ones are published
+doc/*
+!doc/SPEC_CRANK.md
+!doc/SPEC_RELAY.md
+!doc/SPEC_VALIDATORS.md
+
 # IDE files
 .idea/
 .vscode/

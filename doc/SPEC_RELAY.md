@@ -24,8 +24,8 @@ Topics are string-valued: `{resource}:{scope_kind}:{scope_value}`. Examples:
 - `orders:customer:42`
 - `presence:team:all`
 - `users:id:7`
-- `raffles:row:42`
-- `raffles:list`
+- `orders:row:42`
+- `orders:list`
 
 Topic grammar derives from `ws_events` declarations in the Primer. Typed helpers construct topics; user code never builds raw topic strings by hand.
 
@@ -51,8 +51,7 @@ impl WsAuth for OrderTopic {
     async fn can_subscribe(ctx: &Ctx, topic: &OrderTopic) -> bool {
         match topic {
             OrderTopic::Customer { customer_id } => {
-                ctx.session_user_id().map(|uid| uid == *customer_id).unwrap_or(false)
-                    || ctx.is_admin()
+                ctx.current_user_matches(*customer_id) || ctx.is_admin()
             }
         }
     }
@@ -72,13 +71,13 @@ Two supported drivers, per-Primer:
 
 ### App-layer (default)
 
-Routines call `ctx.touch_row("raffles", id)` / `ctx.touch_list("raffles")` after successful commit:
+Routines call `ctx.touch_row("orders", id)` / `ctx.touch_list("orders")` after successful commit:
 
 ```rust
-pub async fn buy_ticket(ctx: &Ctx, raffle_id: i64) -> Result<Ticket, MeltDown> {
-    let ticket = models::tickets::insert(&mut ctx.db().await?, raffle_id).await?;
-    ctx.touch_row("raffles", raffle_id);
-    Ok(ticket)
+pub async fn add_line_item(ctx: &Ctx, order_id: i64) -> Result<LineItem, MeltDown> {
+    let item = models::line_items::insert(&mut ctx.conn().await?, order_id).await?;
+    ctx.touch_row("orders", order_id);
+    Ok(item)
 }
 ```
 
@@ -126,7 +125,7 @@ Per-connection while WS is open. On close, subscriptions are cleaned up.
 
 Pages opt into a topic via `use_live_resource(loader, topic)` from `src/views/vendored/signals/`. The helper opens a single multiplexed `/ws` connection per page mount, sends a `Subscribe` frame for the given topic, and re-runs `loader` on every inbound frame — payload-agnostic, DB-reconciliation per the rule below. Closes on owner cleanup with exponential backoff reconnect (250ms → 8s cap) for in-page disconnects.
 
-Builders integrate via `.refetch_topic("raffles:list")`. Same plumbing — the builder re-fetches when the topic fires.
+Builders integrate via `.refetch_topic("orders:list")`. Same plumbing — the builder re-fetches when the topic fires.
 
 ## Reconnect — DB reconciliation
 
@@ -158,11 +157,11 @@ Per `DB > memory > FE state` rule, WS events do not drive client state directly.
 
 ### Pattern A — re-fetch on event (default)
 
-WS event "raffles:row:42 changed" → consumer re-GETs `/api/raffles/42`. DB is authoritative.
+WS event "orders:row:42 changed" → consumer re-GETs `/api/orders/42`. DB is authoritative.
 
 ### Pattern B — full-row push
 
-Event payload IS the entire `RafflePublic` row. Consumer replaces local copy. Still DB-sourced; skips the round-trip. Pick via Primer `ws_payload: FullPublicRow`.
+Event payload IS the entire `OrderPublic` row. Consumer replaces local copy. Still DB-sourced; skips the round-trip. Pick via Primer `ws_payload: FullPublicRow`.
 
 **Not allowed:** partial payloads like `{"op":"delete","id":42}` where FE infers DB state by mutating local arrays. FE-state-driven; banned.
 
@@ -225,9 +224,11 @@ One `WsClient` singleton per session. Subscribe to many topics over one socket.
 **Multi-process without Postgres driver:**
 If the app runs multiple processes, app-layer publish only reaches subscribers on the same process. Switch resources' Primer to `WsDriver::Postgres` or accept single-process.
 
-## Related specs
+## Status
 
-- `SPEC_PRIMER.md` — `ws_events` declaration shape
-- `SPEC_SESSIONS.md` — WS upgrade auth flow
-- `SPEC_LEPTOS.md` — `use_live_resource` + builder `.refetch_topic`
-- `SPEC_ARCHITECTURE.md` — `routes/ws/` layer placement
+Relay is off by default — set `[features] ws = true` in `catalyst.toml` to mount `/ws`.
+
+The Primer-declared knobs referenced above (`ws_driver`, `ws_payload`, `topic_scope`) are
+design intent, not shipped: the Postgres LISTEN/NOTIFY driver and the codegen that would
+emit typed topic enums are unimplemented. What works today is the multiplexed socket,
+subscription auth, and app-layer `touch_row` / `touch_list` publish.

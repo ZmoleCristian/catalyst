@@ -116,7 +116,7 @@ Hooks are synchronous — keep them tiny. For logging/metrics, not async side-ef
 |---|---|
 | `routes/` HTTP handler calling a routine | If the routine itself doesn't retry and the operation is idempotent + worth retrying, inline a Crank wrap. |
 | `routes/` WS frame handler | Same. |
-| `routes/fuses.rs` fuse callback | Long deadlines acceptable (background work). |
+| fuse callback (registered in the fuse registry) | Long deadlines acceptable (background work). |
 | `routines/` calling an external service (Stripe, SMS, S3) | Inline Crank wrap in the routine — that's where the retry decision is most informed. |
 | `routines/` calling models for DB writes | Generally no — DB conflicts (`UniqueViolation`) are permanent; connection blips are rare. |
 | `models/` calling Diesel | No. Models are atomic single-shot. |
@@ -129,7 +129,7 @@ Hooks are synchronous — keep them tiny. For logging/metrics, not async side-ef
 
 ```rust
 pub async fn charge(ctx: &Ctx, input: ChargeInput) -> Result<Receipt, MeltDown> {
-    ctx.require_role(Role::Member)?;
+    ctx.require_role(UserRole::Member)?;
 
     Crank::backoff(3, Duration::from_millis(200))
         .deadline(Duration::from_secs(15))
@@ -143,10 +143,8 @@ pub async fn charge(ctx: &Ctx, input: ChargeInput) -> Result<Receipt, MeltDown> 
 
 ```rust
 pub async fn register(ctx: &Ctx, input: RegisterInput) -> Result<UserPublic, MeltDown> {
-    ctx.require_anonymous()?;
-
     // direct call — no Crank
-    let user = models::users::insert(&mut ctx.db().await?, &input.into()).await?;
+    let user = models::users::insert(&mut ctx.conn().await?, &input.into()).await?;
     Ok(UserPublic::from(user))
 }
 ```
@@ -156,11 +154,11 @@ pub async fn register(ctx: &Ctx, input: RegisterInput) -> Result<UserPublic, Mel
 ### Fuse-dispatched routine
 
 ```rust
-// routines/cleanup.rs — called from routes/fuses.rs
+// routines/cleanup.rs — dispatched by a registered fuse
 pub async fn prune_expired_sessions(ctx: &Ctx) -> Result<(), MeltDown> {
     Crank::backoff(5, Duration::from_secs(2))
         .deadline(Duration::from_secs(300))
-        .run(|| models::sessions::delete_expired(&mut ctx.db().await?))
+        .run(|| models::sessions::delete_expired(&mut ctx.conn().await?))
         .await?;
     Ok(())
 }
@@ -186,8 +184,8 @@ Crank::backoff(10, Duration::from_secs(1)).run(...)  // BAD on a 500ms-budget re
 ```
 Set `.deadline(...)` aggressively for sync request paths.
 
-## Related specs
+## See also
 
-- `SPEC_MELTDOWN.md` — `is_transient()`, `is_permanent()`, `retry_after`, `TooManyRequests`
-- `SPEC_FUSES.md` — long-deadline retries acceptable in scheduled jobs
-- `SPEC_ARCHITECTURE.md` — Crank lives in services/vendored, called from routines/routes inline
+Crank lives in `src/services/vendored/crank.rs` and is inlined at call sites in
+`routines/` and `routes/`. Its retry decisions read `MeltDown::is_transient()` /
+`is_permanent()` / `retry_after` — see `src/services/vendored/meltdown.rs`.

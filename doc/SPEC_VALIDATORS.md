@@ -56,7 +56,7 @@ FieldState(
 ),
 ```
 
-`validators: BTreeSet<ValidatorRule>` (in `blast/src/state/resource.rs`). Order doesn't matter at source — codegen emits checks in stable enum-discriminant order.
+`validators` is a `BTreeSet<ValidatorRule>` in the Primer's field state. Order doesn't matter at source — codegen emits checks in stable enum-discriminant order.
 
 Codegen emits `src/structs/vendored/validators/<r>.rs`:
 
@@ -233,8 +233,8 @@ Banned. Catalyst philosophy: opinionated, codegen owns the shape, one trait cove
 **Two implementations of the same struct's validation:**
 The type system rejects double `impl Validate for X`. Codegen-emitted `impl Validate for <R>Insertable` is the only impl for Primer-driven types; hand-written types pick `validate!` xor manual `impl`.
 
-## Related specs
+## See also
 
-- `SPEC_PRIMER.md` — `FieldState.validators` shape
-- `SPEC_LEPTOS.md` — `<ValidatedInput>`, form components, signal model
-- `SPEC_MELTDOWN.md` — `ValidationFailed { fields }` payload, `WireError` envelope
+The `Validate` trait, `Rule` enum, and `validate!` macro live in
+`src/structs/vendored/validators/`. Failures surface as
+`MeltType::ValidationFailed` — see `src/services/vendored/meltdown.rs`.
