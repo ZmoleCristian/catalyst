@@ -144,7 +144,8 @@ pub async fn charge(ctx: &Ctx, input: ChargeInput) -> Result<Receipt, MeltDown> 
 ```rust
 pub async fn register(ctx: &Ctx, input: RegisterInput) -> Result<UserPublic, MeltDown> {
     // direct call — no Crank
-    let user = models::users::insert(&mut ctx.conn().await?, &input.into()).await?;
+    let mut conn = ctx.conn().await?;
+    let user = models::users::insert(&mut conn, &input.into()).await?;
     Ok(UserPublic::from(user))
 }
 ```
@@ -158,7 +159,10 @@ pub async fn register(ctx: &Ctx, input: RegisterInput) -> Result<UserPublic, Mel
 pub async fn prune_expired_sessions(ctx: &Ctx) -> Result<(), MeltDown> {
     Crank::backoff(5, Duration::from_secs(2))
         .deadline(Duration::from_secs(300))
-        .run(|| models::sessions::delete_expired(&mut ctx.conn().await?))
+        .run(|| async {
+            let mut conn = ctx.conn().await?;
+            models::sessions::delete_expired(&mut conn).await
+        })
         .await?;
     Ok(())
 }

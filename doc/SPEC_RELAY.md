@@ -75,7 +75,8 @@ Routines call `ctx.touch_row("orders", id)` / `ctx.touch_list("orders")` after s
 
 ```rust
 pub async fn add_line_item(ctx: &Ctx, order_id: i64) -> Result<LineItem, MeltDown> {
-    let item = models::line_items::insert(&mut ctx.conn().await?, order_id).await?;
+    let mut conn = ctx.conn().await?;
+    let item = models::line_items::insert(&mut conn, order_id).await?;
     ctx.touch_row("orders", order_id);
     Ok(item)
 }
