@@ -1,5 +1,6 @@
 use catalyst::{
     meltdown::MeltDown,
+    models::users,
     routines::auth::{login, register},
     structs::auth::{LoginInput, RegisterInput},
     Ctx,
@@ -42,7 +43,9 @@ async fn whitespace_uppercase_email_normalizes_round_trip() -> Result<(), MeltDo
     )
     .await?;
 
-    assert_eq!(registered.user.email, clean, "register stored normalized email");
+    let mut conn = ctx.conn().await?;
+    let stored = users::get(&mut conn, registered.session.user_id).await?;
+    assert_eq!(stored.email, clean, "register stored normalized email");
 
     let logged_in = login::run(
         &ctx,
@@ -53,8 +56,7 @@ async fn whitespace_uppercase_email_normalizes_round_trip() -> Result<(), MeltDo
     )
     .await?;
 
-    assert_eq!(logged_in.user.id, registered.user.id, "login finds the same user via clean email");
-    assert_eq!(logged_in.user.email, clean);
+    assert_eq!(logged_in.session.user_id, registered.session.user_id, "login finds the same user via clean email");
 
     let logged_in_dirty = login::run(
         &ctx,
@@ -65,7 +67,10 @@ async fn whitespace_uppercase_email_normalizes_round_trip() -> Result<(), MeltDo
     )
     .await?;
 
-    assert_eq!(logged_in_dirty.user.id, registered.user.id, "login normalizes whitespace+case at lookup");
+    assert_eq!(
+        logged_in_dirty.session.user_id, registered.session.user_id,
+        "login normalizes whitespace+case at lookup"
+    );
 
     Ok(())
 }

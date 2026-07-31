@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use catalyst::{routes::fuses::schedule::schedule_from_row, structs::vendored::fuses::schedule::Schedule};
+use catalyst::{services::vendored::fuses::schedule::schedule_from_row, structs::vendored::fuses::schedule::Schedule};
 use chrono::NaiveTime;
 
 #[test]

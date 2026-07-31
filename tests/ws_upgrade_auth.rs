@@ -34,7 +34,7 @@ fn build_app() -> Router {
     ensure_cfg();
     let ctx = Ctx::anonymous(build_pool());
     let registry = Registry::new();
-    router(ctx, registry)
+    router(ctx, registry, "")
 }
 
 fn upgrade_request(uri: &str, cookie: Option<&str>) -> Request<Body> {

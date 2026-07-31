@@ -7,7 +7,7 @@ use axum::{
     routing::post,
     Router,
 };
-use catalyst::routes::http::middleware::rate_limit::with_auth_rate_limit;
+use catalyst::services::vendored::middleware::rate_limit::with_auth_rate_limit;
 use tower::ServiceExt;
 
 static CFG_ONCE: Once = Once::new();

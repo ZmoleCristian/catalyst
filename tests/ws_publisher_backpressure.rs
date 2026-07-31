@@ -1,5 +1,6 @@
 use catalyst::{
-    routes::ws::{publisher::publish, Registry},
+    routes::ws::Registry,
+    services::vendored::ws_publisher::publish,
     structs::vendored::ws::SubscriberHandle,
 };
 use serde::Serialize;
