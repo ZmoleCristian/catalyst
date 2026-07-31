@@ -13,8 +13,7 @@ use tower::ServiceExt;
 use tower_http::services::ServeDir;
 
 use crate::{
-    cata_log,
-    cfg,
+    cata_log, cfg,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
     routes::ssr_ctx::resolve_request_ctx,
@@ -89,13 +88,17 @@ async fn serve_static(path: &str, query: Option<&str>, site_root: &str, headers:
         Some(q) => format!("{path}?{q}"),
         None => path.to_string(),
     };
-    let uri = target.parse::<Uri>().map_err(|error| MeltDown::new(MeltType::ExternalServiceError, format!("static uri parse {}: {}", target, error)))?;
+    let uri = target
+        .parse::<Uri>()
+        .map_err(|error| MeltDown::new(MeltType::ExternalServiceError, format!("static uri parse {}: {}", target, error)))?;
     let mut builder = Request::builder().uri(uri);
     match headers.get(ACCEPT_ENCODING) {
         Some(value) => builder = builder.header(ACCEPT_ENCODING, value.clone()),
         None => (),
     }
-    let request = builder.body(Body::empty()).map_err(|error| MeltDown::new(MeltType::ExternalServiceError, format!("static request build: {}", error)))?;
+    let request = builder
+        .body(Body::empty())
+        .map_err(|error| MeltDown::new(MeltType::ExternalServiceError, format!("static request build: {}", error)))?;
     let service = ServeDir::new(site_root).precompressed_gzip().precompressed_br();
     let response = match service.oneshot(request).await {
         Ok(res) => res,

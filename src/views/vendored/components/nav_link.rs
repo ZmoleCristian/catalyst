@@ -4,11 +4,7 @@ use leptos::prelude::*;
 use crate::views::vendored::scroll::on_anchor_click;
 
 #[component]
-pub fn NavLink(
-    #[prop(into)] label: String,
-    #[prop(into)] href: String,
-    #[prop(optional, into)] class: String,
-) -> impl IntoView {
+pub fn NavLink(#[prop(into)] label: String, #[prop(into)] href: String, #[prop(optional, into)] class: String) -> impl IntoView {
     #[cfg(target_arch = "wasm32")]
     let on_click = {
         let href = href.clone();

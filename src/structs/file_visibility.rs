@@ -15,8 +15,7 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::database::schema::sql_types::FileVisibility as FileVisibilitySqlType;
-use crate::meltdown::*;
-use crate::structs::vendored::enum_options::EnumOptions;
+use crate::{meltdown::*, structs::vendored::enum_options::EnumOptions};
 
 #[cfg_attr(not(target_arch = "wasm32"), derive(AsExpression, FromSqlRow))]
 #[cfg_attr(not(target_arch = "wasm32"), diesel(sql_type = FileVisibilitySqlType))]

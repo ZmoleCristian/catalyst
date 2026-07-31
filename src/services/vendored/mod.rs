@@ -5,10 +5,6 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub mod crank;
 #[cfg(not(target_arch = "wasm32"))]
-pub mod fuses;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod middleware;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod crypto;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod ctx;
@@ -16,8 +12,12 @@ pub mod ctx;
 pub mod external_http;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod file_processor;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod fuses;
 pub mod log;
 pub mod meltdown;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod middleware;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod rate_limit;
 #[cfg(not(target_arch = "wasm32"))]

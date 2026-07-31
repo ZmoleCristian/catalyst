@@ -8,8 +8,7 @@ use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 
 use crate::{
-    cata_log,
-    cfg,
+    cata_log, cfg,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
     routes::{http, views_router, ws},

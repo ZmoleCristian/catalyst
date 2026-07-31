@@ -108,11 +108,10 @@ fn category_spirit(cat: &str) -> &'static str {
             "every http handler runs through `request_ctx_middleware`, which builds a per-request `Ctx` (with session loaded if a token was sent) and inserts it as `Extension<Ctx>`. handlers MUST extract \
              `Extension<Ctx>` so `ctx.require_session()` sees the loaded session. `State<Ctx>` returns the global anonymous ctx — silently fails auth."
         }
-        "LEPTOS" => {
-            "the leptos UI is the BE's dumb relayer. styling lives in tokens + module scss. inline styles, hex colors, raw px are drift — caught here before they spread."
-        }
+        "LEPTOS" => "the leptos UI is the BE's dumb relayer. styling lives in tokens + module scss. inline styles, hex colors, raw px are drift — caught here before they spread.",
         "VIEWS" => {
-            "pages are pure composition. every page wraps its body in <Page title= layout=> so title + layout are page-level metadata. helpers don't scatter in pages/ — they become components or move to vendored. complexity gets eaten by primitives, not free fns."
+            "pages are pure composition. every page wraps its body in <Page title= layout=> so title + layout are page-level metadata. helpers don't scatter in pages/ — they become components or move to vendored. \
+             complexity gets eaten by primitives, not free fns."
         }
         "TESTS" => {
             "tests live under tests/ as integration tests. exercising the public API forces the code to expose seams that real callers need; reaching into private helpers via super::* lets implementations rot behind a \
@@ -179,7 +178,8 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "LAYER:24" => concat!(
             "`crate::...` outside a `use` statement is banned. ALL crate-internal references go through `use` first.\n",
-            "    inline fully-qualified paths (`crate::routines::auth::login::run(...)`, return type `crate::meltdown::MeltDown`, turbofish `::<crate::Ctx>`) dodge the LAYER lint and let cross-layer deps grow invisibly.\n",
+            "    inline fully-qualified paths (`crate::routines::auth::login::run(...)`, return type `crate::meltdown::MeltDown`, turbofish `::<crate::Ctx>`) dodge the LAYER lint and let cross-layer deps grow \
+             invisibly.\n",
             "    fix: hoist a `use crate::...` at the top of the file (cfg-gate it if the call only exists on one target_arch) and reference the short name in the body.\n",
             "    exempt: `$crate::...` inside `macro_rules!` (required for hygiene) is auto-skipped.",
         ),
@@ -231,7 +231,8 @@ fn rule_help(rule: &str) -> &'static str {
         ),
         "ERROR:30" => concat!(
             ".user_message() formats the human-facing string. that's a transport/views concern.\n",
-            "    allowed in: src/routes/, src/views/, src/services/meltdown.rs (provider self-routing), src/services/vendored/meltdown.rs (framework default routing), src/structs/vendored/leptos/wire.rs (wire envelope), tests/.\n",
+            "    allowed in: src/routes/, src/views/, src/services/meltdown.rs (provider self-routing), src/services/vendored/meltdown.rs (framework default routing), src/structs/vendored/leptos/wire.rs (wire \
+             envelope), tests/.\n",
             "    banned in: src/models/, src/routines/, src/services/ (non-meltdown.rs), src/structs/ (non-wire.rs). lower layers propagate with ? — they don't render for humans.",
         ),
         "ERROR:31" => concat!(
@@ -786,10 +787,7 @@ fn check_inline_crate_paths(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
         }
 
         if !in_use_stmt {
-            let is_use_start = trimmed.starts_with("use ")
-                || trimmed.starts_with("pub use ")
-                || trimmed.starts_with("pub(crate) use ")
-                || trimmed.starts_with("pub(super) use ");
+            let is_use_start = trimmed.starts_with("use ") || trimmed.starts_with("pub use ") || trimmed.starts_with("pub(crate) use ") || trimmed.starts_with("pub(super) use ");
             if is_use_start {
                 in_use_stmt = true;
             }

@@ -62,7 +62,8 @@ pub fn theme_boot_script() -> String {
         return String::new();
     };
     format!(
-        "(function(){{try{{var v=window.localStorage.getItem({});if(v!==\"light\"&&v!==\"dark\"){{v=window.matchMedia(\"(prefers-color-scheme: dark)\").matches?\"dark\":\"light\";}}document.documentElement.setAttribute(\"data-theme\",v);}}catch(e){{}}}})();",
+        "(function(){{try{{var v=window.localStorage.getItem({});if(v!==\"light\"&&v!==\"dark\"){{v=window.matchMedia(\"(prefers-color-scheme: \
+         dark)\").matches?\"dark\":\"light\";}}document.documentElement.setAttribute(\"data-theme\",v);}}catch(e){{}}}})();",
         key
     )
 }

@@ -2,8 +2,7 @@
 
 use leptos::prelude::*;
 
-use crate::cfg;
-use crate::structs::vendored::leptos::RouteName;
+use crate::{cfg, structs::vendored::leptos::RouteName};
 
 #[component]
 pub fn PublicFooter() -> impl IntoView {

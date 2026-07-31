@@ -1,3 +1,5 @@
+#[cfg(target_arch = "wasm32")]
+use crate::views::vendored::api_client::{post_json, post_unit};
 use crate::{
     meltdown::*,
     structs::{
@@ -7,11 +9,9 @@ use crate::{
 };
 #[cfg(not(target_arch = "wasm32"))]
 use crate::{
-    Ctx,
     routines::auth::{login::run as login_run, logout::run as logout_run, register::run as register_run},
+    Ctx,
 };
-#[cfg(target_arch = "wasm32")]
-use crate::views::vendored::api_client::{post_json, post_unit};
 
 pub async fn do_login(input: LoginInput) -> Result<SessionContext, MeltDown> {
     #[cfg(not(target_arch = "wasm32"))]

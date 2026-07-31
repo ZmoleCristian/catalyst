@@ -16,7 +16,8 @@ pub fn scroll_to_id(id: &str) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn scroll_to_id(_id: &str) {}
+pub fn scroll_to_id(_id: &str) {
+}
 
 #[cfg(target_arch = "wasm32")]
 pub fn on_anchor_click(href: &str, ev: leptos::ev::MouseEvent) {
@@ -38,9 +39,7 @@ pub fn on_anchor_click(href: &str, ev: leptos::ev::MouseEvent) {
             return;
         }
     };
-    let on_target = path_part.is_empty()
-        || path_part == current_path
-        || (path_part == "/" && current_path.is_empty());
+    let on_target = path_part.is_empty() || path_part == current_path || (path_part == "/" && current_path.is_empty());
     if !on_target {
         return;
     }
@@ -54,9 +53,9 @@ pub fn on_anchor_click(href: &str, ev: leptos::ev::MouseEvent) {
         }
     };
     let url = format!("{path_part}#{hash_part}");
-    let _ignored: ::std::result::Result<(), wasm_bindgen::JsValue> =
-        history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&url));
+    let _ignored: ::std::result::Result<(), wasm_bindgen::JsValue> = history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&url));
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn on_anchor_click(_href: &str, _ev: leptos::ev::MouseEvent) {}
+pub fn on_anchor_click(_href: &str, _ev: leptos::ev::MouseEvent) {
+}

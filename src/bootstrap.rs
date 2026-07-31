@@ -2,7 +2,6 @@
 use std::path::Path;
 use std::sync::OnceLock;
 
-use crate::{cata_log, meltdown::*, structs::vendored::config::{normalize_base_path, AppConfig}};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::ctx::Ctx;
 #[cfg(not(target_arch = "wasm32"))]
@@ -27,6 +26,11 @@ use crate::services::vendored::storage;
 use crate::structs::vendored::fuses::registry::FuseRegistry;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::structs::vendored::services::file_processor::FileProcessorRegistry;
+use crate::{
+    cata_log,
+    meltdown::*,
+    structs::vendored::config::{normalize_base_path, AppConfig},
+};
 
 static APP_CONFIG: OnceLock<AppConfig> = OnceLock::new();
 

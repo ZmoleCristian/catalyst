@@ -1,7 +1,6 @@
 use std::{collections::HashMap, future::Future, sync::Arc};
 
-use leptos::prelude::*;
-use leptos::web_sys;
+use leptos::{prelude::*, web_sys};
 
 pub use crate::structs::vendored::views::builders::{CellAlign, Col, ColRender, ColumnFilter, ColumnFilterTrigger, RowClassFn, RowKeyFn, TableBuilder, TableFetcher};
 use crate::{
@@ -117,7 +116,10 @@ where
             let set = set.clone();
             render_enum_filter::<E, F>(filter_sig, open, get, set)
         });
-        self.filters.push(ColumnFilter { column_label: column_label.into(), trigger });
+        self.filters.push(ColumnFilter {
+            column_label: column_label.into(),
+            trigger,
+        });
         self
     }
 
@@ -178,29 +180,27 @@ where
             }
         });
 
-        Effect::new(move |_| {
-            match resource.get() {
-                None => {}
-                Some(result) => match result.take() {
-                    Err(err) => {
-                        error.set(Some(err.to_string()));
-                    }
-                    Ok(pg) => {
-                        let len = pg.items.len();
-                        let total = match pg.total {
-                            Some(t) => t,
-                            None => len as i64,
-                        };
-                        let pages = match page_size {
-                            0 => 1,
-                            sz => ((total.max(0) as u32 + sz - 1) / sz).max(1),
-                        };
-                        total_pages.set(pages);
-                        items.set(Some(pg.items));
-                        error.set(None);
-                    }
-                },
-            }
+        Effect::new(move |_| match resource.get() {
+            None => {}
+            Some(result) => match result.take() {
+                Err(err) => {
+                    error.set(Some(err.to_string()));
+                }
+                Ok(pg) => {
+                    let len = pg.items.len();
+                    let total = match pg.total {
+                        Some(t) => t,
+                        None => len as i64,
+                    };
+                    let pages = match page_size {
+                        0 => 1,
+                        sz => ((total.max(0) as u32 + sz - 1) / sz).max(1),
+                    };
+                    total_pages.set(pages);
+                    items.set(Some(pg.items));
+                    error.set(None);
+                }
+            },
         });
 
         let header_cols = columns.clone();
@@ -296,18 +296,13 @@ fn render_nav(total_pages: u32, page: RwSignal<u32>) -> AnyView {
                         "Next"
                     </button>
                 </nav>
-            }.into_any()
+            }
+            .into_any()
         }
     }
 }
 
-fn header_cell<T, F>(
-    col: &Col<T>,
-    current: Sort<T>,
-    sort_rw: RwSignal<Sort<T>>,
-    filter_slot: Option<(ColumnFilterTrigger<F>, RwSignal<bool>)>,
-    filter_sig: RwSignal<F>,
-) -> AnyView
+fn header_cell<T, F>(col: &Col<T>, current: Sort<T>, sort_rw: RwSignal<Sort<T>>, filter_slot: Option<(ColumnFilterTrigger<F>, RwSignal<bool>)>, filter_sig: RwSignal<F>) -> AnyView
 where
     T: SortFields + Send + Sync + 'static,
     F: Clone + Send + Sync + 'static,
@@ -375,12 +370,7 @@ where
     }
 }
 
-fn render_enum_filter<E, F>(
-    filter_sig: RwSignal<F>,
-    open: RwSignal<bool>,
-    get: Arc<dyn Fn(&F) -> Vec<E> + Send + Sync>,
-    set: Arc<dyn Fn(&mut F, Vec<E>) + Send + Sync>,
-) -> AnyView
+fn render_enum_filter<E, F>(filter_sig: RwSignal<F>, open: RwSignal<bool>, get: Arc<dyn Fn(&F) -> Vec<E> + Send + Sync>, set: Arc<dyn Fn(&mut F, Vec<E>) + Send + Sync>) -> AnyView
 where
     E: EnumOptions + Send + Sync + 'static,
     F: Clone + Send + Sync + 'static,
@@ -496,17 +486,19 @@ where
                 set_toggle(f, current);
             });
         };
-        rows.push(view! {
-            <label class="datatable-filter-option">
-                <input
-                    type="checkbox"
-                    prop:checked=checked
-                    on:change=on_toggle
-                />
-                <span>{label_owned}</span>
-            </label>
-        }
-        .into_any());
+        rows.push(
+            view! {
+                <label class="datatable-filter-option">
+                    <input
+                        type="checkbox"
+                        prop:checked=checked
+                        on:change=on_toggle
+                    />
+                    <span>{label_owned}</span>
+                </label>
+            }
+            .into_any(),
+        );
     }
 
     let get_clear = get.clone();

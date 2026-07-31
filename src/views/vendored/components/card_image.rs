@@ -1,8 +1,6 @@
-use leptos::children::ChildrenFn;
-use leptos::prelude::*;
+use leptos::{children::ChildrenFn, prelude::*};
 
-use crate::cfg;
-use crate::views::vendored::components::empty_slot;
+use crate::{cfg, views::vendored::components::empty_slot};
 
 #[component]
 pub fn CardImage(

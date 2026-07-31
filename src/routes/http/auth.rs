@@ -10,8 +10,8 @@ use crate::{
     bootstrap::cfg,
     cata_log,
     meltdown::*,
-    services::vendored::middleware::rate_limit::with_auth_rate_limit,
     routines::auth,
+    services::vendored::middleware::rate_limit::with_auth_rate_limit,
     structs::{
         auth::{LoginBody, LoginInput, RegisterBody, RegisterInput},
         vendored::auth::SessionContext,
@@ -28,7 +28,11 @@ fn session_cookie_path() -> String {
 }
 
 fn build_session_cookie(token: String) -> Cookie<'static> {
-    Cookie::build((cfg().auth.session_cookie_name.clone(), token)).http_only(true).same_site(SameSite::Lax).path(session_cookie_path()).build()
+    Cookie::build((cfg().auth.session_cookie_name.clone(), token))
+        .http_only(true)
+        .same_site(SameSite::Lax)
+        .path(session_cookie_path())
+        .build()
 }
 
 async fn register_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, body: Result<Json<RegisterBody>, JsonRejection>) -> Result<(CookieJar, Json<SessionContext>), MeltDown> {

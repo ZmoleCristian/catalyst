@@ -19,8 +19,7 @@ use crate::{
         vendored::{
             components::{
                 cells::{BadgeCell, BoolCell, DateCell, DurationCell, EmptyCell, EnumCell, JsonCell, MoneyCell, NumberCell, PercentCell, RelativeDateCell, TimeCell},
-                Alert, AvatarCell, Card, CardTitle, ConfirmDialog, Drawer, EmptyState, FieldError, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, Page, Skeleton, StatusDot, Stepper, Tabs,
-                ValidatedInput,
+                Alert, AvatarCell, Card, CardTitle, ConfirmDialog, Drawer, EmptyState, FieldError, FormGroup, HelpText, Icon, InputGroup, LinkCell, NumberInput, Page, Skeleton, StatusDot, Stepper, Tabs, ValidatedInput,
             },
             signals::toast::use_toast,
         },

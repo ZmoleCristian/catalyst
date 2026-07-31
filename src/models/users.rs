@@ -2,14 +2,18 @@
 
 use ::diesel::{BoolExpressionMethods, ExpressionMethods, JoinOnDsl, NullableExpressionMethods, PgTextExpressionMethods, QueryDsl};
 
-use crate::database::acquire_conn;
-use crate::database::schema::users::SqlType as UsersSqlType;
-use crate::services::vendored::time::now_unix;
-use crate::database::schema::users::table as users_table;
-use crate::meltdown::MeltDown;
-use crate::structs::user::{User, UserInsertable};
-use crate::structs::vendored::enums::UserRole;
-use crate::structs::vendored::list_query::Page;
+use crate::{
+    database::{
+        acquire_conn,
+        schema::users::{table as users_table, SqlType as UsersSqlType},
+    },
+    meltdown::MeltDown,
+    services::vendored::time::now_unix,
+    structs::{
+        user::{User, UserInsertable},
+        vendored::{enums::UserRole, list_query::Page},
+    },
+};
 
 pub async fn get(conn: &mut ::diesel_async::AsyncPgConnection, id: i64) -> ::std::result::Result<User, MeltDown> {
     use ::diesel_async::RunQueryDsl;
@@ -58,13 +62,10 @@ impl User {
     pub async fn count() -> ::std::result::Result<i64, MeltDown> {
         use ::diesel_async::RunQueryDsl;
         let mut conn = acquire_conn().await?;
-        let n: i64 = ::diesel::QueryDsl::count(users_table)
-            .get_result::<i64>(&mut conn)
-            .await
-            .map_err(|e: ::diesel::result::Error| match e {
-                ::diesel::result::Error::NotFound => MeltDown::not_found("users", "count".to_string()),
-                other => MeltDown::from(other),
-            })?;
+        let n: i64 = ::diesel::QueryDsl::count(users_table).get_result::<i64>(&mut conn).await.map_err(|e: ::diesel::result::Error| match e {
+            ::diesel::result::Error::NotFound => MeltDown::not_found("users", "count".to_string()),
+            other => MeltDown::from(other),
+        })?;
         Ok(n)
     }
 

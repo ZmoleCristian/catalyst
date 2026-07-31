@@ -43,4 +43,3 @@ pub struct UserPatch {
     pub last_name: Option<String>,
     pub role: Option<UserRole>,
 }
-

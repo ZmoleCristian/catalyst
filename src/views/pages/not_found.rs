@@ -7,7 +7,7 @@ use crate::{
         icons::IconKind,
         vendored::leptos::{IconSize, RouteName},
     },
-    views::vendored::components::{Icon, PageLayout, Page},
+    views::vendored::components::{Icon, Page, PageLayout},
 };
 
 #[component]

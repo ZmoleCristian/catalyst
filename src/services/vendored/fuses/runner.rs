@@ -9,8 +9,7 @@ use crate::{
     cata_log,
     ctx::Ctx,
     meltdown::{MeltDown, MeltType},
-    services::vendored::fuses::schedule::schedule_from_row,
-    services::vendored::time::now_unix,
+    services::vendored::{fuses::schedule::schedule_from_row, time::now_unix},
     structs::vendored::fuses::{
         registry::{FuseFn, FuseRegistry},
         running_guard::RunningGuard,

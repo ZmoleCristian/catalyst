@@ -5,18 +5,20 @@ use leptos_router::{
     path,
 };
 
-use crate::cfg;
-use crate::views::{
-    components::{AppShell, NavProgress},
-    pages::{AdminPage, DashboardPage, LoginPage, LogoutPage, NotFoundPage, ProfilePage, RegisterPage, UiKitPage, WelcomePage},
-    vendored::{
-        components::ToastHost,
-        signals::{
-            hydration::provide_hydration_store,
-            nav::provide_nav_store,
-            session::{provide_session_store, ssr_session_payload},
-            theme::{provide_theme_store, ssr_theme_attr, theme_boot_script},
-            toast::provide_toast_store,
+use crate::{
+    cfg,
+    views::{
+        components::{AppShell, NavProgress},
+        pages::{AdminPage, DashboardPage, LoginPage, LogoutPage, NotFoundPage, ProfilePage, RegisterPage, UiKitPage, WelcomePage},
+        vendored::{
+            components::ToastHost,
+            signals::{
+                hydration::provide_hydration_store,
+                nav::provide_nav_store,
+                session::{provide_session_store, ssr_session_payload},
+                theme::{provide_theme_store, ssr_theme_attr, theme_boot_script},
+                toast::provide_toast_store,
+            },
         },
     },
 };

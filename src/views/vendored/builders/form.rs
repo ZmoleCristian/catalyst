@@ -4,9 +4,11 @@ use leptos::prelude::*;
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{Map, Number, Value};
 
-use crate::meltdown::{MeltDown, MeltType};
 pub use crate::structs::vendored::views::builders::{FieldMeta, FormBuilder, FormPlanEntry, InputKind};
-use crate::views::vendored::signals::toast;
+use crate::{
+    meltdown::{MeltDown, MeltType},
+    views::vendored::signals::toast,
+};
 
 const PASSWORD_HIDE_SUFFIXES: &[&str] = &["password", "pwd", "_hash"];
 const DATETIME_SUFFIXES: &[&str] = &["_at", "_on"];

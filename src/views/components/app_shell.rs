@@ -3,11 +3,17 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use leptos_router::{components::A, hooks::use_location};
 
-use crate::cfg;
-use crate::structs::vendored::leptos::RouteName;
-use crate::views::components::{topbar_auth_actions, AppNav, PublicFooter};
-use crate::views::vendored::components::{empty_slot, AuthSwitch, ShellFrame};
-use crate::views::vendored::signals::session::use_session;
+use crate::{
+    cfg,
+    structs::vendored::leptos::RouteName,
+    views::{
+        components::{topbar_auth_actions, AppNav, PublicFooter},
+        vendored::{
+            components::{empty_slot, AuthSwitch, ShellFrame},
+            signals::session::use_session,
+        },
+    },
+};
 
 #[component]
 pub fn AppShell(children: Children) -> impl IntoView {
@@ -26,7 +32,8 @@ pub fn AppShell(children: Children) -> impl IntoView {
                 authed=empty_slot()
                 anon=Arc::new(|| view! { <PublicFooter/> }.into_any())
             />
-        }.into_any()
+        }
+        .into_any()
     });
 
     view! {

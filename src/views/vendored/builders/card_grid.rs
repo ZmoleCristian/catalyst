@@ -1,11 +1,12 @@
 use std::{collections::HashMap, future::Future, hash::Hash, sync::Arc};
 
-use leptos::prelude::*;
-use leptos::task::spawn_local;
+use leptos::{prelude::*, task::spawn_local};
 
-use crate::meltdown::MeltDown;
-use crate::structs::vendored::list_query::{ListQuery, Page, Pagination};
 pub use crate::structs::vendored::views::builders::{CardGridBuilder, CardGridCacheEntry, CardGridFetcher, CardGridRender};
+use crate::{
+    meltdown::MeltDown,
+    structs::vendored::list_query::{ListQuery, Page, Pagination},
+};
 
 impl<T, F, S> CardGridBuilder<T, F, S>
 where
@@ -268,13 +269,7 @@ where
     }
 }
 
-fn render_page<T: Clone + 'static>(
-    page_result: Page<T>,
-    page_size: u32,
-    page: RwSignal<u32>,
-    render_arc: CardGridRender<T>,
-    grid_class: String,
-) -> AnyView {
+fn render_page<T: Clone + 'static>(page_result: Page<T>, page_size: u32, page: RwSignal<u32>, render_arc: CardGridRender<T>, grid_class: String) -> AnyView {
     let known_total = match page_result.total {
         Some(t) => t,
         None => page_result.items.len() as i64,
@@ -315,12 +310,14 @@ fn render_page<T: Clone + 'static>(
                         "Next"
                     </button>
                 </nav>
-            }.into_any()
+            }
+            .into_any()
         }
     };
 
     view! {
         <div class=grid_class>{body}</div>
         {nav}
-    }.into_any()
+    }
+    .into_any()
 }

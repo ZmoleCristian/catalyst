@@ -67,10 +67,7 @@ async fn whitespace_uppercase_email_normalizes_round_trip() -> Result<(), MeltDo
     )
     .await?;
 
-    assert_eq!(
-        logged_in_dirty.session.user_id, registered.session.user_id,
-        "login normalizes whitespace+case at lookup"
-    );
+    assert_eq!(logged_in_dirty.session.user_id, registered.session.user_id, "login normalizes whitespace+case at lookup");
 
     Ok(())
 }

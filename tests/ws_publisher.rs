@@ -1,8 +1,4 @@
-use catalyst::{
-    routes::ws::Registry,
-    services::vendored::ws_publisher::publish,
-    structs::vendored::ws::SubscriberHandle,
-};
+use catalyst::{routes::ws::Registry, services::vendored::ws_publisher::publish, structs::vendored::ws::SubscriberHandle};
 use serde::Serialize;
 use tokio::sync::mpsc;
 

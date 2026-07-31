@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 
-pub use crate::structs::vendored::views::builders::CardBuilder;
 use crate::structs::vendored::views::builders::card::CardSlot;
+pub use crate::structs::vendored::views::builders::CardBuilder;
 
 impl CardBuilder {
     pub fn new() -> Self {

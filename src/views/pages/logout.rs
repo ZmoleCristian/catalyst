@@ -7,7 +7,7 @@ use crate::{
     views::{
         data::auth::do_logout,
         vendored::{
-            components::{AuthGuard, AuthGuardMode, ErrorBanner, PageLayout, Page},
+            components::{AuthGuard, AuthGuardMode, ErrorBanner, Page, PageLayout},
             signals::{nav::use_blocking_navigate, session::use_session, toast::use_toast},
         },
     },

@@ -1,7 +1,6 @@
 use leptos::prelude::*;
 
-use crate::cfg;
-use crate::structs::vendored::leptos::ButtonKind;
+use crate::{cfg, structs::vendored::leptos::ButtonKind};
 
 fn classes_for(kind: ButtonKind, full: bool, compact: bool, extra: &str) -> String {
     let mut out = String::from("button");

@@ -143,4 +143,3 @@ pub struct UiConfig {
 pub struct HealthConfig {
     pub pool_timeout_ms: u64,
 }
-
