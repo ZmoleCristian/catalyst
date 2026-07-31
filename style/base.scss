@@ -1,5 +1,9 @@
+// Anchored fluid root. Fixed anchor + moderate vw slope: ~17.5px @ FHD (1920),
+// ~24px @ 4K (3840) — a ~1.4x spread. Gentler than the old pure-proportional
+// `100vw/120` (which doubled = 2x, half-size on FHD) but steep enough that 4K
+// reads big without OS zoom. Floor 15px guards laptops, ceiling 26px caps 5K+.
 html {
-    font-size: clamp(14px, calc(100vw / 120), 32px);
+    font-size: clamp(15px, 0.6875rem + 0.34vw, 26px);
 }
 
 * {
