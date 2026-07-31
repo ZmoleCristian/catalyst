@@ -42,3 +42,6 @@ Thumbs.db
 # Development files
 check_errors.sh
 .env
+
+# Local cargo profile override (forces LLVM over global cranelift for wasm)
+.cargo/config.toml
