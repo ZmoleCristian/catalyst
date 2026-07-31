@@ -6,12 +6,10 @@
 /public
 /style/generated
 
-# Log files
-/storage/logs/*.log
-/storage/blast/*.log
-/storage/blast/blast.log
-/storage/blast/server.pid
-/storage/fuses/*.log
+# Log files — unanchored on purpose: the anchored form let e2e/storage/**
+# logs get committed, since it only ever matched the repo root.
+*.log
+**/storage/blast/server.pid
 
 # Claude.ai/code documentation
 CLAUDE.md
