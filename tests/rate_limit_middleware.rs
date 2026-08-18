@@ -22,8 +22,7 @@ fn ensure_cfg() {
 
 fn build_app() -> Router {
     ensure_cfg();
-    let throttled = with_auth_rate_limit(Router::<()>::new().route("/path/a", post(|| async { StatusCode::OK })).route("/path/b", post(|| async { StatusCode::OK })));
-    throttled
+    with_auth_rate_limit(Router::<()>::new().route("/path/a", post(|| async { StatusCode::OK })).route("/path/b", post(|| async { StatusCode::OK })))
 }
 
 fn req(path: &str, ip: &str) -> Request<Body> {

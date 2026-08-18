@@ -26,7 +26,7 @@ pub struct TestCtxBuilder {
 }
 
 impl TestCtxBuilder {
-    pub fn as_user(mut self, user_id: UserId) -> Self {
+    pub fn with_user(mut self, user_id: UserId) -> Self {
         self.session_user_id = Some(user_id);
         self
     }

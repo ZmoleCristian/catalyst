@@ -276,7 +276,7 @@ fn render_page<T: Clone + 'static>(page_result: Page<T>, page_size: u32, page: R
     };
     let total_pages_calc: u32 = match page_size {
         0 => 1,
-        sz => ((known_total.max(0) as u32 + sz - 1) / sz).max(1),
+        sz => (known_total.max(0) as u32).div_ceil(sz).max(1),
     };
 
     let body = match page_result.items.is_empty() {

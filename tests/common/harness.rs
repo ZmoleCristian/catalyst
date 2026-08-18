@@ -11,9 +11,9 @@ where
 {
     let mut conn = pool.get().await.map_err(|e| MeltDown::db_connection(format!("test pool acquire failed: {}", e)))?;
 
-    sql_query("BEGIN").execute(&mut *conn).await.map_err(|e| MeltDown::new(MeltType::DatabaseError, format!("BEGIN failed: {}", e)))?;
+    sql_query("BEGIN").execute(&mut conn).await.map_err(|e| MeltDown::new(MeltType::DatabaseError, format!("BEGIN failed: {}", e)))?;
 
-    let user_result = f(&mut *conn).await;
+    let user_result = f(&mut conn).await;
 
     let rollback_result = sql_query("ROLLBACK").execute(&mut *conn).await;
 

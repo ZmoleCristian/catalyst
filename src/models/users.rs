@@ -372,7 +372,7 @@ impl UserQuery {
     }
 
     /// Bind an explicit connection (transaction-bound variant).
-    pub fn with_conn<'a>(self, _conn: &'a mut ::diesel_async::AsyncPgConnection) -> Self {
+    pub fn with_conn(self, _conn: &mut ::diesel_async::AsyncPgConnection) -> Self {
         self
     }
 

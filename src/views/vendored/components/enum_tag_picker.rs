@@ -21,7 +21,7 @@ where
         <div class=format!("enum-tag-picker {class}")>
             <div class="enum-tag-picker-field">
                 {move || {
-                    let chips = value.with(|vs| vs.iter().copied().collect::<Vec<E>>());
+                    let chips = value.with(|vs| vs.to_vec());
                     chips.into_iter().map(|chip| {
                         let label = label_of::<E>(&chip);
                         let on_remove = move |ev: leptos::ev::MouseEvent| {
@@ -68,7 +68,7 @@ where
 {
     for (v, label, _) in E::options() {
         if v == value {
-            return *label;
+            return label;
         }
     }
     ""

@@ -158,9 +158,8 @@ where
                 None => false,
                 Some((pf, ps)) => pf != &f || ps != &s,
             };
-            match changed {
-                true => page.set(1),
-                false => {}
+            if changed {
+                page.set(1);
             }
             (f, s)
         });
@@ -194,7 +193,7 @@ where
                     };
                     let pages = match page_size {
                         0 => 1,
-                        sz => ((total.max(0) as u32 + sz - 1) / sz).max(1),
+                        sz => (total.max(0) as u32).div_ceil(sz).max(1),
                     };
                     total_pages.set(pages);
                     items.set(Some(pg.items));

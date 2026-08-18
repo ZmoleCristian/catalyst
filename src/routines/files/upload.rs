@@ -19,9 +19,8 @@ pub async fn run(ctx: &Ctx, input: UploadInput) -> Result<File, MeltDown> {
     let owner_id = ctx.require_session_user_id()?;
     let bytes = input.bytes;
 
-    match bytes.is_empty() {
-        true => return Err(MeltDown::validation_failed_field("file", "file is empty")),
-        false => {}
+    if bytes.is_empty() {
+        return Err(MeltDown::validation_failed_field("file", "file is empty"));
     }
 
     let sniffed_mime = sniff_mime(&bytes);

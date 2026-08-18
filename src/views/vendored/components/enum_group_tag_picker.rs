@@ -82,7 +82,7 @@ where
         <div class=format!("enum-tag-picker {class}") node_ref=wrap_ref>
             <div class="enum-tag-picker-field">
                 {move || {
-                    let chips = value.with(|vs| vs.iter().copied().collect::<Vec<E>>());
+                    let chips = value.with(|vs| vs.to_vec());
                     chips.into_iter().map(|chip| {
                         let label = label_of::<E>(&chip);
                         let on_remove = move |ev: leptos::ev::MouseEvent| {
@@ -167,7 +167,7 @@ where
 {
     for (v, label, _) in E::options() {
         if v == value {
-            return *label;
+            return label;
         }
     }
     ""
@@ -215,13 +215,10 @@ where
                     Some(prev) => prev != &cat,
                     None => true,
                 };
-                match new_group {
-                    true => {
-                        let head = cat.clone();
-                        nodes.push(view! { <div class="enum-tag-picker-group-head">{head}</div> }.into_any());
-                        last_cat = Some(cat);
-                    }
-                    false => {}
+                if new_group {
+                    let head = cat.clone();
+                    nodes.push(view! { <div class="enum-tag-picker-group-head">{head}</div> }.into_any());
+                    last_cat = Some(cat);
                 }
                 let active = idx == highlight;
                 let on_pick = move |ev: leptos::ev::MouseEvent| {

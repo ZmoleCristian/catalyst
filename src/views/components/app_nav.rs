@@ -95,7 +95,7 @@ fn role_match(allowed: &[UserRole], session: Option<&SessionContext>) -> bool {
         return true;
     }
     match session {
-        Some(s) => allowed.iter().any(|r| *r == s.role),
+        Some(s) => allowed.contains(&s.role),
         None => false,
     }
 }

@@ -415,7 +415,7 @@ impl MeltDown {
             if (400..500).contains(&code) {
                 return MeltCategory::Client;
             }
-            return MeltCategory::Server;
+            MeltCategory::Server
         }
 
         #[cfg(target_arch = "wasm32")]

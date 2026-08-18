@@ -94,7 +94,7 @@ pub async fn launch(pool: Pool_, registry: FuseRegistry) -> Result<(), MeltDown>
         fn_map.insert(fuse.name.clone(), fuse.run_fn.clone());
     }
 
-    for (name, _) in by_name.iter() {
+    for name in by_name.keys() {
         cata_log!(Warning, format!("fuse '{}' present in DB but missing from code; leaving row in place", name));
     }
 

@@ -2,9 +2,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::meltdown::{MeltDown, MeltType};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Theme {
     Light,
+    #[default]
     Dark,
 }
 
@@ -35,8 +36,3 @@ impl Theme {
     }
 }
 
-impl Default for Theme {
-    fn default() -> Self {
-        Theme::Dark
-    }
-}

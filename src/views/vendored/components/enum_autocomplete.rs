@@ -59,7 +59,7 @@ where
 {
     for (variant, label, _) in E::options() {
         if variant == v {
-            return *label;
+            return label;
         }
     }
     ""

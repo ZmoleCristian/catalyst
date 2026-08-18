@@ -550,7 +550,7 @@ fn scan_dir(manifest_dir: &Path, dir: &Path, hits: &mut Vec<Hit>) {
         if path.is_dir() {
             println!("cargo:rerun-if-changed={}", path.display());
             scan_dir(manifest_dir, &path, hits);
-        } else if path.extension().map_or(false, |e| e == "rs") {
+        } else if path.extension().is_some_and(|e| e == "rs") {
             println!("cargo:rerun-if-changed={}", path.display());
             scan_file(manifest_dir, &path, hits);
         } else if is_module_scss(&path) {
@@ -1169,7 +1169,7 @@ fn is_erased_err_type(err_ty: &str) -> bool {
         "bool",
         "char",
     ];
-    if BANNED_EXACT.iter().any(|b| *b == normalized) {
+    if BANNED_EXACT.contains(&normalized) {
         return true;
     }
 
@@ -1286,10 +1286,8 @@ fn check_pub_fn_return_shape(rel: &Path, line_no: usize, sig: &str, hits: &mut V
     ret = ret.trim_end_matches(';').trim();
 
     let stripped = ret.strip_prefix("::").unwrap_or(ret);
-    if stripped.starts_with("Result<") || stripped.starts_with("std::result::Result<") {
-        if !is_result_meltdown(ret) {
-            hit(hits, "TYPE:25", rel, line_no);
-        }
+    if (stripped.starts_with("Result<") || stripped.starts_with("std::result::Result<")) && !is_result_meltdown(ret) {
+        hit(hits, "TYPE:25", rel, line_no);
     }
 }
 
@@ -1534,10 +1532,8 @@ fn check_layer_imports(rel: &Path, content: &str, hits: &mut Vec<Hit>) {
             Some(rest)
         } else if let Some(rest) = trimmed.strip_prefix("pub(crate) use ") {
             Some(rest)
-        } else if let Some(rest) = trimmed.strip_prefix("pub(super) use ") {
-            Some(rest)
         } else {
-            None
+            trimmed.strip_prefix("pub(super) use ")
         };
 
         let rest = match import_rest {
@@ -1930,9 +1926,7 @@ fn cfg_test_line_mask(content: &str) -> Vec<bool> {
             continue;
         }
         let end = line_after_cfg_test_item(&lines, idx).min(lines.len());
-        for k in idx..end {
-            mask[k] = true;
-        }
+        mask[idx..end].fill(true);
         idx = end.max(idx + 1);
     }
     mask
@@ -2018,11 +2012,7 @@ fn import_starts_with(import_path: &str, ban: &str) -> bool {
     }
     let rest = &import_path[ban.len()..];
     let next_ch = rest.chars().next();
-    match next_ch {
-        None => true,
-        Some(';') | Some(':') | Some(' ') | Some('{') | Some(',') | Some('}') => true,
-        _ => false,
-    }
+    matches!(next_ch, None | Some(';' | ':' | ' ' | '{' | ',' | '}'))
 }
 
 fn check_underscore_bind(rel: &Path, line_no: usize, trimmed: &str, hits: &mut Vec<Hit>) {
@@ -2412,7 +2402,7 @@ fn is_struct_or_enum_def(trimmed: &str) -> bool {
         return false;
     };
 
-    after.chars().next().map_or(false, |c| c.is_ascii_alphabetic() || c == '_')
+    after.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
 }
 
 fn path_under(rel: &Path, segment: &str) -> bool {
@@ -2627,20 +2617,18 @@ fn check_views_pages_no_free_fn(rel: &Path, content: &str, hits: &mut Vec<Hit>) 
             continue;
         }
         let raw_with_continuation = collect_fn_signature(&lines, idx);
-        if line_declares_render_fn(&raw_with_continuation) {
-            if !has_component_attr_within(&lines, idx, &test_mask) {
-                hit(hits, "VIEWS:1", rel, idx + 1);
-            }
+        if line_declares_render_fn(&raw_with_continuation) && !has_component_attr_within(&lines, idx, &test_mask) {
+            hit(hits, "VIEWS:1", rel, idx + 1);
         }
     }
 }
 
 fn collect_fn_signature(lines: &[&str], start: usize) -> String {
     let mut out = String::new();
-    for i in start..lines.len() {
-        out.push_str(lines[i].trim());
+    for (i, line) in lines.iter().enumerate().skip(start) {
+        out.push_str(line.trim());
         out.push(' ');
-        if lines[i].contains('{') {
+        if line.contains('{') {
             break;
         }
         if i - start > 40 {
@@ -2660,12 +2648,9 @@ fn line_is_column_zero(raw: &str) -> bool {
 fn line_declares_top_level_fn(trimmed: &str) -> bool {
     let prefixes = ["pub fn ", "pub async fn ", "pub(crate) fn ", "pub(crate) async fn ", "pub(super) fn ", "pub(super) async fn ", "fn ", "async fn "];
     for p in prefixes {
-        if trimmed.starts_with(p) {
-            let rest = &trimmed[p.len()..];
-            if let Some(first) = rest.chars().next() {
-                if first.is_ascii_alphabetic() || first == '_' {
-                    return true;
-                }
+        if let Some(rest) = trimmed.strip_prefix(p) {
+            if rest.chars().next().is_some_and(|first| first.is_ascii_alphabetic() || first == '_') {
+                return true;
             }
         }
     }
@@ -2914,8 +2899,7 @@ fn check_leptos_optimistic_update_in_views(rel: &Path, content: &str, hits: &mut
                 continue;
             }
         };
-        for between in (idx + 1)..spawn_line {
-            let raw = lines[between];
+        for (between, raw) in lines.iter().enumerate().take(spawn_line).skip(idx + 1) {
             let trimmed = raw.trim();
             if trimmed.starts_with("//") {
                 continue;
@@ -2974,8 +2958,7 @@ fn leptos_line_has_loading_literal(line: &str) -> bool {
 
 fn leptos_loading_in_allowed_context(lines: &[&str], line_no: usize) -> bool {
     let start = line_no.saturating_sub(8);
-    for k in start..=line_no {
-        let upper = lines[k];
+    for upper in lines.iter().take(line_no + 1).skip(start) {
         if upper.contains("None =>") || upper.contains("None=>") {
             return true;
         }
@@ -3035,8 +3018,8 @@ fn check_leptos_local_dialog_state(rel: &Path, content: &str, hits: &mut Vec<Hit
 fn line_window_has_dialog_token(lines: &[&str], line_no: usize, window: usize) -> bool {
     let start = line_no.saturating_sub(window);
     let end = (line_no + window + 1).min(lines.len());
-    for k in start..end {
-        if line_has_dialog_identifier(lines[k]) {
+    for line in lines.iter().take(end).skip(start) {
+        if line_has_dialog_identifier(line) {
             return true;
         }
     }
@@ -3102,9 +3085,8 @@ fn check_scss_form_control_font_size(rel: &Path, content: &str, hits: &mut Vec<H
     let mut selector_buf = String::new();
 
     for (line_no, raw) in cleaned.lines().enumerate() {
-        let mut chars = raw.chars().peekable();
         let mut col_buf = String::new();
-        while let Some(c) = chars.next() {
+        for c in raw.chars() {
             match c {
                 '{' => {
                     let sel_text = format!("{}{}", selector_buf, col_buf).trim().to_string();
@@ -3210,7 +3192,7 @@ fn scss_selector_targets_form_control(selector: &str) -> bool {
 
 fn simple_selector_is_form_control(simple: &str) -> bool {
     // Strip leading combinator chars (`&`, `>`, `+`, `~`).
-    let trimmed = simple.trim_start_matches(|c: char| matches!(c, '&' | '>' | '+' | '~'));
+    let trimmed = simple.trim_start_matches(['&', '>', '+', '~']);
     // Take the leading tag-name run (alphabetic, then alphanumeric/-).
     let mut end = 0usize;
     for (i, ch) in trimmed.char_indices() {

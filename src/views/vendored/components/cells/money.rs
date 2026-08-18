@@ -24,7 +24,7 @@ pub fn group_thousands(n: i64) -> String {
         .enumerate()
         .flat_map(|(i, c)| {
             let remaining = len - i;
-            if i > 0 && remaining % 3 == 0 {
+            if i > 0 && remaining.is_multiple_of(3) {
                 Some(',').into_iter().chain(Some(*c))
             } else {
                 None.into_iter().chain(Some(*c))

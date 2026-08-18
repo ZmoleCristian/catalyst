@@ -86,6 +86,5 @@ async fn evict_signal_fires_on_second_claim() {
         Ok(()) => {}
         Err(()) => panic!("first claim's receiver still alive — send must succeed"),
     }
-    let evict = (&mut rx_first).await.expect("first claim's receiver got the close signal");
-    let _ = evict;
+    (&mut rx_first).await.expect("first claim's receiver got the close signal");
 }
