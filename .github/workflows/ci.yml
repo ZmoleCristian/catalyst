@@ -36,7 +36,7 @@ jobs:
         run: cargo check --lib --target wasm32-unknown-unknown
 
       - name: clippy
-        run: cargo clippy --all-targets
+        run: cargo clippy --all-targets -- -D warnings
 
       # Tests needing Postgres skip themselves when DATABASE_URL_TEST is unset.
       - name: test

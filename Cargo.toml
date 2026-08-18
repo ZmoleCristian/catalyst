@@ -21,6 +21,19 @@ path = "src/main.rs"
 [features]
 prod = []
 
+# Deliberate divergences from default clippy. The build.rs ERROR:3 family bans
+# `if let Some/Ok`, `.unwrap_or(...)`, `.map_or(...)` etc. in src/, so the clippy
+# lints that suggest those constructs are permanently off. The rest are design
+# choices, not oversights.
+[lints.clippy]
+single_match = "allow"             # fix is `if let` — banned by ERROR:3
+option_map_unit_fn = "allow"       # fix is `if let` — banned by ERROR:3
+manual_unwrap_or = "allow"         # fix is `.unwrap_or(` — banned by ERROR:3
+manual_unwrap_or_default = "allow" # fix is `.unwrap_or_default()` — banned by ERROR:3
+result_large_err = "allow"         # MeltDown is deliberately rich; boxing it everywhere is churn
+type_complexity = "allow"          # diesel + combinator types are inherently gnarly
+new_without_default = "allow"      # codegen emits `::new()` constructors without Default
+
 [dependencies]
 catalyst-derive = { path = "catalyst-derive" }
 chrono = { version = "0.4.39", features = ["serde", "wasmbind"] }
