@@ -5,7 +5,6 @@ use std::sync::Arc;
 use axum::{extract::DefaultBodyLimit, middleware::from_fn, Router};
 use leptos::prelude::*;
 use tower::ServiceBuilder;
-use tower_http::cors::CorsLayer;
 
 use crate::{
     cata_log, cfg,
@@ -50,7 +49,6 @@ fn build_app(base_ctx: Ctx, leptos_options: LeptosOptions, exts: RouterExtension
     app.merge(views_router::router(ctx, leptos_options)).layer(
         ServiceBuilder::new()
             .layer(trace::make_trace_layer())
-            .layer(CorsLayer::permissive())
             .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
             .layer(from_fn(error_handling_middleware)),
     )

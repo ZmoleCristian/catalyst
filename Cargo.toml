@@ -48,7 +48,7 @@ dotenv = "0.15.0"
 axum = { version = "0.7", features = ["json", "macros", "ws", "multipart"] }
 axum-extra = { version = "0.9", features = ["cookie", "form"] }
 tower = { version = "0.5", features = ["util"] }
-tower-http = { version = "0.5", features = ["fs", "cors", "trace"] }
+tower-http = { version = "0.5", features = ["fs", "trace"] }
 tokio = { version = "1.40.0", features = ["full"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 rand = "0.8.5"
