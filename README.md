@@ -12,7 +12,7 @@ Catalyst means forking it.
 ## The part that's actually interesting
 
 `build.rs` is a 3300-line lint engine that runs on every `cargo check` and
-**panics the build** on violation. 47 rules across 9 families.
+**panics the build** on violation. 45 rules across 11 families.
 
 The core rule is a one-directional dependency graph. Every `src/<x>/` is a layer,
 and imports only ever point inward:
