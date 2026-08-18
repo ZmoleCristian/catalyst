@@ -30,6 +30,7 @@ fn session_cookie_path() -> String {
 fn build_session_cookie(token: String) -> Cookie<'static> {
     Cookie::build((cfg().auth.session_cookie_name.clone(), token))
         .http_only(true)
+        .secure(true)
         .same_site(SameSite::Lax)
         .path(session_cookie_path())
         .build()
@@ -70,7 +71,7 @@ async fn login_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>, body:
 async fn logout_handler(cookies: CookieJar, Extension(ctx): Extension<Ctx>) -> Result<(CookieJar, StatusCode), MeltDown> {
     let session = ctx.require_session()?;
     auth::logout::run(&ctx, session).await?;
-    let updated = cookies.remove(Cookie::build((cfg().auth.session_cookie_name.clone(), String::new())).path(session_cookie_path()).build());
+    let updated = cookies.remove(Cookie::build((cfg().auth.session_cookie_name.clone(), String::new())).secure(true).path(session_cookie_path()).build());
     Ok((updated, StatusCode::NO_CONTENT))
 }
 
