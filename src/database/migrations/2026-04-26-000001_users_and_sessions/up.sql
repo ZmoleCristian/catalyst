@@ -12,8 +12,6 @@ CREATE TABLE users (
     deleted_at    BIGINT       NULL
 );
 
-CREATE INDEX idx_users_email ON users (email);
-
 CREATE TABLE sessions (
     id         BIGSERIAL PRIMARY KEY,
     user_id    BIGINT    NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -22,7 +20,6 @@ CREATE TABLE sessions (
     created_at BIGINT    NOT NULL DEFAULT extract(epoch from NOW())::bigint
 );
 
-CREATE INDEX idx_sessions_token   ON sessions (token);
 CREATE INDEX idx_sessions_user_id ON sessions (user_id);
 
 INSERT INTO users (email, password_hash, role, first_name, last_name)
