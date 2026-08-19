@@ -85,7 +85,7 @@ and decides nothing.
 
 `blast` is a separate CLI that scaffolds and maintains Catalyst apps — codegen
 from per-resource state files, migration wizard, dev dashboard. It lives at
-<https://github.com/Arete-Innovations/blast>.
+<https://github.com/ZmoleCristian/blast>.
 
 Catalyst does not depend on it. Everything above runs without it; `blast`
 generates the boilerplate for *new* resources, which is a workflow tool, not a
